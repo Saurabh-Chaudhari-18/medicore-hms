@@ -1,0 +1,22 @@
+# Local PostgreSQL for development and tests.
+# Start:  docker compose up -d      Stop:  docker compose down
+services:
+  postgres:
+    image: postgres:16
+    container_name: medicore-postgres
+    environment:
+      POSTGRES_USER: medicore
+      POSTGRES_PASSWORD: medicore
+      POSTGRES_DB: medicore
+    ports:
+      - "5432:5432"
+    volumes:
+      - medicore-pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medicore"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  medicore-pgdata:
