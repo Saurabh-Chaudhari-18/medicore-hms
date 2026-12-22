@@ -116,7 +116,7 @@ export default function InvoicePage() {
         <div className="space-y-4 lg:col-span-2">
           <div className="card overflow-x-auto p-0">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="register-head">
                 <tr>
                   <th className="px-4 py-2">Description</th>
                   <th className="px-4 py-2 text-right">Qty</th>
@@ -125,7 +125,7 @@ export default function InvoicePage() {
                   <th className="px-2 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rule">
                 {invoice.lines.map((l) => (
                   <tr key={l.id}>
                     <td className="px-4 py-2">{l.description}</td>
@@ -141,7 +141,7 @@ export default function InvoicePage() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t border-slate-200 text-right">
+              <tfoot className="border-t border-rule text-right">
                 <tr><td colSpan={3} className="px-4 pt-3">Subtotal</td><td className="px-4 pt-3">{formatINR(invoice.subtotal)}</td><td /></tr>
                 {invoice.discountStatus !== "NONE" && (
                   <tr className={invoice.discountStatus === "APPROVED" ? "" : "text-slate-400"}>
@@ -176,11 +176,11 @@ export default function InvoicePage() {
           {invoice.payments.length > 0 && (
             <div className="card">
               <h2 className="mb-2 text-sm font-semibold text-slate-700">Payments and receipts</h2>
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-rule text-sm">
                 {invoice.payments.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>
-                      <span className="font-mono text-xs">{p.receiptNumber}</span> · {formatINR(p.amount)} by {paymentModeLabel[p.mode]}
+                      <span className="text-xs text-slate-600">{p.receiptNumber}</span> · {formatINR(p.amount)} by {paymentModeLabel[p.mode]}
                       {p.reference && <> (ref. {p.reference})</>}
                       <span className="text-slate-500"> · {formatDateTime(p.receivedAt)} · {p.receivedByName}</span>
                     </span>
@@ -194,7 +194,7 @@ export default function InvoicePage() {
 
         <aside className="space-y-4">
           {pendingDiscount && me.role === "ADMIN" && (
-            <div className="card border-amber-300 bg-amber-50 text-sm">
+            <div className="card border-marigold-400 bg-marigold-50 text-sm">
               <p className="mb-2 font-medium">Discount of {formatINR(invoice.discountAmount)} needs your approval</p>
               <div className="flex gap-2">
                 <button className="btn-primary" disabled={busy} onClick={() => decide(true)}>Approve</button>
@@ -206,7 +206,7 @@ export default function InvoicePage() {
           {!fullyPaid && (
             <form onSubmit={recordPayment} className="card space-y-3">
               <h2 className="text-sm font-semibold text-slate-700">Record payment</h2>
-              {pendingDiscount && <p className="text-sm text-amber-700">Waiting for the discount decision before payment.</p>}
+              {pendingDiscount && <p className="text-sm text-marigold-700">Waiting for the discount decision before payment.</p>}
               <fieldset disabled={pendingDiscount || busy} className="space-y-3">
                 <Field label="Amount (₹)">
                   <input type="number" className="input" min={0.01} step={0.01} max={Number(invoice.balance)} required

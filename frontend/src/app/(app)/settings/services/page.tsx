@@ -58,7 +58,7 @@ export default function ServicesPage() {
       </form>
       <div className="card p-0">
         {services === null ? <Loading /> : services.length === 0 ? <Empty>No services yet.</Empty> : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {services.map((s) => editing?.id === s.id ? (
               <li key={s.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
                 <input className="input min-w-48 flex-1" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />

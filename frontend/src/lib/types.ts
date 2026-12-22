@@ -278,3 +278,223 @@ export interface TodaySummary {
   outstanding: number;
   pendingDiscounts: number;
 }
+
+export interface ReportTotals {
+  visits: number;
+  newPatients: number;
+  revenue: number;
+  averageBill: number;
+  consultations: number;
+  averageWaitMinutes: number | null;
+}
+
+export interface ReportOverview {
+  from: string;
+  to: string;
+  days: number;
+  totals: ReportTotals;
+  previous: ReportTotals;
+  daily: { date: string; visits: number; newPatients: number; revenue: number }[];
+  paymentModes: { mode: PaymentMode; amount: number }[];
+  doctors: { doctorId: string; doctorName: string; departmentName: string; visits: number; revenue: number }[];
+  topDiagnoses: { diagnosis: string; count: number }[];
+  streams: { stream: "OPD" | "IPD" | "PHARMACY"; amount: number }[];
+}
+
+export interface TimelineEntry {
+  appointmentId: string;
+  date: string;
+  time: string | null;
+  walkIn: boolean;
+  visitType: VisitType;
+  status: AppointmentStatus;
+  tokenNumber: number | null;
+  doctorName: string;
+  departmentName: string;
+  cancelReason: string | null;
+  clinical: {
+    consultationId: string;
+    status: "DRAFT" | "FINALIZED";
+    symptoms: string | null;
+    diagnosis: string | null;
+    treatmentPlan: string | null;
+    temperatureC: number | null;
+    pulse: number | null;
+    bpSystolic: number | null;
+    bpDiastolic: number | null;
+    spo2: number | null;
+    weightKg: number | null;
+    labTests: string[];
+    prescription: { medicineName: string; dose: string | null; frequency: string | null; duration: string | null; instructions: string | null }[];
+    followUpDate: string | null;
+    amendmentCount: number;
+    finalizedAt: string | null;
+  } | null;
+  billing: {
+    invoiceId: string;
+    invoiceNumber: string;
+    total: number;
+    paid: number;
+    balance: number;
+    status: InvoiceStatus;
+  } | null;
+}
+
+export interface QueueBoard {
+  hospitalName: string;
+  date: string;
+  doctors: {
+    doctorId: string;
+    doctorName: string;
+    departmentName: string;
+    nowServing: number | null;
+    next: number[];
+    waiting: number;
+    seen: number;
+  }[];
+}
+
+// ---------------------------------------------------------------- IPD
+
+export type BedStatus = "FREE" | "OCCUPIED" | "CLEANING" | "BLOCKED";
+export type WardType = "GENERAL" | "SEMI_PRIVATE" | "PRIVATE" | "ICU";
+
+export interface BedTile {
+  bedId: string;
+  code: string;
+  status: BedStatus;
+  admissionId: string | null;
+  admissionNumber: string | null;
+  patientId: string | null;
+  patientName: string | null;
+  uhid: string | null;
+  age: number | null;
+  gender: Gender | null;
+  doctorName: string | null;
+  admittedAt: string | null;
+  daysAdmitted: number | null;
+}
+
+export interface WardBoard {
+  wardId: string;
+  name: string;
+  wardType: WardType;
+  dailyRate: number;
+  floor: string | null;
+  beds: BedTile[];
+}
+
+export interface BedBoard {
+  totalBeds: number;
+  occupied: number;
+  free: number;
+  cleaning: number;
+  blocked: number;
+  admittedToday: number;
+  dischargedToday: number;
+  wards: WardBoard[];
+}
+
+export interface AdmissionSummary {
+  id: string;
+  admissionNumber: string;
+  status: "ADMITTED" | "DISCHARGED";
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  age: number;
+  gender: Gender;
+  doctorName: string;
+  departmentName: string;
+  bedCode: string;
+  wardName: string;
+  admittedAt: string;
+  dischargedAt: string | null;
+  reason: string;
+  days: number;
+}
+
+export interface IpdStay { bedCode: string; wardName: string; dailyRate: number; fromAt: string; toAt: string | null; days: number; amount: number }
+export interface IpdNote {
+  id: string; kind: "DOCTOR_ROUND" | "NURSING"; authorName: string; note: string | null;
+  temperatureC: number | null; pulse: number | null; bpSystolic: number | null; bpDiastolic: number | null; spo2: number | null;
+  createdAt: string;
+}
+export interface IpdCharge { id: string; category: string; description: string; quantity: number; unitPrice: number; amount: number; createdAt: string }
+export interface IpdPayment { id: string; receiptNumber: string; kind: "DEPOSIT" | "PAYMENT" | "REFUND"; amount: number; mode: PaymentMode; reference: string | null; receivedByName: string; receivedAt: string }
+export interface IpdBill {
+  stays: IpdStay[]; charges: IpdCharge[]; payments: IpdPayment[]; bedTotal: number;
+  byCategory: Record<string, number>; total: number; paid: number; balance: number;
+}
+
+export interface AdmissionDetail {
+  admission: AdmissionSummary;
+  bedId: string;
+  doctorId: string;
+  doctorQualification: string | null;
+  doctorRegistration: string | null;
+  provisionalDiagnosis: string | null;
+  attendantName: string | null;
+  attendantPhone: string | null;
+  patientPhone: string;
+  allergies: string | null;
+  bloodGroup: string | null;
+  stays: IpdStay[];
+  notes: IpdNote[];
+  bill: IpdBill | null;
+  discharge: {
+    finalDiagnosis: string; courseInHospital: string; dischargeAdvice: string; conditionAtDischarge: string;
+    followUpDate: string | null; dischargedByName: string | null;
+  } | null;
+  canSeeNotes: boolean;
+  canSeeBill: boolean;
+}
+
+// ---------------------------------------------------------------- Lab
+
+export interface LabParameter { id: string; name: string; unit: string | null; refLow: number | null; refHigh: number | null; refText: string | null; refRange: string | null }
+export interface LabTest { id: string; code: string; name: string; sampleType: string; price: number; turnaroundHours: number; parameters: LabParameter[] }
+export type LabStatus = "ORDERED" | "COLLECTED" | "COMPLETED" | "CANCELLED";
+export type LabFlag = "LOW" | "HIGH" | "NORMAL" | "ABNORMAL";
+
+export interface LabOrderSummary {
+  id: string; orderNumber: string; status: LabStatus; priority: "ROUTINE" | "URGENT";
+  patientId: string; patientName: string; uhid: string; age: number; gender: Gender;
+  doctorName: string | null; source: "OPD" | "IPD"; bedCode: string | null;
+  orderedAt: string; collectedAt: string | null; completedAt: string | null; tests: string[]; abnormalCount: number;
+}
+
+export interface LabResult { parameterId: string | null; name: string; value: string; unit: string | null; refRange: string | null; flag: LabFlag }
+export interface LabItem { id: string; testId: string | null; testName: string; price: number; remarks: string | null; parameters: LabParameter[]; results: LabResult[] }
+export interface LabOrderDetail {
+  order: LabOrderSummary; consultationId: string | null; admissionId: string | null;
+  collectedByName: string | null; completedByName: string | null; items: LabItem[];
+}
+
+// ---------------------------------------------------------------- Pharmacy
+
+export interface StockBatch { id: string; batchNumber: string; expiryDate: string; quantity: number; mrp: number; supplier: string | null; expiringSoon: boolean; expired: boolean }
+export interface StockItem {
+  medicineId: string; name: string; form: string; mrp: number; reorderLevel: number; onHand: number;
+  nearestExpiry: string | null; low: boolean; out: boolean; expiringSoon: boolean; batches: StockBatch[];
+}
+export interface PharmacyAlerts {
+  lowStock: number; outOfStock: number; expiringSoon: number; prescriptionsWaiting: number;
+  lowItems: StockItem[]; expiring: { medicineId: string; name: string; batchNumber: string; expiryDate: string; quantity: number }[];
+}
+export interface PrescriptionQueueEntry {
+  consultationId: string; patientId: string; patientName: string; uhid: string; age: number; gender: Gender;
+  doctorName: string; finalizedAt: string; itemCount: number; saleId: string | null; saleNumber: string | null;
+}
+export interface DispenseProposal {
+  consultationId: string; patientId: string; patientName: string; uhid: string; doctorName: string; allergies: string | null;
+  existingSaleId: string | null;
+  lines: { prescribed: string; dose: string | null; frequency: string | null; duration: string | null; instructions: string | null;
+    medicineId: string | null; medicineName: string | null; suggestedQuantity: number | null; available: number; unitPrice: number | null }[];
+}
+export interface PharmacySale {
+  id: string; saleNumber: string; createdAt: string; patientId: string | null; patientName: string | null; uhid: string | null;
+  doctorName: string | null; consultationId: string | null; admissionId: string | null; chargedToAdmission: boolean;
+  paymentMode: PaymentMode | null; paymentReference: string | null; total: number; createdByName: string | null;
+  lines: { medicineName: string; batchNumber: string; expiryDate: string; quantity: number; unitPrice: number; amount: number }[];
+}

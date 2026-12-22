@@ -22,8 +22,9 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
+/** "22-12-2026, 12:54 pm" in IST, matching formatDate. */
 export function formatDateTime(instant: string | null | undefined): string {
-  return instant ? dateTime.format(new Date(instant)) : "—";
+  return instant ? dateTime.format(new Date(instant)).replace(/\//g, "-") : "—";
 }
 
 /** "14:30:00" -> "14:30" */
@@ -64,4 +65,29 @@ export function newIdempotencyKey(): string {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export const wardTypeLabel: Record<string, string> = {
+  GENERAL: "General", SEMI_PRIVATE: "Semi-private", PRIVATE: "Private", ICU: "ICU",
+};
+
+export const chargeCategoryLabel: Record<string, string> = {
+  BED: "Bed charges", DOCTOR_VISIT: "Doctor visits", SERVICE: "Services", PROCEDURE: "Procedures",
+  LAB: "Laboratory", PHARMACY: "Pharmacy",
+};
+
+export const labStatusLabel: Record<string, string> = {
+  ORDERED: "Sample due", COLLECTED: "In progress", COMPLETED: "Report ready", CANCELLED: "Cancelled",
+};
+
+/** "22 Dec, 10:40 am" in IST: compact, for lists and timelines. */
+export function formatShortDateTime(instant: string | null | undefined): string {
+  if (!instant) return "—";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
+    .format(new Date(instant));
+}
+
+/** Whole rupees, for big figures: "₹1,24,500". */
+export function formatRupees(value: number | string | null | undefined): string {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value ?? 0));
 }

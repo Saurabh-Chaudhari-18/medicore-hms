@@ -151,4 +151,7 @@ public class Consultation {
     public void setAmendmentCount(int amendmentCount) { this.amendmentCount = amendmentCount; }
     public void setFinalizedAt(Instant finalizedAt) { this.finalizedAt = finalizedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    /** For back-dated demo history only. */
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

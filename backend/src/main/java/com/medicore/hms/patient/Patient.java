@@ -129,4 +129,7 @@ public class Patient {
     public void setAllergies(String allergies) { this.allergies = allergies; }
     public void setMedicalHistory(String medicalHistory) { this.medicalHistory = medicalHistory; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    /** For back-dated demo history only. */
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

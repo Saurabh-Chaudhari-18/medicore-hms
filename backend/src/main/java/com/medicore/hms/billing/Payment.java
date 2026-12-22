@@ -65,6 +65,9 @@ public class Payment {
         this.receivedBy = receivedBy;
     }
 
+    /** For back-dated demo history only. */
+    public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
+
     public UUID getId() { return id; }
     public UUID getHospitalId() { return hospitalId; }
     public UUID getInvoiceId() { return invoiceId; }

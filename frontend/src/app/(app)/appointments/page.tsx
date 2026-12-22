@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, appointmentStatusLabel, formatDate, formatTime, todayIST } from "@/lib/format";
 import type { Appointment, Doctor } from "@/lib/types";
@@ -15,6 +15,7 @@ export default function AppointmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState<{ id: string; date: string; time: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<{ id: string; reason: string } | null>(null);
 
   useEffect(() => {
     // Arriving from "New appointment": show that day and the token that was issued.
@@ -56,17 +57,17 @@ export default function AppointmentsPage() {
     }
   }
 
-  function cancel(a: Appointment) {
-    const reason = window.prompt(`Cancel the visit for ${a.patientName}? Reason (optional):`, "");
-    if (reason === null) return;
-    act(`/appointments/${a.id}/cancel`, { reason });
+  async function confirmCancel() {
+    if (!cancelling) return;
+    await act(`/appointments/${cancelling.id}/cancel`, { reason: cancelling.reason });
+    setCancelling(null);
   }
 
   const isToday = date === todayIST();
   const waiting = list?.filter((a) => a.status === "WAITING").length ?? 0;
 
   return (
-    <div className="max-w-6xl">
+    <div>
       <PageHeader
         title="Appointments & queue"
         subtitle={isToday ? `Today, ${formatDate(date)} · ${waiting} waiting` : formatDate(date)}
@@ -86,7 +87,7 @@ export default function AppointmentsPage() {
       <div className="card overflow-x-auto p-0">
         {list === null ? <Loading /> : list.length === 0 ? <Empty>No appointments for this day.</Empty> : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="register-head">
               <tr>
                 <th className="px-3 py-2">Token</th>
                 <th className="px-3 py-2">Time</th>
@@ -97,10 +98,10 @@ export default function AppointmentsPage() {
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {list.map((a) => (
                 <tr key={a.id} className={a.status === "CANCELLED" ? "text-slate-400" : ""}>
-                  <td className="px-3 py-2 text-lg font-semibold">{a.tokenNumber ?? "—"}</td>
+                  <td className="px-3 py-2"><Token value={a.tokenNumber} /></td>
                   <td className="px-3 py-2">{a.walkIn ? "Walk-in" : formatTime(a.time)}</td>
                   <td className="px-3 py-2">
                     <Link href={`/patients/${a.patientId}`} className="font-medium text-brand-600 hover:underline">{a.patientName}</Link>
@@ -113,7 +114,14 @@ export default function AppointmentsPage() {
                     {a.cancelReason && <p className="mt-1 text-xs">{a.cancelReason}</p>}
                   </td>
                   <td className="px-3 py-2">
-                    {rescheduling?.id === a.id ? (
+                    {cancelling?.id === a.id ? (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <input className="input w-48" autoFocus placeholder="Reason (optional)" maxLength={300}
+                               value={cancelling.reason} onChange={(e) => setCancelling({ ...cancelling, reason: e.target.value })} />
+                        <button className="btn-primary" onClick={confirmCancel}>Cancel visit</button>
+                        <button className="btn-secondary" onClick={() => setCancelling(null)}>Back</button>
+                      </div>
+                    ) : rescheduling?.id === a.id ? (
                       <div className="flex flex-wrap justify-end gap-2">
                         <input type="date" className="input w-40" min={todayIST()} value={rescheduling.date}
                                onChange={(e) => setRescheduling({ ...rescheduling, date: e.target.value })} />
@@ -135,7 +143,7 @@ export default function AppointmentsPage() {
                           </button>
                         )}
                         {(a.status === "BOOKED" || a.status === "WAITING") && (
-                          <button className="btn-secondary" onClick={() => cancel(a)}>Cancel</button>
+                          <button className="btn-secondary" onClick={() => { setRescheduling(null); setCancelling({ id: a.id, reason: "" }); }}>Cancel</button>
                         )}
                       </div>
                     )}

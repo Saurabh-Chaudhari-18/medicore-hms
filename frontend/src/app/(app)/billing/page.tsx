@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Empty, ErrorBanner, Loading, PageHeader } from "@/components/ui";
+import { Badge, Empty, ErrorBanner, Loading, PageHeader, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { appointmentStatusLabel, formatDate, formatDateTime, formatINR, invoiceStatusLabel, todayIST } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -58,7 +58,7 @@ export default function BillingPage() {
   const toBill = (visits ?? []).filter((v) => !v.invoiceId && ["WAITING", "IN_CONSULTATION", "COMPLETED"].includes(v.status));
 
   return (
-    <div className="max-w-6xl space-y-8">
+    <div className="space-y-8">
       <div>
         <PageHeader title="Billing" subtitle={date === todayIST() ? `Today, ${formatDate(date)}` : formatDate(date)} />
         <div className="flex gap-3">
@@ -70,8 +70,8 @@ export default function BillingPage() {
 
       {me.role === "ADMIN" && pending.length > 0 && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-amber-800">Discounts waiting for your approval</h2>
-          <div className="card divide-y divide-slate-100 p-0">
+          <h2 className="mb-2 text-sm font-semibold text-marigold-700">Discounts waiting for your approval</h2>
+          <div className="card divide-y divide-rule p-0">
             {pending.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div>
@@ -97,7 +97,7 @@ export default function BillingPage() {
         <div className="card overflow-x-auto p-0">
           {visits === null ? <Loading /> : toBill.length === 0 ? <Empty>No unbilled visits for this day.</Empty> : (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="register-head">
                 <tr>
                   <th className="px-4 py-2">Token</th>
                   <th className="px-4 py-2">Patient</th>
@@ -107,10 +107,10 @@ export default function BillingPage() {
                   <th className="px-4 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rule">
                 {toBill.map((v) => (
                   <tr key={v.id}>
-                    <td className="px-4 py-2 font-semibold">{v.tokenNumber ?? "—"}</td>
+                    <td className="px-4 py-2"><Token value={v.tokenNumber} /></td>
                     <td className="px-4 py-2">{v.patientName}<p className="text-xs text-slate-500">{v.uhid}</p></td>
                     <td className="px-4 py-2">{v.doctorName}</td>
                     <td className="px-4 py-2">{v.visitType === "FOLLOW_UP" ? "Follow-up" : "New"}</td>
@@ -133,7 +133,7 @@ export default function BillingPage() {
         <div className="card overflow-x-auto p-0">
           {invoices === null ? <Loading /> : invoices.length === 0 ? <Empty>No bills raised on this day.</Empty> : (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="register-head">
                 <tr>
                   <th className="px-4 py-2">Bill no.</th>
                   <th className="px-4 py-2">Patient</th>
@@ -144,7 +144,7 @@ export default function BillingPage() {
                   <th className="px-4 py-2">Raised</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-rule">
                 {invoices.map((i) => (
                   <tr key={i.id}>
                     <td className="px-4 py-2"><Link href={`/billing/${i.id}`} className="font-medium text-brand-600 hover:underline">{i.invoiceNumber}</Link></td>

@@ -1,26 +1,37 @@
+import {
+  BedDouble, Building2, BriefcaseMedical, CalendarClock, CircleUser, ClipboardList, FlaskConical, LayoutDashboard,
+  MonitorPlay, Pill, Receipt, ShieldCheck, Tags, UserCog, Users, type LucideIcon,
+} from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
   href: string;
   label: string;
+  icon: LucideIcon;
   roles: Role[];
   section?: string;
+  /** Opens in a new tab (the waiting-room screen). */
+  external?: boolean;
 }
 
 // The screen list for the MVP. The backend enforces the same role rules on every request;
 // hiding a link here is only for convenience, never for security.
 export const navItems: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER"] },
-  { href: "/patients", label: "Patients", roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"] },
-  { href: "/appointments", label: "Appointments & queue", roles: ["ADMIN", "RECEPTIONIST"] },
-  { href: "/worklist", label: "My worklist", roles: ["DOCTOR"] },
-  { href: "/billing", label: "Billing", roles: ["ADMIN", "CASHIER"] },
-  { href: "/settings/doctors", label: "Doctors", roles: ["ADMIN"], section: "Hospital setup" },
-  { href: "/settings/services", label: "Services & fees", roles: ["ADMIN"], section: "Hospital setup" },
-  { href: "/departments", label: "Departments", roles: ["ADMIN"], section: "Hospital setup" },
-  { href: "/settings/staff", label: "Staff accounts", roles: ["ADMIN"], section: "Hospital setup" },
-  { href: "/audit", label: "Audit log", roles: ["ADMIN"], section: "Hospital setup" },
-  { href: "/account", label: "My account", roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER"], section: "Account" },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"] },
+  { href: "/patients", label: "Patients", icon: Users, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"] },
+  { href: "/appointments", label: "Appointments & queue", icon: CalendarClock, roles: ["ADMIN", "RECEPTIONIST"] },
+  { href: "/worklist", label: "My worklist", icon: ClipboardList, roles: ["DOCTOR"] },
+  { href: "/billing", label: "OPD billing", icon: Receipt, roles: ["ADMIN", "CASHIER"] },
+  { href: "/ipd", label: "Beds & inpatients", icon: BedDouble, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "CASHIER"], section: "Hospital" },
+  { href: "/lab", label: "Laboratory", icon: FlaskConical, roles: ["ADMIN", "LAB_TECH"], section: "Hospital" },
+  { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
+  { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
+  { href: "/settings/doctors", label: "Doctors", icon: BriefcaseMedical, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/services", label: "Services & fees", icon: Tags, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/departments", label: "Departments", icon: Building2, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/staff", label: "Staff accounts", icon: UserCog, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/audit", label: "Audit log", icon: ShieldCheck, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/account", label: "My account", icon: CircleUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"], section: "You" },
 ];
 
 export function navFor(role: Role): NavItem[] {

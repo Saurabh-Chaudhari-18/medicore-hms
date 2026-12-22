@@ -6,7 +6,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, genderLabel } from "@/lib/format";
-import type { Amendment, Consultation, ConsultationSummary, Medicine, PrescriptionItem } from "@/lib/types";
+import type { Amendment, Consultation, ConsultationSummary, LabTest, Medicine, PrescriptionItem } from "@/lib/types";
 
 interface Draft {
   symptoms: string;
@@ -53,8 +53,14 @@ export default function ConsultationPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingFinalize, setConfirmingFinalize] = useState(false);
   const [medQuery, setMedQuery] = useState("");
   const [medMatches, setMedMatches] = useState<Medicine[]>([]);
+  const [labCatalogue, setLabCatalogue] = useState<LabTest[]>([]);
+
+  useEffect(() => {
+    api<LabTest[]>("/lab/tests").then(setLabCatalogue).catch(() => undefined);
+  }, []);
 
   const show = useCallback((data: Consultation) => {
     setC(data);
@@ -154,7 +160,7 @@ export default function ConsultationPage() {
 
   async function finalize() {
     if (!c) return;
-    if (!window.confirm("Finalize this consultation? After this, changes need a reason and are kept as corrections.")) return;
+    setConfirmingFinalize(false);
     const ok = await save();
     if (!ok) return;
     try {
@@ -168,11 +174,11 @@ export default function ConsultationPage() {
 
   const p = c.patient;
   return (
-    <div className="max-w-6xl">
+    <div>
       <PageHeader
         title={p.fullName}
         subtitle={<>
-          <span className="font-mono">{p.uhid}</span> · {p.age} y, {genderLabel[p.gender]}
+          <span>{p.uhid}</span> · {p.age} y, {genderLabel[p.gender]}
           {p.bloodGroup && <> · {p.bloodGroup}</>} · Visit {formatDate(c.visitDate)}{c.tokenNumber && <> · Token {c.tokenNumber}</>}
         </>}
         actions={<>
@@ -219,8 +225,23 @@ export default function ConsultationPage() {
               <Field label="Diagnosis *" hint="Required to finalize"><input className="input" maxLength={1000} value={draft.diagnosis} onChange={set("diagnosis")} /></Field>
               <Field label="Treatment plan / advice"><textarea className="input" rows={3} maxLength={2000} value={draft.treatmentPlan} onChange={set("treatmentPlan")} /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Lab tests ordered" hint="One per line. Recorded only; the lab module comes later.">
-                  <textarea className="input" rows={3} value={draft.labTests} onChange={set("labTests")} placeholder={"CBC\nBlood sugar fasting"} />
+                <Field label="Lab tests" hint="Sent to the lab worklist and added to the bill when you finalize.">
+                  <div className="flex flex-wrap gap-1.5">
+                    {labCatalogue.map((t) => {
+                      const chosen = draft.labTests.split("\n").map((x) => x.trim().toLowerCase()).filter(Boolean);
+                      const on = chosen.includes(t.name.toLowerCase()) || chosen.includes(t.code.toLowerCase());
+                      return (
+                        <button key={t.id} type="button" disabled={!editable}
+                                onClick={() => {
+                                  const rest = draft.labTests.split("\n").map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== t.name.toLowerCase() && x.toLowerCase() !== t.code.toLowerCase());
+                                  setDraft({ ...draft, labTests: (on ? rest : [...rest, t.name]).join("\n") });
+                                }}
+                                className={`rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-brand-600 bg-brand-600 text-white" : "border-rule bg-white hover:border-brand-500"} disabled:opacity-60`}>
+                          {t.code === "CBC" ? "CBC" : t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </Field>
                 <Field label="Follow-up date">
                   <input type="date" className="input" value={draft.followUpDate} onChange={set("followUpDate")} />
@@ -233,22 +254,33 @@ export default function ConsultationPage() {
               {draft.prescription.length > 0 && (
                 <div className="mb-3 space-y-2">
                   {draft.prescription.map((it, i) => (
-                    <div key={i} className="grid grid-cols-12 gap-2 rounded-md border border-slate-200 p-2">
-                      <input className="input col-span-12 sm:col-span-4" value={it.medicineName} aria-label="Medicine"
-                             onChange={(e) => setItem(i, { medicineName: e.target.value })} />
-                      <input className="input col-span-4 sm:col-span-2" value={it.dose ?? ""} placeholder="Dose" aria-label="Dose"
-                             onChange={(e) => setItem(i, { dose: e.target.value })} />
-                      <input className="input col-span-4 sm:col-span-2" list="frequencies" value={it.frequency ?? ""} placeholder="1-0-1"
-                             aria-label="Frequency" onChange={(e) => setItem(i, { frequency: e.target.value })} />
-                      <input className="input col-span-4 sm:col-span-2" value={it.duration ?? ""} placeholder="5 days" aria-label="Duration"
-                             onChange={(e) => setItem(i, { duration: e.target.value })} />
-                      <div className="col-span-12 flex gap-2 sm:col-span-2">
-                        <input className="input" value={it.instructions ?? ""} placeholder="After food" aria-label="Instructions"
-                               onChange={(e) => setItem(i, { instructions: e.target.value })} />
+                    <div key={i} className="space-y-2 rounded-md border border-rule p-2">
+                      <div className="flex gap-2">
+                        <span className="w-6 shrink-0 pt-2 text-right text-sm font-medium text-slate-500">{i + 1}.</span>
+                        <input className="input font-medium" value={it.medicineName} aria-label="Medicine"
+                               onChange={(e) => setItem(i, { medicineName: e.target.value })} />
                         {editable && (
-                          <button type="button" className="px-1 text-slate-400 hover:text-red-600" aria-label="Remove"
+                          <button type="button" className="px-2 text-slate-400 hover:text-red-600" aria-label="Remove medicine"
                                   onClick={() => setDraft({ ...draft, prescription: draft.prescription.filter((_, j) => j !== i) })}>✕</button>
                         )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 pl-8 sm:grid-cols-4">
+                        <label className="text-xs text-slate-500">Dose
+                          <input className="input mt-0.5" value={it.dose ?? ""} placeholder="1 tablet"
+                                 onChange={(e) => setItem(i, { dose: e.target.value })} />
+                        </label>
+                        <label className="text-xs text-slate-500">Frequency
+                          <input className="input mt-0.5" list="frequencies" value={it.frequency ?? ""} placeholder="1-0-1"
+                                 onChange={(e) => setItem(i, { frequency: e.target.value })} />
+                        </label>
+                        <label className="text-xs text-slate-500">Duration
+                          <input className="input mt-0.5" value={it.duration ?? ""} placeholder="5 days"
+                                 onChange={(e) => setItem(i, { duration: e.target.value })} />
+                        </label>
+                        <label className="text-xs text-slate-500">Instructions
+                          <input className="input mt-0.5" value={it.instructions ?? ""} placeholder="After food"
+                                 onChange={(e) => setItem(i, { instructions: e.target.value })} />
+                        </label>
                       </div>
                     </div>
                   ))}
@@ -260,7 +292,7 @@ export default function ConsultationPage() {
                   <input className="input" placeholder="Add medicine: type at least 2 letters" value={medQuery}
                          onChange={(e) => setMedQuery(e.target.value)} />
                   {(medMatches.length > 0 || medQuery.trim().length >= 2) && (
-                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-slate-200 bg-white text-sm shadow">
+                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-rule bg-white text-sm shadow">
                       {medMatches.map((m) => (
                         <li key={m.id}>
                           <button type="button" className="block w-full px-3 py-2 text-left hover:bg-slate-50"
@@ -282,10 +314,20 @@ export default function ConsultationPage() {
           </fieldset>
 
           {finalized && amending && (
-            <div className="card border-amber-300 bg-amber-50">
+            <div className="card border-marigold-400 bg-marigold-50">
               <Field label="Reason for the correction *" hint="Saved with your name and the time. The previous version is kept.">
                 <input className="input" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
+            </div>
+          )}
+
+          {!finalized && confirmingFinalize && (
+            <div className="card border-marigold-400 bg-marigold-50 text-sm">
+              <p className="mb-3">Finalize this consultation? After this, any change needs a reason and is kept as a correction.</p>
+              <div className="flex gap-2">
+                <button type="button" className="btn-primary" disabled={busy} onClick={finalize}>Yes, finalize</button>
+                <button type="button" className="btn-secondary" onClick={() => setConfirmingFinalize(false)}>Not yet</button>
+              </div>
             </div>
           )}
 
@@ -294,7 +336,9 @@ export default function ConsultationPage() {
               <button type="submit" className={finalized ? "btn-primary" : "btn-secondary"} disabled={busy}>
                 {busy ? "Saving…" : finalized ? "Save correction" : "Save draft"}
               </button>
-              {!finalized && <button type="button" className="btn-primary" disabled={busy} onClick={finalize}>Finalize consultation</button>}
+              {!finalized && !confirmingFinalize && (
+                <button type="button" className="btn-primary" disabled={busy} onClick={() => setConfirmingFinalize(true)}>Finalize consultation</button>
+              )}
               {finalized && <button type="button" className="btn-secondary" onClick={() => { setAmending(false); setDraft(toDraft(c)); }}>Discard changes</button>}
             </div>
           )}
@@ -304,7 +348,7 @@ export default function ConsultationPage() {
           <div className="card text-sm">
             <h2 className="mb-2 font-semibold text-slate-700">Patient</h2>
             <p>{p.phone}</p>
-            <p className="mt-2 text-xs font-medium uppercase text-slate-500">Medical history</p>
+            <p className="mt-2 text-[13px] text-slate-500">Medical history</p>
             <p className="whitespace-pre-line">{p.medicalHistory || "—"}</p>
           </div>
           <div className="card text-sm">
@@ -326,7 +370,7 @@ export default function ConsultationPage() {
               <h2 className="mb-2 font-semibold text-slate-700">Correction history</h2>
               <ul className="space-y-3">
                 {amendments.map((a) => (
-                  <li key={a.id} className="border-l-2 border-amber-300 pl-3">
+                  <li key={a.id} className="border-l-2 border-marigold-400 pl-3">
                     <p className="font-medium">{a.amendedByName}</p>
                     <p className="text-xs text-slate-500">{formatDateTime(a.createdAt)}</p>
                     <p className="mt-1">Reason: {a.reason}</p>

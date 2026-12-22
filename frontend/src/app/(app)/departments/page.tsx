@@ -59,7 +59,7 @@ export default function DepartmentsPage() {
         ) : departments.length === 0 ? (
           <p className="p-5 text-sm text-slate-500">No departments yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {departments.map((d) => <li key={d.id} className="px-5 py-3 text-sm">{d.name}</li>)}
           </ul>
         )}

@@ -108,4 +108,7 @@ public class Appointment {
     public void setCheckedInAt(Instant checkedInAt) { this.checkedInAt = checkedInAt; }
     public void setCancelReason(String cancelReason) { this.cancelReason = cancelReason; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    /** For back-dated demo history only. */
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

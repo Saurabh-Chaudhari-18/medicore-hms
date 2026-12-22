@@ -85,7 +85,7 @@ export default function DoctorsPage() {
     form && setForm({ ...form, [key]: e.target.value });
 
   return (
-    <div className="max-w-6xl">
+    <div>
       <PageHeader title="Doctors" subtitle="OPD doctors, their departments, timings and consultation fees"
                   actions={!form && <button className="btn-primary" onClick={() => { setForm(blank); setNotice(null); }}>Add doctor</button>} />
       <SuccessBanner message={notice} />
@@ -131,7 +131,7 @@ export default function DoctorsPage() {
       <div className="card overflow-x-auto p-0">
         {doctors === null ? <Loading /> : doctors.length === 0 ? <Empty>No doctors yet.</Empty> : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="register-head">
               <tr>
                 <th className="px-4 py-2">Doctor</th>
                 <th className="px-4 py-2">Department</th>
@@ -142,7 +142,7 @@ export default function DoctorsPage() {
                 <th className="px-4 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {doctors.map((d) => (
                 <tr key={d.id} className={d.active ? "" : "text-slate-400"}>
                   <td className="px-4 py-2"><span className="font-medium">{d.fullName}</span><p className="text-xs text-slate-500">{d.qualification ?? ""}</p></td>

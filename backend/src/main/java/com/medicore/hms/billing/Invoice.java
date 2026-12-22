@@ -134,6 +134,11 @@ public class Invoice {
         }
     }
 
+    /** For back-dated demo history only. */
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public static BigDecimal money(BigDecimal value) {
         return value.setScale(2, RoundingMode.HALF_UP);
     }

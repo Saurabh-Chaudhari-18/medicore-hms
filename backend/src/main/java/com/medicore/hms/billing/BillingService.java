@@ -1,6 +1,7 @@
 package com.medicore.hms.billing;
 
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.lab.LabService;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.ConflictException;
 import com.medicore.hms.common.CounterService;
@@ -95,11 +96,12 @@ public class BillingService {
     private final UserAccountRepository users;
     private final CounterService counters;
     private final AuditService audit;
+    private final LabService lab;
 
     public BillingService(InvoiceRepository invoices, InvoiceLineRepository lines, PaymentRepository payments,
                           AppointmentRepository appointments, PatientRepository patients, DoctorRepository doctors,
                           ServiceItemRepository services, UserAccountRepository users, CounterService counters,
-                          AuditService audit) {
+                          AuditService audit, LabService lab) {
         this.invoices = invoices;
         this.lines = lines;
         this.payments = payments;
@@ -110,6 +112,7 @@ public class BillingService {
         this.users = users;
         this.counters = counters;
         this.audit = audit;
+        this.lab = lab;
     }
 
     /** Creates the visit's invoice with the doctor's consultation fee, or returns the existing one. */
@@ -134,6 +137,11 @@ public class BillingService {
         BigDecimal fee = followUp ? doctor.getFeeFollowUp() : doctor.getFeeNew();
         lines.save(new InvoiceLine(me.hospitalId(), invoice.getId(), LineType.CONSULTATION, null,
                 "Consultation, " + doctor.getFullName() + (followUp ? " (follow-up)" : " (new visit)"), 1, fee));
+        // Lab tests the doctor ordered in this visit are billed on the same invoice.
+        for (Map<String, Object> test : lab.billableForAppointment(me.hospitalId(), a.getId())) {
+            lines.save(new InvoiceLine(me.hospitalId(), invoice.getId(), LineType.LAB, null,
+                    "Lab: " + test.get("test_name"), 1, (BigDecimal) test.get("price")));
+        }
         invoice.recalculate(subtotal(invoice.getId()));
         audit.record(me.hospitalId(), me.userId(), "INVOICE_CREATED", "INVOICE", invoice.getId(), number);
         return detail(invoice);

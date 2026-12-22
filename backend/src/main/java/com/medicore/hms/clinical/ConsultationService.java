@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.lab.LabService;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.IndiaTime;
 import com.medicore.hms.common.NotFoundException;
@@ -120,11 +121,12 @@ public class ConsultationService {
     private final DepartmentRepository departments;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final LabService lab;
 
     public ConsultationService(ConsultationRepository consultations, PrescriptionItemRepository items,
                                ConsultationAmendmentRepository amendments, AppointmentRepository appointments,
                                PatientRepository patients, DoctorRepository doctors, DepartmentRepository departments,
-                               AuditService audit, ObjectMapper json) {
+                               AuditService audit, ObjectMapper json, LabService lab) {
         this.consultations = consultations;
         this.items = items;
         this.amendments = amendments;
@@ -134,6 +136,7 @@ public class ConsultationService {
         this.departments = departments;
         this.audit = audit;
         this.json = json;
+        this.lab = lab;
     }
 
     /**
@@ -222,6 +225,8 @@ public class ConsultationService {
         appointments.findByIdAndHospitalId(c.getAppointmentId(), me.hospitalId())
                 .ifPresent(a -> a.setStatus(AppointmentStatus.COMPLETED));
         audit.record(me.hospitalId(), me.userId(), "CONSULTATION_FINALIZED", "CONSULTATION", c.getId(), c.getDiagnosis());
+        // Tests written in the consultation go straight to the lab worklist.
+        lab.orderFromConsultation(me.hospitalId(), c.getId(), c.getPatientId(), c.getDoctorId(), labTests(c), me.userId());
         return detail(c, doctor);
     }
 

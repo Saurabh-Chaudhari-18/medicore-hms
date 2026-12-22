@@ -3,5 +3,7 @@ package com.medicore.hms.billing;
 /** What an invoice line charges for. */
 public enum LineType {
     CONSULTATION,
-    SERVICE
+    SERVICE,
+    LAB,
+    PHARMACY
 }

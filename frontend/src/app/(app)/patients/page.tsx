@@ -26,7 +26,7 @@ export default function PatientsPage() {
   const canRegister = me.role === "ADMIN" || me.role === "RECEPTIONIST";
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <PageHeader title="Patients" subtitle="Search by UHID, mobile number or name"
                   actions={canRegister && <LinkButton href="/patients/new" primary>Register new patient</LinkButton>} />
       <input className="input mb-4 max-w-md" autoFocus placeholder="e.g. DHA-000012, 98xxxxxxxx or Sunita"
@@ -40,7 +40,7 @@ export default function PatientsPage() {
           </Empty>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="register-head">
               <tr>
                 <th className="px-4 py-2">UHID</th>
                 <th className="px-4 py-2">Name</th>
@@ -50,10 +50,10 @@ export default function PatientsPage() {
                 <th className="px-4 py-2">City</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {results.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-4 py-2 font-mono text-xs">{p.uhid}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-xs text-slate-600">{p.uhid}</td>
                   <td className="px-4 py-2">
                     <Link href={`/patients/${p.id}`} className="font-medium text-brand-600 hover:underline">{p.fullName}</Link>
                   </td>

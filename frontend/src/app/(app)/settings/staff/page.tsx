@@ -61,6 +61,9 @@ export default function StaffPage() {
             <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
               <option value="RECEPTIONIST">Receptionist</option>
               <option value="CASHIER">Cashier</option>
+              <option value="NURSE">Nurse</option>
+              <option value="LAB_TECH">Lab technician</option>
+              <option value="PHARMACIST">Pharmacist</option>
               <option value="ADMIN">Hospital admin</option>
             </select>
           </Field>
@@ -88,7 +91,7 @@ export default function StaffPage() {
       <div className="card overflow-x-auto p-0">
         {staff === null ? <Loading /> : staff.length === 0 ? <Empty>No staff yet.</Empty> : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="register-head">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Email</th>
@@ -98,7 +101,7 @@ export default function StaffPage() {
                 <th className="px-4 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-rule">
               {staff.map((s) => (
                 <tr key={s.id} className={s.active ? "" : "text-slate-400"}>
                   <td className="px-4 py-2 font-medium">{s.fullName}{s.id === me.userId && <span className="text-slate-500"> (you)</span>}</td>

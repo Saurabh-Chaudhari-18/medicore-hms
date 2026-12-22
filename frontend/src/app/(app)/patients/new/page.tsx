@@ -28,6 +28,7 @@ export default function NewPatientPage() {
       });
       router.push(`/patients/${created.id}?registered=1`);
     } catch (err) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
       if (err instanceof ApiError && err.status === 409 && Array.isArray(err.body?.duplicates)) {
         setDuplicates(err.body.duplicates as PatientSummary[]);
       } else if (err instanceof ApiError) {
@@ -51,16 +52,16 @@ export default function NewPatientPage() {
       <ErrorBanner message={error} />
 
       {duplicates && (
-        <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4">
-          <p className="font-medium text-amber-900">This patient may already be registered</p>
-          <p className="mb-3 text-sm text-amber-800">
+        <div className="mb-6 rounded-lg border border-marigold-400 bg-marigold-50 p-4">
+          <p className="font-medium text-marigold-700">This patient may already be registered</p>
+          <p className="mb-3 text-sm text-marigold-700">
             These records match on at least two of mobile number, name and date of birth. Open the existing record if it is the same person.
           </p>
           <ul className="mb-4 divide-y divide-amber-200 rounded border border-amber-200 bg-white text-sm">
             {duplicates.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span>
-                  <span className="font-mono text-xs">{d.uhid}</span> · <span className="font-medium">{d.fullName}</span> ·{" "}
+                  <span className="text-xs text-slate-600">{d.uhid}</span> · <span className="font-medium">{d.fullName}</span> ·{" "}
                   {ageGender(d.age, d.gender)} · born {formatDate(d.dateOfBirth)} · {d.phone}
                 </span>
                 <Link href={`/patients/${d.id}`} className="btn-secondary shrink-0">Open this record</Link>
@@ -78,7 +79,7 @@ export default function NewPatientPage() {
 
       <form onSubmit={onSubmit} className="card space-y-6">
         <PatientFormFields form={form} onChange={setForm} errors={errors} />
-        <div className="flex gap-2 border-t border-slate-100 pt-4">
+        <div className="flex gap-2 border-t border-rule pt-4">
           <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Register patient"}</button>
           <Link href="/patients" className="btn-secondary">Cancel</Link>
         </div>

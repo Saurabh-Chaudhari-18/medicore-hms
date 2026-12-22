@@ -2,7 +2,8 @@
 const backend = process.env.BACKEND_URL || "http://localhost:8080";
 
 const nextConfig = {
-  reactStrictMode: true,
+  // Off so each screen loads once in development too; otherwise every record view is audited twice.
+  reactStrictMode: false,
   poweredByHeader: false,
   // The browser only ever talks to this web app; API calls are forwarded to the backend,
   // so the session cookie stays same-origin and no CORS is needed.

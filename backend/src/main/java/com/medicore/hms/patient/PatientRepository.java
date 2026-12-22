@@ -21,6 +21,8 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     boolean existsByHospitalId(UUID hospitalId);
 
+    List<Patient> findAllByHospitalIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UUID hospitalId, Instant from, Instant to);
+
     long countByHospitalIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UUID hospitalId, Instant from, Instant to);
 
     /** Search by exact UHID, part of the phone number, or part of the full name. */

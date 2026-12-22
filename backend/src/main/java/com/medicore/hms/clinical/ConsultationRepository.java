@@ -19,6 +19,9 @@ public interface ConsultationRepository extends JpaRepository<Consultation, UUID
     List<Consultation> findAllByHospitalIdAndPatientIdAndStatusOrderByCreatedAtDesc(
             UUID hospitalId, UUID patientId, ConsultationStatus status);
 
+    List<Consultation> findAllByHospitalIdAndStatusAndFinalizedAtGreaterThanEqualAndFinalizedAtLessThan(
+            UUID hospitalId, ConsultationStatus status, Instant from, Instant to);
+
     long countByHospitalIdAndStatusAndFinalizedAtGreaterThanEqualAndFinalizedAtLessThan(
             UUID hospitalId, ConsultationStatus status, Instant from, Instant to);
 }

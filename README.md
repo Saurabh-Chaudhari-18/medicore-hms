@@ -12,14 +12,22 @@ on synthetic data.
 
 ## What the MVP does
 
-One complete OPD visit, end to end, for four roles:
+The OPD visit end to end, plus the hospital side (wards, lab, pharmacy), for seven roles:
 
 | Role | Can do |
 | --- | --- |
 | Receptionist | Search or register patients (auto UHID, duplicate warning), book appointments, add walk-ins with tokens, check in, reschedule, cancel |
 | Doctor | Work through their own queue, record vitals, symptoms, notes, diagnosis, plan, lab orders and follow-up, prescribe from a medicine catalogue, finalize, print the prescription, correct a finalized record with a reason (history kept) |
 | Cashier | Bill a visit (consultation fee filled in), add services, give a discount (over 10% goes to the admin), take cash, UPI or card payments, print numbered receipts |
-| Hospital admin | Today's summary, approve or reject discounts, manage doctors and fees, services, departments, staff accounts and passwords, read the audit log |
+| Hospital admin | Owner dashboard with trends, approve or reject discounts, manage doctors and fees, services, departments, staff accounts and passwords, read the audit log |
+| Nurse | Bed board, ward round list, vitals and nursing notes, bed transfers, mark beds clean |
+| Lab technician | Worklist of tests from OPD and the wards, sample collection, result entry with automatic high/low flags, printed reports |
+| Pharmacist | Today's prescriptions, dispensing with quantities worked out and earliest-expiry batches first, pharmacy bills, stock receipt, low-stock and expiry alerts |
+
+Inpatients (IPD): colour-coded bed board, admission with deposit, daily doctor rounds (visit fee added
+automatically), transfers, a running bill (bed days by ward rate, services, lab, pharmacy, deposits),
+discharge with a printed discharge summary and final bill. Also a waiting-room TV screen and a patient
+timeline.
 
 Built in: tenant isolation between hospitals, role checks on every request, an audit log of every
 sensitive action (including opening a patient record), safe concurrent numbering (UHID, tokens,
@@ -27,7 +35,7 @@ bills, receipts), and payments that are never recorded twice if a request is ret
 
 Prescriptions and receipts print from the browser ("Print or save as PDF").
 
-Not in the MVP (later phases): IPD and beds, nursing, pharmacy stock, lab processing, inventory,
+Not in the MVP (later phases): OT, ICU charting, insurance/TPA, purchase orders and suppliers,
 mobile apps, payment gateway, SMS/WhatsApp, ABDM and FHIR.
 
 ## Run it on your computer (Windows)
@@ -83,10 +91,15 @@ All demo accounts use the password **`Demo@12345`** (synthetic data, demo use on
 | doctor@hospital-a.demo | Doctor (Dr. Meera Joshi, General Medicine) | Demo Hospital A |
 | doctor2@hospital-a.demo to doctor5@hospital-a.demo | Doctors (Paediatrics, Orthopaedics, Gynaecology, ENT) | Demo Hospital A |
 | cashier@hospital-a.demo | Cashier | Demo Hospital A |
+| nurse@hospital-a.demo | Nurse | Demo Hospital A |
+| lab@hospital-a.demo | Lab technician | Demo Hospital A |
+| pharmacy@hospital-a.demo | Pharmacist | Demo Hospital A |
 | admin@hospital-b.demo | Admin | Demo Hospital B, Nashik |
 | doctor@hospital-b.demo | Doctor | Demo Hospital B |
 
-Demo Hospital A also has 6 sample patients, 7 services and about 100 common medicines.
+Demo Hospital A also has three months of synthetic OPD history, 38 beds in 5 wards with about 27
+patients admitted, 16 lab tests with past reports, and about 100 medicines in stock (a few low or
+close to expiry). All of it is invented.
 
 ### Demo script (about 15 minutes)
 
@@ -100,7 +113,14 @@ Demo Hospital A also has 6 sample patients, 7 services and about 100 common medi
    (goes to the admin), then after approval record a UPI payment and print the receipt.
 4. **Admin** (`admin@hospital-a.demo`): approve the discount from the Dashboard or Billing, then show
    today's summary and the audit log.
-5. **Safety**: as the receptionist, try to open the consultation link: refused. Sign in as
+5. **Lab** (`lab@hospital-a.demo`): the CBC from step 2 is on the worklist. Sample collected → Enter
+   results (a low haemoglobin is flagged as you type) → Complete and release; the report prints.
+6. **Pharmacy** (`pharmacy@hospital-a.demo`): the prescription from step 2 is waiting. Dispense → the
+   quantities are worked out from the dose and days → collect by UPI → pharmacy bill prints.
+7. **Wards**: Beds & inpatients shows the bed board. Admit a patient to a free bed with a deposit; as the
+   nurse record vitals; as the doctor add a round (the visit fee lands on the bill) and later discharge;
+   print the discharge summary and the final bill.
+8. **Safety**: as the receptionist, try to open the consultation link: refused. Sign in as
    `admin@hospital-b.demo`: none of Hospital A's patients are visible.
 
 ## Run the tests

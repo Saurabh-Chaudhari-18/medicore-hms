@@ -1,4 +1,4 @@
-export type Role = "ADMIN" | "RECEPTIONIST" | "DOCTOR" | "CASHIER";
+export type Role = "ADMIN" | "RECEPTIONIST" | "DOCTOR" | "CASHIER" | "NURSE" | "LAB_TECH" | "PHARMACIST";
 
 export interface Me {
   userId: string;
@@ -47,4 +47,7 @@ export const roleLabel: Record<Role, string> = {
   RECEPTIONIST: "Receptionist",
   DOCTOR: "Doctor",
   CASHIER: "Cashier",
+  NURSE: "Nurse",
+  LAB_TECH: "Lab technician",
+  PHARMACIST: "Pharmacist",
 };

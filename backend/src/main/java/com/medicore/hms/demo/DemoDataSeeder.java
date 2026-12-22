@@ -58,10 +58,13 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final PatientRepository patients;
     private final CounterService counters;
     private final PasswordEncoder passwordEncoder;
+    private final DemoHistory history;
+    private final DemoHospitalOps ops;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
                           DoctorRepository doctors, ServiceItemRepository services, MedicineRepository medicines,
-                          PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder) {
+                          PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
+                          DemoHistory history, DemoHospitalOps ops) {
         this.hospitals = hospitals;
         this.users = users;
         this.departments = departments;
@@ -71,6 +74,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.patients = patients;
         this.counters = counters;
         this.passwordEncoder = passwordEncoder;
+        this.history = history;
+        this.ops = ops;
     }
 
     @Override
@@ -100,6 +105,16 @@ public class DemoDataSeeder implements CommandLineRunner {
             patient(a, "Vijay", "Jadhav", Gender.MALE, LocalDate.of(1955, 9, 30), "9800000005", "Pune", "AB+", null, "Hypertension");
             patient(a, "Anjali", "More", Gender.FEMALE, LocalDate.of(2001, 5, 17), "9800000006", "Hadapsar", null, null, null);
         }
+
+        // Six weeks of past visits, so the owner dashboard has trends to show.
+        history.fillPastDays(a);
+
+        // The hospital side: inpatients on the bed board, lab reports and pharmacy stock.
+        UserAccount nurse = user(a, "nurse@hospital-a.demo", "Rekha Pawar", Role.NURSE, hash);
+        UserAccount labTech = user(a, "lab@hospital-a.demo", "Amol Kale", Role.LAB_TECH, hash);
+        UserAccount pharmacist = user(a, "pharmacy@hospital-a.demo", "Nikhil Joshi", Role.PHARMACIST, hash);
+        UserAccount cashier = user(a, "cashier@hospital-a.demo", "Sunil Deshmukh", Role.CASHIER, hash);
+        ops.seed(a, nurse.getId(), labTech.getId(), pharmacist.getId(), cashier.getId());
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);

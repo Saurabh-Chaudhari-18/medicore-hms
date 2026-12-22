@@ -82,7 +82,7 @@ function NewAppointmentForm() {
       <form onSubmit={submit} className="card space-y-5">
         <Field label="Patient *">
           {patient ? (
-            <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-md border border-rule bg-slate-50 px-3 py-2 text-sm">
               <span><span className="font-medium">{patient.fullName}</span> · {patient.uhid} · {ageGender(patient.age, patient.gender)} · {patient.phone}</span>
               <button type="button" className="text-brand-600 hover:underline" onClick={() => setPatient(null)}>Change</button>
             </div>
@@ -91,7 +91,7 @@ function NewAppointmentForm() {
               <input className="input" placeholder="Search by UHID, mobile or name" value={query}
                      onChange={(e) => setQuery(e.target.value)} />
               {matches.length > 0 && (
-                <ul className="mt-1 max-h-60 overflow-y-auto rounded-md border border-slate-200 bg-white text-sm">
+                <ul className="mt-1 max-h-60 overflow-y-auto rounded-md border border-rule bg-white text-sm">
                   {matches.map((m) => (
                     <li key={m.id}>
                       <button type="button" className="block w-full px-3 py-2 text-left hover:bg-slate-50"
@@ -143,7 +143,7 @@ function NewAppointmentForm() {
           <input className="input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
 
-        <div className="flex gap-2 border-t border-slate-100 pt-4">
+        <div className="flex gap-2 border-t border-rule pt-4">
           <button type="submit" className="btn-primary" disabled={busy || !patient}>
             {busy ? "Saving…" : walkIn ? "Add walk-in and issue token" : "Book appointment"}
           </button>

@@ -96,6 +96,10 @@ class OpdFlowTests {
         assertThat(visit.get("tokenNumber").asInt()).isPositive();
         JsonNode queue = call(get("/api/appointments?mine=true"), doctor, null, status().isOk());
         assertThat(queue.toString()).contains(appointmentId);
+        // The waiting-room screen shows the token but never the patient's name
+        JsonNode board = call(get("/api/queue/board"), reception, null, status().isOk());
+        assertThat(board.toString()).contains("\"waiting\"").doesNotContain(patientForm.get("lastName").toString());
+        call(get("/api/queue/board"), doctor, null, status().isForbidden());
 
         // 3. Only the doctor can open the consultation
         call(post("/api/consultations"), reception, Map.of("appointmentId", appointmentId), status().isForbidden());
@@ -129,23 +133,29 @@ class OpdFlowTests {
         call(get("/api/consultations/" + consultationId), reception, null, status().isForbidden());
         call(get("/api/consultations/" + consultationId), cashier, null, status().isForbidden());
 
-        // 6. Bill: consultation fee, a discount above 10% waits for the admin, then payment and receipt
+        // The CBC written in the consultation is now on the lab worklist
+        Cookie labTech = login("lab@hospital-a.demo");
+        String labQueue = call(get("/api/lab/orders?patientId=" + patientId), labTech, null, status().isOk()).toString();
+        assertThat(labQueue).contains("Complete blood count (CBC)");
+
+        // 6. Bill: consultation fee plus the ordered CBC (₹500 + ₹350); a discount above 10% waits for the admin
         JsonNode invoice = call(post("/api/invoices"), cashier, Map.of("appointmentId", appointmentId), status().isOk());
         String invoiceId = invoice.get("id").asText();
         assertThat(invoice.get("invoiceNumber").asText()).startsWith("INV/");
-        assertMoney(invoice.get("total"), "500.00");
+        assertThat(invoice.toString()).contains("Lab: Complete blood count (CBC)");
+        assertMoney(invoice.get("total"), "850.00");
 
         JsonNode discounted = call(post("/api/invoices/" + invoiceId + "/discount"), cashier,
                 Map.of("amount", 100, "reason", "Senior citizen"), status().isOk());
         assertThat(discounted.get("discountStatus").asText()).isEqualTo("PENDING");
         String key = UUID.randomUUID().toString();
-        Map<String, Object> payment = Map.of("amount", 400, "mode", "UPI", "reference", "UPI-TEST-1", "idempotencyKey", key);
+        Map<String, Object> payment = Map.of("amount", 750, "mode", "UPI", "reference", "UPI-TEST-1", "idempotencyKey", key);
         call(post("/api/invoices/" + invoiceId + "/payments"), cashier, payment, status().isBadRequest());
         call(post("/api/invoices/" + invoiceId + "/discount/decision"), cashier, Map.of("approve", true), status().isForbidden());
 
         JsonNode approved = call(post("/api/invoices/" + invoiceId + "/discount/decision"), admin,
                 Map.of("approve", true), status().isOk());
-        assertMoney(approved.get("total"), "400.00");
+        assertMoney(approved.get("total"), "750.00");
 
         JsonNode paid = call(post("/api/invoices/" + invoiceId + "/payments"), cashier, payment, status().isOk());
         assertThat(paid.get("status").asText()).isEqualTo("PAID");
@@ -163,6 +173,21 @@ class OpdFlowTests {
         assertThat(summary.get("registrations").asLong()).isPositive();
         String audit = call(get("/api/audit"), admin, null, status().isOk()).toString();
         assertThat(audit).contains("CONSULTATION_AMENDED").contains("PAYMENT_RECORDED").contains("DISCOUNT_APPROVED");
+
+        // 8. Owner reports: admin only, one point per day, with the demo history behind them
+        JsonNode overview = call(get("/api/reports/overview?days=30"), admin, null, status().isOk());
+        assertThat(overview.get("daily")).hasSize(30);
+        assertThat(overview.get("totals").get("visits").asLong()).isPositive();
+        call(get("/api/reports/overview?days=30"), reception, null, status().isForbidden());
+
+        // 9. Patient timeline: doctors see clinical details, reception sees billing, never the other way round
+        JsonNode doctorView = call(get("/api/patients/" + patientId + "/timeline"), doctor, null, status().isOk());
+        assertThat(doctorView.get(0).get("clinical").get("diagnosis").asText()).isEqualTo("Viral fever with mild dehydration");
+        assertThat(doctorView.get(0).get("billing").isNull()).isTrue();
+        JsonNode receptionView = call(get("/api/patients/" + patientId + "/timeline"), reception, null, status().isOk());
+        assertThat(receptionView.get(0).get("clinical").isNull()).isTrue();
+        assertThat(receptionView.get(0).get("billing").get("status").asText()).isEqualTo("PAID");
+        call(get("/api/patients/" + patientId + "/timeline"), cashier, null, status().isForbidden());
     }
 
     @Test

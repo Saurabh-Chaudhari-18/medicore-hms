@@ -1,0 +1,183 @@
+"use client";
+
+import { Maximize, Volume2, VolumeX } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError } from "@/lib/api";
+import type { QueueBoard } from "@/lib/types";
+
+// The waiting-room TV. It shows token numbers and doctor names only: the screen faces the public,
+// so no patient name ever reaches this page (the backend leaves them out of the response).
+
+const REFRESH_MS = 5000;
+
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** Two soft notes, made in the browser, so there is no audio file to ship. */
+function chime(ctx: AudioContext) {
+  const start = ctx.currentTime;
+  [[659.25, 0], [880, 0.22]].forEach(([freq, offset]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.9);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start + offset);
+    osc.stop(start + offset + 1);
+  });
+}
+
+export default function QueueDisplayPage() {
+  const now = useClock();
+  const [board, setBoard] = useState<QueueBoard | null>(null);
+  const [problem, setProblem] = useState<"signin" | "forbidden" | "offline" | null>(null);
+  const [sound, setSound] = useState(false);
+  const [flash, setFlash] = useState<Record<string, number>>({});
+  const previous = useRef<Record<string, number | null>>({});
+  const audio = useRef<AudioContext | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await api<QueueBoard>("/queue/board");
+      const changed: string[] = [];
+      for (const d of next.doctors) {
+        const before = previous.current[d.doctorId];
+        if (before !== undefined && d.nowServing !== null && d.nowServing !== before) changed.push(d.doctorId);
+        previous.current[d.doctorId] = d.nowServing;
+      }
+      if (changed.length) {
+        const stamp = Date.now();
+        setFlash((f) => ({ ...f, ...Object.fromEntries(changed.map((id) => [id, stamp])) }));
+        if (audio.current) chime(audio.current);
+      }
+      setBoard(next);
+      setProblem(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) setProblem("signin");
+      else if (err instanceof ApiError && err.status === 403) setProblem("forbidden");
+      else setProblem("offline");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    return () => clearInterval(t);
+  }, [load]);
+
+  function toggleSound() {
+    if (sound) {
+      setSound(false);
+      audio.current?.close().catch(() => undefined);
+      audio.current = null;
+      return;
+    }
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    audio.current = new Ctx();
+    chime(audio.current);
+    setSound(true);
+  }
+
+  if (problem === "signin" || problem === "forbidden") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-ink p-8 text-center text-white">
+        <div>
+          <p className="text-2xl font-semibold">
+            {problem === "signin" ? "This screen needs a signed-in reception or admin account." : "Only reception and admin accounts can open the waiting-room screen."}
+          </p>
+          <Link href="/login" className="mt-6 inline-block rounded-md bg-marigold-400 px-5 py-2.5 font-medium text-ink">Sign in</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const time = now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+  const date = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const doctors = board?.doctors ?? [];
+  const cols = doctors.length <= 2 ? "lg:grid-cols-2" : doctors.length <= 4 ? "lg:grid-cols-2 2xl:grid-cols-4" : "lg:grid-cols-3";
+
+  return (
+    <main className="flex min-h-screen flex-col bg-ink-900 text-white">
+      <header className="flex items-center justify-between gap-6 border-b border-white/10 px-10 py-6">
+        <div className="flex items-center gap-4">
+          <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-marigold-400 font-condensed text-2xl font-bold text-ink" aria-hidden>M</span>
+          <div>
+            <p className="text-2xl font-semibold tracking-tight">{board?.hospitalName ?? "OPD"}</p>
+            <p className="text-base text-ink-300">OPD queue · {date}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-6">
+          <p className="font-condensed text-5xl font-semibold tabular-nums" aria-label="Time">{time}</p>
+          <div className="flex gap-2 opacity-60 hover:opacity-100 focus-within:opacity-100">
+            <button onClick={toggleSound} className="rounded-md border border-white/15 p-2.5 hover:bg-white/10"
+                    aria-label={sound ? "Turn the chime off" : "Turn the chime on"} title={sound ? "Chime on" : "Chime off"}>
+              {sound ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+            </button>
+            <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => undefined)}
+                    className="rounded-md border border-white/15 p-2.5 hover:bg-white/10" aria-label="Full screen" title="Full screen">
+              <Maximize className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {problem === "offline" && (
+        <p className="bg-red-900/60 px-10 py-2 text-sm">Connection lost. Showing the last known queue and retrying every few seconds.</p>
+      )}
+
+      <section className={`grid flex-1 content-start gap-6 p-10 ${cols}`} aria-live="polite">
+        {board && doctors.length === 0 && (
+          <p className="col-span-full mt-20 text-center text-3xl text-ink-300">The OPD queue opens with the first token of the day.</p>
+        )}
+        {doctors.map((d) => {
+          const flashing = flash[d.doctorId] && Date.now() - flash[d.doctorId] < 8000;
+          return (
+            <article key={d.doctorId}
+                     className={`flex flex-col overflow-hidden rounded-2xl border bg-ink transition-colors duration-700 ${flashing ? "border-marigold-400" : "border-white/10"}`}>
+              <div className="border-b border-white/10 px-7 py-5">
+                <p className="text-2xl font-semibold">{d.doctorName}</p>
+                <p className="text-lg text-ink-300">{d.departmentName}</p>
+              </div>
+              <div className="flex flex-1 items-center gap-8 px-7 py-7">
+                <div>
+                  <p className="text-lg text-ink-300">Now serving</p>
+                  {d.nowServing !== null ? (
+                    <p className={`mt-2 inline-flex h-32 min-w-36 items-center justify-center rounded-2xl px-6 font-condensed text-[104px] font-bold leading-none tabular-nums ${
+                      flashing ? "animate-pulse bg-marigold-400 text-ink" : "bg-marigold-400 text-ink"}`}>{d.nowServing}</p>
+                  ) : (
+                    <p className="mt-2 flex h-32 min-w-36 items-center justify-center rounded-2xl border border-dashed border-white/15 px-6 text-xl text-ink-400">Please wait</p>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg text-ink-300">Next</p>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    {d.next.length === 0 && <span className="text-xl text-ink-400">No one waiting</span>}
+                    {d.next.map((n) => (
+                      <span key={n} className="inline-flex h-16 min-w-16 items-center justify-center rounded-xl bg-white/10 px-3 font-condensed text-5xl font-semibold tabular-nums">{n}</span>
+                    ))}
+                  </div>
+                  {d.waiting > d.next.length && <p className="mt-3 text-base text-ink-300">and {d.waiting - d.next.length} more waiting</p>}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      <footer className="flex items-center justify-between gap-6 border-t border-white/10 px-10 py-5 text-xl text-ink-300">
+        <p>Please wait for your token number to be called.</p>
+        <p lang="mr">कृपया आपला टोकन क्रमांक पुकारला जाईपर्यंत प्रतीक्षा करा.</p>
+      </footer>
+    </main>
+  );
+}
