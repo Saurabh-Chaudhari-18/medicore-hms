@@ -10,17 +10,25 @@ on synthetic data.
 | `frontend/` | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | `docker-compose.yml` | Local PostgreSQL 16 |
 
-## What works today (step 1: foundation)
+## What the MVP does
 
-- Sign-in with a secure session cookie (HttpOnly, SameSite=Strict, 8-hour expiry)
-- Four roles: hospital admin, receptionist, doctor, cashier
-- Two demo hospitals as separate tenants: neither can see the other's data
-- Departments: every role can view; only admins can add
-- Audit log of sign-ins and changes, visible to admins
-- Automated tests for sign-in, role checks and tenant isolation
+One complete OPD visit, end to end, for four roles:
 
-Next steps, in order: patient registration (UHID) → appointments and queue → consultation →
-prescription → OPD billing → today's summary.
+| Role | Can do |
+| --- | --- |
+| Receptionist | Search or register patients (auto UHID, duplicate warning), book appointments, add walk-ins with tokens, check in, reschedule, cancel |
+| Doctor | Work through their own queue, record vitals, symptoms, notes, diagnosis, plan, lab orders and follow-up, prescribe from a medicine catalogue, finalize, print the prescription, correct a finalized record with a reason (history kept) |
+| Cashier | Bill a visit (consultation fee filled in), add services, give a discount (over 10% goes to the admin), take cash, UPI or card payments, print numbered receipts |
+| Hospital admin | Today's summary, approve or reject discounts, manage doctors and fees, services, departments, staff accounts and passwords, read the audit log |
+
+Built in: tenant isolation between hospitals, role checks on every request, an audit log of every
+sensitive action (including opening a patient record), safe concurrent numbering (UHID, tokens,
+bills, receipts), and payments that are never recorded twice if a request is retried.
+
+Prescriptions and receipts print from the browser ("Print or save as PDF").
+
+Not in the MVP (later phases): IPD and beds, nursing, pharmacy stock, lab processing, inventory,
+mobile apps, payment gateway, SMS/WhatsApp, ABDM and FHIR.
 
 ## Run it on your computer (Windows)
 
@@ -72,12 +80,28 @@ All demo accounts use the password **`Demo@12345`** (synthetic data, demo use on
 | --- | --- | --- |
 | admin@hospital-a.demo | Admin | Demo Hospital A, Pune |
 | reception@hospital-a.demo | Receptionist | Demo Hospital A |
-| doctor@hospital-a.demo | Doctor | Demo Hospital A |
+| doctor@hospital-a.demo | Doctor (Dr. Meera Joshi, General Medicine) | Demo Hospital A |
+| doctor2@hospital-a.demo to doctor5@hospital-a.demo | Doctors (Paediatrics, Orthopaedics, Gynaecology, ENT) | Demo Hospital A |
 | cashier@hospital-a.demo | Cashier | Demo Hospital A |
 | admin@hospital-b.demo | Admin | Demo Hospital B, Nashik |
+| doctor@hospital-b.demo | Doctor | Demo Hospital B |
 
-Try it: sign in as the Hospital B admin and you will see only Hospital B's departments.
-Sign in as the receptionist and the Add department form and the Audit log are not available.
+Demo Hospital A also has 6 sample patients, 7 services and about 100 common medicines.
+
+### Demo script (about 15 minutes)
+
+1. **Reception** (`reception@hospital-a.demo`): Patients → Register new patient. Then register the same
+   person again to show the duplicate warning. Open the patient → Book appointment or walk-in → choose
+   Dr. Meera Joshi → walk-in. A token is issued.
+2. **Doctor** (`doctor@hospital-a.demo`, in a second browser or a private window): My worklist → Start
+   consultation. Enter vitals, symptoms, diagnosis; add medicines; Finalize; Print prescription.
+   Then "Correct this record" with a reason to show the correction history.
+3. **Cashier** (`cashier@hospital-a.demo`): Billing → Create bill. Add a service, give a 20% discount
+   (goes to the admin), then after approval record a UPI payment and print the receipt.
+4. **Admin** (`admin@hospital-a.demo`): approve the discount from the Dashboard or Billing, then show
+   today's summary and the audit log.
+5. **Safety**: as the receptionist, try to open the consultation link: refused. Sign in as
+   `admin@hospital-b.demo`: none of Hospital A's patients are visible.
 
 ## Run the tests
 
@@ -105,15 +129,21 @@ GitHub Actions runs the same tests, plus a frontend build, on every push (`.gith
 
 ```
 backend/src/main/java/com/medicore/hms/
-  identity/   sign-in, roles, session tokens, security rules
-  tenant/     hospitals (tenants)
-  facility/   departments (wards, rooms and beds come later)
-  audit/      append-only audit log
-  common/     error handling
-  demo/       demo data loader (profile "demo" only)
+  identity/    sign-in, roles, session tokens, security rules, staff accounts
+  tenant/      hospitals (tenants)
+  facility/    departments, doctors, billable services
+  patient/     registration, UHID, search, duplicate check
+  scheduling/  appointments, walk-ins, tokens, queue
+  clinical/    consultations, prescriptions, corrections, medicine catalogue
+  billing/     invoices, discounts, payments, receipts
+  reporting/   today's summary
+  audit/       append-only audit log
+  common/      errors, IST dates, counters and locks
+  demo/        demo data loader (profile "demo" only)
 backend/src/main/resources/db/migration/   database changes (Flyway)
-frontend/src/app/      pages: login, dashboard, departments, audit log
-frontend/src/lib/      API client, session, navigation by role
+frontend/src/app/(app)/   screens: patients, appointments, worklist, consultations, billing,
+                          settings, print pages, dashboard, audit, account
+frontend/src/lib/         API client, types, formatting, navigation by role
 ```
 
 ## Rules every new feature follows

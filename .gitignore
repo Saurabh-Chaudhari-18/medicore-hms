@@ -20,3 +20,4 @@ frontend/*.tsbuildinfo
 *.iml
 .DS_Store
 Thumbs.db
+Claude outputs/

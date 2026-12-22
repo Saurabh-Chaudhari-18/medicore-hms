@@ -1,7 +1,10 @@
 package com.medicore.hms.common;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,10 +27,30 @@ public class ApiExceptionHandler {
         return body(HttpStatus.CONFLICT, e.getMessage(), null);
     }
 
+    @ExceptionHandler(BadRequestException.class)
+    ResponseEntity<Map<String, Object>> badRequest(BadRequestException e) {
+        return body(HttpStatus.BAD_REQUEST, e.getMessage(), null);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ResponseEntity<Map<String, Object>> staleUpdate(ObjectOptimisticLockingFailureException e) {
+        return body(HttpStatus.CONFLICT, "Someone else changed this record just now. Reload and try again.", null);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<Map<String, Object>> integrity(DataIntegrityViolationException e) {
+        return body(HttpStatus.CONFLICT, "This conflicts with an existing record. Reload and try again.", null);
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<Map<String, Object>> badId(MethodArgumentTypeMismatchException e) {
         // A malformed ID is treated like any other unknown record.
         return body(HttpStatus.NOT_FOUND, "Not found", null);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Map<String, Object>> unreadable(HttpMessageNotReadableException e) {
+        return body(HttpStatus.BAD_REQUEST, "The request could not be read. Check the values entered.", null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

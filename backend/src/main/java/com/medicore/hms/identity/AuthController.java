@@ -1,6 +1,7 @@
 package com.medicore.hms.identity;
 
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.tenant.Hospital;
 import com.medicore.hms.tenant.HospitalRepository;
 import jakarta.validation.Valid;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,6 +29,9 @@ import java.util.UUID;
 public class AuthController {
 
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {
+    }
+
+    public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {
     }
 
     public record MeResponse(UUID userId, String fullName, String email, Role role,
@@ -73,6 +78,20 @@ public class AuthController {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, sessionCookie("", Duration.ZERO).toString())
                 .build();
+    }
+
+    @PostMapping("/password")
+    @Transactional
+    public ResponseEntity<Map<String, String>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        CurrentUser current = CurrentUser.get();
+        UserAccount user = users.findById(current.userId()).orElseThrow();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Your current password is not correct");
+        }
+        PasswordPolicy.check(request.newPassword());
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        audit.record(user.getHospitalId(), user.getId(), "PASSWORD_CHANGED", "USER", user.getId(), null);
+        return ResponseEntity.ok(Map.of("message", "Password changed"));
     }
 
     @GetMapping("/me")

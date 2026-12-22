@@ -5,7 +5,11 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -14,6 +18,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -27,6 +32,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Stateless security: the session is a signed token in an HttpOnly, SameSite=Strict cookie
@@ -38,8 +44,10 @@ import java.util.List;
 public class SecurityConfig {
 
     private final SecurityProperties props;
+    private final UserAccountRepository users;
 
-    public SecurityConfig(SecurityProperties props) {
+    public SecurityConfig(SecurityProperties props, UserAccountRepository users) {
+        this.users = users;
         if (props.jwt().secret() == null || props.jwt().secret().length() < 32) {
             throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 characters");
         }
@@ -88,11 +96,26 @@ public class SecurityConfig {
         };
     }
 
-    private JwtAuthenticationConverter jwtAuthenticationConverter() {
+    /**
+     * Turns a verified token into the signed-in user, and refuses it if the account has since been
+     * deactivated, so switching off a staff member takes effect on their very next request.
+     */
+    private Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt ->
-                List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + jwt.getClaimAsString(TokenService.CLAIM_ROLE))));
-        return converter;
+        converter.setJwtGrantedAuthoritiesConverter(token ->
+                List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + token.getClaimAsString(TokenService.CLAIM_ROLE))));
+        return token -> {
+            UUID userId;
+            try {
+                userId = UUID.fromString(token.getSubject());
+            } catch (RuntimeException e) {
+                throw new BadCredentialsException("Invalid session");
+            }
+            if (!users.existsByIdAndActiveTrue(userId)) {
+                throw new DisabledException("Account is not active");
+            }
+            return converter.convert(token);
+        };
     }
 
     private SecretKey signingKey() {

@@ -28,6 +28,12 @@ public class Hospital {
     @Column(length = 100)
     private String city;
 
+    @Column(length = 300)
+    private String address;
+
+    @Column(length = 20)
+    private String phone;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -44,5 +50,10 @@ public class Hospital {
     public String getCode() { return code; }
     public String getName() { return name; }
     public String getCity() { return city; }
+    public String getAddress() { return address; }
+    public String getPhone() { return phone; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void setAddress(String address) { this.address = address; }
+    public void setPhone(String phone) { this.phone = phone; }
 }

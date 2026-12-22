@@ -15,6 +15,7 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public fields?: Record<string, string>,
+    public body?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -36,7 +37,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const fallback = res.status === 403 ? "You don't have permission to do this" : "Something went wrong";
-    throw new ApiError(res.status, body.message || fallback, body.fields);
+    throw new ApiError(res.status, body.message || fallback, body.fields, body);
   }
   return body as T;
 }
