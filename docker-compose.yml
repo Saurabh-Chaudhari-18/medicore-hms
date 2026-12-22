@@ -1,15 +1,20 @@
-# Local PostgreSQL for development and tests.
-# Start:  docker compose up -d      Stop:  docker compose down
+# The whole MediCore system in one place: database, backend and web app.
+#
+#   Start everything:  docker compose up -d --build     then open http://localhost:3000
+#   Stop everything:   docker compose down               (your data stays)
+#   Start afresh:      docker compose down -v            (deletes the database too)
+#
+# Only the web app (3000) and the database (5433, for DBeaver) are reachable, and only from this PC.
 services:
   postgres:
     image: postgres:16
     container_name: medicore-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: medicore
       POSTGRES_PASSWORD: medicore
       POSTGRES_DB: medicore
     ports:
-      # Reachable only from this PC (127.0.0.1), on 5433 so it can run beside other PostgreSQL databases
       - "127.0.0.1:5433:5432"
     volumes:
       - medicore-pgdata:/var/lib/postgresql/data
@@ -18,6 +23,38 @@ services:
       test: ["CMD-SHELL", "pg_isready -U medicore"]
       interval: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    container_name: medicore-backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/medicore
+      DB_USERNAME: medicore
+      DB_PASSWORD: medicore
+      # Demo profile: loads the two fictional hospitals and demo accounts on first start.
+      SPRING_PROFILES_ACTIVE: demo
+      JWT_SECRET: ${JWT_SECRET:-local-docker-secret-change-me-0123456789abcdef}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Ready when the backend accepts connections on 8080.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    container_name: medicore-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   medicore-pgdata:

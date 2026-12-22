@@ -5,6 +5,8 @@ const nextConfig = {
   // Off so each screen loads once in development too; otherwise every record view is audited twice.
   reactStrictMode: false,
   poweredByHeader: false,
+  // Docker runs the self-contained server that this produces (see frontend/Dockerfile).
+  output: "standalone",
   // The browser only ever talks to this web app; API calls are forwarded to the backend,
   // so the session cookie stays same-origin and no CORS is needed.
   async rewrites() {

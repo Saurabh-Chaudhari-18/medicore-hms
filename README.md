@@ -38,7 +38,27 @@ Prescriptions and receipts print from the browser ("Print or save as PDF").
 Not in the MVP (later phases): OT, ICU charting, insurance/TPA, purchase orders and suppliers,
 mobile apps, payment gateway, SMS/WhatsApp, ABDM and FHIR.
 
-## Run it on your computer (Windows)
+## Run everything with Docker (one command)
+
+Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) is needed. From the project folder:
+
+```
+docker compose up -d --build
+```
+
+or double-click `scripts\start-all.cmd`. This starts the database, the backend and the web app
+together. The first start builds everything and takes a few minutes; after that it takes seconds.
+Open http://localhost:3000 and sign in with a demo account below.
+
+- Stop: `docker compose down` (or `scripts\stop-all.cmd`). The data stays.
+- Start with a fresh database: `docker compose down -v`, then start again.
+- After changing the code: run the start command again; `--build` rebuilds what changed.
+- The database is still on port 5433 for DBeaver.
+
+The web app uses port 3000, so stop the development servers below before starting Docker
+(`scripts\start-all.cmd` stops them for you). Both ways use the same database, so your data carries over.
+
+## Run it for development (Windows)
 
 ### 1. Install once
 

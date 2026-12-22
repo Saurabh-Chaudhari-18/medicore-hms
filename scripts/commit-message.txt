@@ -1,0 +1,5 @@
+Run everything with one Docker command
+
+Database, backend and web app start together with docker compose up -d --build
+(or scripts\start-all.cmd). Refunds of extra inpatient deposit, three months of demo
+history, and layout fixes found while testing.
