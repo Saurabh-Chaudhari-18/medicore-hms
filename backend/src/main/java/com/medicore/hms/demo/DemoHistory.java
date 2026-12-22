@@ -78,7 +78,7 @@ public class DemoHistory {
     }
 
     private static final List<Dept> PROFILES = List.of(
-            new Dept("General Medicine", 36,
+            new Dept("General Medicine", 38,
                     List.of("Viral fever", "Viral fever", "Acute gastroenteritis", "Hypertension, follow-up",
                             "Type 2 diabetes mellitus", "Upper respiratory tract infection", "Urinary tract infection",
                             "Acid peptic disease", "Dengue fever, suspected"),
@@ -89,8 +89,8 @@ public class DemoHistory {
                             new Med("Oral rehydration salts 21 g Powder", "1 sachet in 1 litre water", "SOS", "3 days", "Sip through the day"),
                             new Med("Amlodipine 5 mg Tablet", "1 tablet", "1-0-0", "30 days", "Same time daily"),
                             new Med("Metformin 500 mg Tablet", "1 tablet", "1-0-1", "30 days", "After food")),
-                    Map.of("Blood sugar (random)", 22, "ECG", 10, "Injection charge", 14), 18, 85, null),
-            new Dept("Paediatrics", 20,
+                    Map.of("Blood sugar (random)", 22, "ECG", 10, "Injection charge", 14, "X-ray (single view)", 5), 18, 85, null),
+            new Dept("Paediatrics", 18,
                     List.of("Acute upper respiratory infection", "Viral fever", "Acute gastroenteritis with mild dehydration",
                             "Bronchiolitis", "Worm infestation", "Allergic cough"),
                     List.of(new Med("Paracetamol 120 mg/5 ml Syrup", "5 ml", "1-1-1", "3 days", "If fever above 100 F"),
@@ -99,7 +99,7 @@ public class DemoHistory {
                             new Med("Ondansetron 2 mg/5 ml Syrup", "2.5 ml", "SOS", "2 days", "For vomiting"),
                             new Med("Salbutamol 2 mg/5 ml Syrup", "2.5 ml", "1-1-1", "5 days", "")),
                     Map.of("Nebulization", 16), 1, 14, null),
-            new Dept("Orthopaedics", 18,
+            new Dept("Orthopaedics", 16,
                     List.of("Low back pain", "Knee osteoarthritis", "Ankle sprain", "Cervical spondylosis",
                             "Frozen shoulder", "Fracture distal radius, follow-up"),
                     List.of(new Med("Aceclofenac + Paracetamol 100/325 mg Tablet", "1 tablet", "1-0-1", "5 days", "After food"),
@@ -107,8 +107,8 @@ public class DemoHistory {
                             new Med("Thiocolchicoside 4 mg Capsule", "1 capsule", "1-0-1", "5 days", "After food"),
                             new Med("Calcium + Vitamin D3 500 mg/250 IU Tablet", "1 tablet", "0-1-0", "30 days", "After lunch"),
                             new Med("Pantoprazole 40 mg Tablet", "1 tablet", "1-0-0", "5 days", "Before breakfast")),
-                    Map.of("Plaster application", 8, "Dressing", 10, "Injection charge", 8), 20, 80, null),
-            new Dept("Gynaecology", 14,
+                    Map.of("Plaster application", 8, "Dressing", 10, "X-ray (single view)", 30, "Physiotherapy session", 10), 20, 80, null),
+            new Dept("Obstetrics & Gynaecology", 18,
                     List.of("Antenatal check-up", "Antenatal check-up", "Polycystic ovary syndrome", "Dysmenorrhoea",
                             "Vaginal candidiasis", "Iron deficiency anaemia"),
                     List.of(new Med("Iron + Folic acid 100 mg/0.5 mg Tablet", "1 tablet", "0-1-0", "30 days", "After lunch"),
@@ -116,15 +116,15 @@ public class DemoHistory {
                             new Med("Mefenamic acid 250 mg Tablet", "1 tablet", "SOS", "3 days", "For pain"),
                             new Med("Clotrimazole 1% Cream", "Apply locally", "1-0-1", "7 days", ""),
                             new Med("Folic acid 5 mg Tablet", "1 tablet", "1-0-0", "30 days", "")),
-                    Map.of(), 19, 42, Gender.FEMALE),
-            new Dept("ENT", 12,
-                    List.of("Acute pharyngitis", "Allergic rhinitis", "Acute otitis media", "Wax impaction", "Acute sinusitis"),
+                    Map.of("Sonography (USG)", 35), 19, 42, Gender.FEMALE),
+            new Dept("General Surgery", 10,
+                    List.of("Inguinal hernia", "Gallstones (cholelithiasis)", "Haemorrhoids", "Skin abscess",
+                            "Acute appendicitis, post-operative review", "Diabetic foot wound"),
                     List.of(new Med("Amoxicillin + Clavulanic acid 625 mg Tablet", "1 tablet", "1-0-1", "5 days", "After food"),
-                            new Med("Levocetirizine 5 mg Tablet", "1 tablet", "0-0-1", "7 days", "At bedtime"),
-                            new Med("Fluticasone nasal spray 50 mcg Spray", "2 puffs each nostril", "1-0-1", "14 days", ""),
-                            new Med("Paracetamol 650 mg Tablet", "1 tablet", "1-0-1", "3 days", "After food"),
-                            new Med("Ear wax softener Drops", "3 drops", "1-1-1", "3 days", "Affected ear")),
-                    Map.of(), 8, 70, null));
+                            new Med("Aceclofenac + Paracetamol 100/325 mg Tablet", "1 tablet", "1-0-1", "5 days", "After food"),
+                            new Med("Pantoprazole 40 mg Tablet", "1 tablet", "1-0-0", "5 days", "Before breakfast"),
+                            new Med("Paracetamol 650 mg Tablet", "1 tablet", "1-0-1", "3 days", "After food")),
+                    Map.of("Dressing", 35, "Sonography (USG)", 15, "Suturing", 6), 18, 80, null));
 
     private static final List<String> MALE = List.of("Rahul", "Amit", "Suresh", "Vijay", "Sachin", "Prakash", "Rohit",
             "Nitin", "Sandeep", "Mahesh", "Ganesh", "Anil", "Ajay", "Vikas", "Omkar", "Yash", "Aditya", "Pranav",
@@ -137,8 +137,8 @@ public class DemoHistory {
     private static final List<String> SURNAMES = List.of("Patil", "Pawar", "Jadhav", "Shinde", "Kulkarni", "Deshmukh",
             "Joshi", "More", "Gaikwad", "Chavan", "Kale", "Bhosale", "Kadam", "Sawant", "Deshpande", "Mane", "Shirke",
             "Thakur", "Naik", "Salunkhe", "Wagh", "Lokhande");
-    private static final List<String> AREAS = List.of("Pune", "Kothrud", "Hadapsar", "Wakad", "Pimpri", "Hinjewadi",
-            "Aundh", "Baner", "Katraj");
+    private static final List<String> AREAS = List.of("Chopda", "Chopda", "Chopda", "Adavad", "Dhanora", "Lasur",
+            "Chahardi", "Yawal", "Amalner", "Jalgaon", "Shirpur", "Ghodgaon");
 
     private final AppointmentRepository appointments;
     private final PatientRepository patients;

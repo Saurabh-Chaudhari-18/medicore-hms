@@ -29,7 +29,7 @@ export default function PatientsPage() {
     <div>
       <PageHeader title="Patients" subtitle="Search by UHID, mobile number or name"
                   actions={canRegister && <LinkButton href="/patients/new" primary>Register new patient</LinkButton>} />
-      <input className="input mb-4 max-w-md" autoFocus placeholder="e.g. DHA-000012, 98xxxxxxxx or Sunita"
+      <input className="input mb-4 max-w-md" autoFocus placeholder="e.g. PHC-000012, 98xxxxxxxx or Sunita"
              value={query} onChange={(e) => setQuery(e.target.value)} />
       <ErrorBanner message={error} />
       <div className="card overflow-x-auto p-0">

@@ -33,8 +33,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Loads two fictional hospitals with staff, doctors, services, a medicine catalogue and sample patients
- * (profile "demo" only). Each part is added only if missing, so it is safe to run on every start.
+ * Loads the client hospital (Patil Hospital, Chopda: public details only) and a second, fictional hospital
+ * with staff, doctors, services, a medicine catalogue and sample patients (profile "demo" only). Each part is added only if missing, so it is safe to run on every start.
  * All data is synthetic. Never enable this profile where real patient data is stored.
  */
 @Component
@@ -45,7 +45,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     public static final String DEMO_PASSWORD = "Demo@12345";
 
     private static final String OPD_DAYS = "Mon to Sat";
-    private static final String OPD_TIMINGS = "10:00-14:00, 17:00-20:00";
+    private static final String OPD_TIMINGS = "10:00-14:00, 18:00-21:00";
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
 
@@ -83,44 +83,53 @@ public class DemoDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         String hash = passwordEncoder.encode(DEMO_PASSWORD);
 
-        Hospital a = hospital("DHA", "Demo Hospital A", "Pune", "12 Demo Road, Kothrud, Pune 411038", "020-00000001");
-        user(a, "admin@hospital-a.demo", "Asha Kulkarni", Role.ADMIN, hash);
-        user(a, "reception@hospital-a.demo", "Rohan Patil", Role.RECEPTIONIST, hash);
-        user(a, "cashier@hospital-a.demo", "Sunil Deshmukh", Role.CASHIER, hash);
-        departmentsFor(a, List.of("General Medicine", "Paediatrics", "Orthopaedics", "Gynaecology", "ENT"));
+        // The client hospital. Name, address, phone, departments and doctors are from its public website
+        // (patilhospital.org). Staff accounts, patients and every clinical record are synthetic.
+        Hospital a = hospital("PHC", "Patil Hospital Multispeciality & Critical Care (ICU) Centre", "Chopda",
+                "81-110, Narayan Wadi, College Road, Chopda, Dist. Jalgaon, Maharashtra 425107", "02586-202022");
+        user(a, "admin@patilhospital.demo", "Asha Kulkarni", Role.ADMIN, hash);
+        user(a, "reception@patilhospital.demo", "Rohan Mahajan", Role.RECEPTIONIST, hash);
+        user(a, "cashier@patilhospital.demo", "Sunil Chaudhari", Role.CASHIER, hash);
+        departmentsFor(a, List.of("General Medicine", "Obstetrics & Gynaecology", "Orthopaedics", "Paediatrics",
+                "General Surgery", "ENT", "Ophthalmology", "Casualty & Emergency"));
         if (!doctors.existsByHospitalId(a.getId())) {
-            doctor(a, "doctor@hospital-a.demo", "Dr. Meera Joshi", "MBBS, MD (Medicine)", "MMC-2010-10001", "General Medicine", hash);
-            doctor(a, "doctor2@hospital-a.demo", "Dr. Arjun Rao", "MBBS, MD (Paediatrics)", "MMC-2012-10002", "Paediatrics", hash);
-            doctor(a, "doctor3@hospital-a.demo", "Dr. Kavita Nair", "MBBS, MS (Ortho)", "MMC-2011-10003", "Orthopaedics", hash);
-            doctor(a, "doctor4@hospital-a.demo", "Dr. Sneha Kulkarni", "MBBS, MS (OBGY)", "MMC-2014-10004", "Gynaecology", hash);
-            doctor(a, "doctor5@hospital-a.demo", "Dr. Rahul Deshpande", "MBBS, MS (ENT)", "MMC-2013-10005", "ENT", hash);
+            // In-house team. Registration numbers are left blank: the hospital fills in the real ones.
+            doctor(a, "doctor@patilhospital.demo", "Dr. Sharad Patil", "MBBS, MD (Medicine), PGPC", "General Medicine", "300", "200", OPD_DAYS, OPD_TIMINGS, hash);
+            doctor(a, "dr.pratibha@patilhospital.demo", "Dr. Pratibha Patil", "MBBS, DGO", "Obstetrics & Gynaecology", "300", "200", OPD_DAYS, OPD_TIMINGS, hash);
+            doctor(a, "dr.bharat@patilhospital.demo", "Dr. Bharat Patil", "MBBS, D.Ortho", "Orthopaedics", "300", "200", OPD_DAYS, OPD_TIMINGS, hash);
+            doctor(a, "dr.prafulla@patilhospital.demo", "Dr. Prafulla Patil", "BAMS, DCH", "Paediatrics", "250", "150", OPD_DAYS, OPD_TIMINGS, hash);
+            doctor(a, "dr.chandrakant@patilhospital.demo", "Dr. Chandrakant Barela", "MBBS", "Casualty & Emergency", "200", "150", "All days", "24 hours", hash);
+            doctor(a, "dr.sharvari@patilhospital.demo", "Dr. Sharvari Patil", "BAMS", "Casualty & Emergency", "200", "150", "All days", "24 hours", hash);
+            // Visiting panel.
+            doctor(a, "dr.somani@patilhospital.demo", "Dr. Bhushan Somani", "MBBS, MS, FMAS, DMAS", "General Surgery", "500", "300", "Visiting", "By appointment", hash);
+            doctor(a, "dr.rajule@patilhospital.demo", "Dr. Rajesh Rajule", "MBBS, MS (Ortho), Fellowship in Joint Replacement & Arthroscopy", "Orthopaedics", "500", "300", "Visiting", "By appointment", hash);
         }
         servicesFor(a);
         medicinesFor(a);
         if (!patients.existsByHospitalId(a.getId())) {
-            patient(a, "Ramesh", "Shinde", Gender.MALE, LocalDate.of(1968, 3, 14), "9800000001", "Pune", "B+", "Penicillin", "Type 2 diabetes for 8 years");
-            patient(a, "Sunita", "Pawar", Gender.FEMALE, LocalDate.of(1985, 7, 2), "9800000002", "Pune", "O+", null, null);
-            patient(a, "Aarav", "Kulkarni", Gender.MALE, LocalDate.of(2019, 11, 20), "9800000003", "Pune", null, null, "Asthma");
-            patient(a, "Priya", "Deshmukh", Gender.FEMALE, LocalDate.of(1992, 1, 9), "9800000004", "Pimpri", "A+", "Sulfa drugs", null);
-            patient(a, "Vijay", "Jadhav", Gender.MALE, LocalDate.of(1955, 9, 30), "9800000005", "Pune", "AB+", null, "Hypertension");
-            patient(a, "Anjali", "More", Gender.FEMALE, LocalDate.of(2001, 5, 17), "9800000006", "Hadapsar", null, null, null);
+            patient(a, "Ramesh", "Shinde", Gender.MALE, LocalDate.of(1968, 3, 14), "9800000001", "Chopda", "B+", "Penicillin", "Type 2 diabetes for 8 years");
+            patient(a, "Sunita", "Pawar", Gender.FEMALE, LocalDate.of(1985, 7, 2), "9800000002", "Adavad", "O+", null, null);
+            patient(a, "Aarav", "Mahajan", Gender.MALE, LocalDate.of(2019, 11, 20), "9800000003", "Chopda", null, null, "Asthma");
+            patient(a, "Priya", "Chaudhari", Gender.FEMALE, LocalDate.of(1992, 1, 9), "9800000004", "Dhanora", "A+", "Sulfa drugs", null);
+            patient(a, "Vijay", "Sonawane", Gender.MALE, LocalDate.of(1955, 9, 30), "9800000005", "Yawal", "AB+", null, "Hypertension");
+            patient(a, "Anjali", "Borse", Gender.FEMALE, LocalDate.of(2001, 5, 17), "9800000006", "Chopda", null, null, null);
         }
 
-        // Six weeks of past visits, so the owner dashboard has trends to show.
+        // About three months of past visits, so the owner dashboard has trends to show.
         history.fillPastDays(a);
 
         // The hospital side: inpatients on the bed board, lab reports and pharmacy stock.
-        UserAccount nurse = user(a, "nurse@hospital-a.demo", "Rekha Pawar", Role.NURSE, hash);
-        UserAccount labTech = user(a, "lab@hospital-a.demo", "Amol Kale", Role.LAB_TECH, hash);
-        UserAccount pharmacist = user(a, "pharmacy@hospital-a.demo", "Nikhil Joshi", Role.PHARMACIST, hash);
-        UserAccount cashier = user(a, "cashier@hospital-a.demo", "Sunil Deshmukh", Role.CASHIER, hash);
+        UserAccount nurse = user(a, "nurse@patilhospital.demo", "Rekha Patil", Role.NURSE, hash);
+        UserAccount labTech = user(a, "lab@patilhospital.demo", "Amol Wagh", Role.LAB_TECH, hash);
+        UserAccount pharmacist = user(a, "pharmacy@patilhospital.demo", "Nikhil Bari", Role.PHARMACIST, hash);
+        UserAccount cashier = user(a, "cashier@patilhospital.demo", "Sunil Chaudhari", Role.CASHIER, hash);
         ops.seed(a, nurse.getId(), labTech.getId(), pharmacist.getId(), cashier.getId());
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);
         departmentsFor(b, List.of("General Medicine", "Cardiology"));
         if (!doctors.existsByHospitalId(b.getId())) {
-            doctor(b, "doctor@hospital-b.demo", "Dr. Amit Pawar", "MBBS, MD (Medicine)", "MMC-2009-20001", "General Medicine", hash);
+            doctor(b, "doctor@hospital-b.demo", "Dr. Amit Pawar", "MBBS, MD (Medicine)", "General Medicine", "500", "300", OPD_DAYS, OPD_TIMINGS, hash);
         }
         servicesFor(b);
         medicinesFor(b);
@@ -152,8 +161,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
     }
 
-    private void doctor(Hospital h, String email, String name, String qualification, String registration,
-                        String departmentName, String hash) {
+    private void doctor(Hospital h, String email, String name, String qualification, String departmentName,
+                        String feeNew, String feeFollowUp, String opdDays, String opdTimings, String hash) {
         UserAccount account = user(h, email, name, Role.DOCTOR, hash);
         Map<String, UUID> deptIds = departments.findAllByHospitalIdOrderByNameAsc(h.getId()).stream()
                 .collect(Collectors.toMap(Department::getName, Department::getId, (x, y) -> x));
@@ -161,11 +170,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         d.setFullName(name);
         d.setDepartmentId(deptIds.get(departmentName));
         d.setQualification(qualification);
-        d.setRegistrationNumber(registration);
-        d.setFeeNew(new BigDecimal("500.00"));
-        d.setFeeFollowUp(new BigDecimal("300.00"));
-        d.setOpdDays(OPD_DAYS);
-        d.setOpdTimings(OPD_TIMINGS);
+        d.setFeeNew(new BigDecimal(feeNew));
+        d.setFeeFollowUp(new BigDecimal(feeFollowUp));
+        d.setOpdDays(opdDays);
+        d.setOpdTimings(opdTimings);
         doctors.save(d);
     }
 
@@ -180,7 +188,10 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Nebulization", "200.00",
                 "Blood sugar (random)", "80.00",
                 "Suturing", "500.00",
-                "Plaster application", "800.00");
+                "Plaster application", "800.00",
+                "Sonography (USG)", "800.00",
+                "X-ray (single view)", "400.00",
+                "Physiotherapy session", "300.00");
         list.forEach((name, price) -> services.save(new ServiceItem(h.getId(), name, new BigDecimal(price))));
     }
 

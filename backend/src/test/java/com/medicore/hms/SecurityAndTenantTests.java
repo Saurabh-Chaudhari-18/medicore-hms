@@ -59,7 +59,7 @@ class SecurityAndTenantTests {
     @Test
     void wrongPasswordIsRejectedWithoutRevealingWhetherTheEmailExists() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"admin@hospital-a.demo\",\"password\":\"wrong-password\"}"))
+                        .content("{\"email\":\"admin@patilhospital.demo\",\"password\":\"wrong-password\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Email or password is incorrect"));
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -76,21 +76,21 @@ class SecurityAndTenantTests {
 
     @Test
     void signedInUserSeesTheirOwnHospital() throws Exception {
-        Cookie session = login("reception@hospital-a.demo");
+        Cookie session = login("reception@patilhospital.demo");
         mvc.perform(get("/api/auth/me").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("RECEPTIONIST"))
-                .andExpect(jsonPath("$.hospitalCode").value("DHA"));
+                .andExpect(jsonPath("$.hospitalCode").value("PHC"));
     }
 
     @Test
     void hospitalListsOnlyItsOwnDepartments() throws Exception {
-        Cookie session = login("admin@hospital-a.demo");
+        Cookie session = login("admin@patilhospital.demo");
         String body = mvc.perform(get("/api/departments").cookie(session))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode list = json.readTree(body);
         assertThat(list).isNotEmpty();
-        UUID hospitalA = hospitalId("DHA");
+        UUID hospitalA = hospitalId("PHC");
         for (JsonNode d : list) {
             Department dept = departments.findById(UUID.fromString(d.get("id").asText())).orElseThrow();
             assertThat(dept.getHospitalId()).isEqualTo(hospitalA);
@@ -102,19 +102,19 @@ class SecurityAndTenantTests {
     void anotherHospitalsRecordAnswersNotFound() throws Exception {
         UUID otherHospitalsDepartment = departments.findAllByHospitalIdOrderByNameAsc(hospitalId("DHB"))
                 .getFirst().getId();
-        Cookie session = login("admin@hospital-a.demo");
+        Cookie session = login("admin@patilhospital.demo");
         mvc.perform(get("/api/departments/" + otherHospitalsDepartment).cookie(session))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void onlyAdminsCanCreateDepartmentsAndTheChangeIsAudited() throws Exception {
-        Cookie reception = login("reception@hospital-a.demo");
+        Cookie reception = login("reception@patilhospital.demo");
         mvc.perform(post("/api/departments").cookie(reception).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Dermatology\"}"))
                 .andExpect(status().isForbidden());
 
-        Cookie admin = login("admin@hospital-a.demo");
+        Cookie admin = login("admin@patilhospital.demo");
         String name = "Dermatology " + UUID.randomUUID().toString().substring(0, 6);
         mvc.perform(post("/api/departments").cookie(admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\"}"))

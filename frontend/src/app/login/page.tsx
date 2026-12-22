@@ -5,13 +5,14 @@ import { FormEvent, useState } from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const demoAccounts = [
-  { email: "admin@hospital-a.demo", role: "Owner / admin" },
-  { email: "reception@hospital-a.demo", role: "Reception" },
-  { email: "doctor@hospital-a.demo", role: "Doctor" },
-  { email: "cashier@hospital-a.demo", role: "Cashier" },
-  { email: "nurse@hospital-a.demo", role: "Nurse" },
-  { email: "lab@hospital-a.demo", role: "Lab technician" },
-  { email: "pharmacy@hospital-a.demo", role: "Pharmacist" },
+  { email: "admin@patilhospital.demo", role: "Owner / admin" },
+  { email: "reception@patilhospital.demo", role: "Reception" },
+  { email: "doctor@patilhospital.demo", role: "Dr. Sharad Patil, Medicine" },
+  { email: "dr.pratibha@patilhospital.demo", role: "Dr. Pratibha Patil, Obs & Gyn" },
+  { email: "cashier@patilhospital.demo", role: "Cashier" },
+  { email: "nurse@patilhospital.demo", role: "Nurse" },
+  { email: "lab@patilhospital.demo", role: "Lab technician" },
+  { email: "pharmacy@patilhospital.demo", role: "Pharmacist" },
   { email: "admin@hospital-b.demo", role: "Admin, second hospital" },
 ];
 

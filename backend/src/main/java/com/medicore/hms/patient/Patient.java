@@ -25,7 +25,7 @@ public class Patient {
     @Column(name = "hospital_id", nullable = false, updatable = false)
     private UUID hospitalId;
 
-    /** Unique hospital ID shown on every document, such as DHA-000123. Never reused or changed. */
+    /** Unique hospital ID shown on every document, such as PHC-000123. Never reused or changed. */
     @Column(nullable = false, updatable = false, length = 20)
     private String uhid;
 

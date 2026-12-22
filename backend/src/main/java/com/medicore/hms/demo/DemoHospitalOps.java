@@ -45,12 +45,16 @@ public class DemoHospitalOps {
     private record WardSpec(String name, String type, int rate, String floor, String prefix, int beds, int firstNumber) {
     }
 
+    /** Patil Hospital's 62 beds: general wards, maternity, semi-special, special and deluxe AC rooms, ICU and PICU. */
     private static final List<WardSpec> WARDS = List.of(
-            new WardSpec("General ward (male)", "GENERAL", 800, "First floor", "GM-", 10, 1),
-            new WardSpec("General ward (female)", "GENERAL", 800, "First floor", "GF-", 10, 1),
-            new WardSpec("Semi-private", "SEMI_PRIVATE", 1800, "Second floor", "SP-", 6, 1),
-            new WardSpec("Private rooms", "PRIVATE", 3500, "Second floor", "PR-", 6, 201),
-            new WardSpec("ICU", "ICU", 7500, "Ground floor", "ICU-", 6, 1));
+            new WardSpec("General ward (male)", "GENERAL", 600, "Ground floor", "GM-", 18, 1),
+            new WardSpec("General ward (female)", "GENERAL", 600, "Ground floor", "GF-", 16, 1),
+            new WardSpec("Maternity ward", "GENERAL", 700, "First floor", "MW-", 8, 1),
+            new WardSpec("Semi-special rooms", "SEMI_PRIVATE", 1200, "First floor", "SS-", 8, 1),
+            new WardSpec("Special rooms", "PRIVATE", 1800, "First floor", "SR-", 4, 101),
+            new WardSpec("Deluxe AC rooms", "PRIVATE", 2500, "First floor", "DX-", 2, 201),
+            new WardSpec("ICU (3 ventilators)", "ICU", 5000, "Ground floor", "ICU-", 4, 1),
+            new WardSpec("Paediatric ICU", "ICU", 5000, "Ground floor", "PICU-", 2, 1));
 
     /** code | name | sample | price | hours | parameters (name;unit;low;high;text, separated by ^) */
     private static final List<String> LAB_TESTS = List.of(
@@ -121,29 +125,33 @@ public class DemoHospitalOps {
                     "Managed with rest, pain relief and physiotherapy. Pain much better.",
                     "Avoid lifting weights. Back exercises as taught. Review in 2 weeks.",
                     List.of("CBC", "ESR")),
-            new Case("Gynaecology", "Labour pains at term", "Full-term normal vaginal delivery", "PRIVATE",
+            new Case("Obstetrics & Gynaecology", "Labour pains at term", "Full-term normal vaginal delivery", "PRIVATE",
                     "Delivered a healthy baby. Mother and baby stable, breastfeeding established.",
                     "Iron and calcium for 3 months. Breastfeed on demand. Review after 6 weeks.",
                     List.of("CBC")),
-            new Case("Gynaecology", "Previous caesarean, labour at term", "Elective lower segment caesarean section", "PRIVATE",
+            new Case("Obstetrics & Gynaecology", "Previous caesarean, labour at term", "Elective lower segment caesarean section", "PRIVATE",
                     "LSCS done under spinal anaesthesia. Wound healthy, mother and baby stable.",
                     "Wound care as taught. No heavy lifting for 6 weeks. Suture check on day 7.",
                     List.of("CBC", "RBS")),
-            new Case("Gynaecology", "Severe vomiting in early pregnancy", "Hyperemesis gravidarum", "GENERAL",
+            new Case("Obstetrics & Gynaecology", "Severe vomiting in early pregnancy", "Hyperemesis gravidarum", "GENERAL",
                     "IV fluids and antiemetics. Tolerating oral feeds by day 2.",
                     "Small frequent meals. Continue folic acid. Antenatal visit next week.",
                     List.of("ELEC", "URINE")),
-            new Case("ENT", "Severe throat pain, unable to swallow", "Peritonsillar abscess", "GENERAL",
-                    "Abscess drained, IV antibiotics given. Swallowing normal by day 3.",
-                    "Complete antibiotics. Warm saline gargles. Review in 1 week.",
-                    List.of("CBC")),
-            new Case("ENT", "Planned surgery for recurrent tonsillitis", "Tonsillectomy", "SEMI_PRIVATE",
-                    "Tonsillectomy done under general anaesthesia. Recovery uneventful.",
-                    "Cold soft diet for 1 week. Report any bleeding at once.",
-                    List.of("CBC")));
+            new Case("General Surgery", "Pain in right lower abdomen with vomiting", "Acute appendicitis", "SEMI_PRIVATE",
+                    "Laparoscopic appendicectomy done on the day of admission. Recovery uneventful.",
+                    "Soft diet for 3 days. Wound check and suture removal on day 7.",
+                    List.of("CBC", "URINE")),
+            new Case("General Surgery", "Swelling in the groin, planned surgery", "Right inguinal hernia", "GENERAL",
+                    "Hernioplasty with mesh done under spinal anaesthesia. Walking from day 1.",
+                    "No heavy lifting for 6 weeks. Wound check on day 7.",
+                    List.of("CBC", "RBS")),
+            new Case("Paediatrics", "Fast breathing and very sick child", "Severe pneumonia", "PICU",
+                    "Treated with oxygen, IV antibiotics and close monitoring in the paediatric ICU. Shifted to the ward on day 3.",
+                    "Complete antibiotics. Return at once if breathing becomes fast or the child stops feeding.",
+                    List.of("CBC", "CRP")));
 
-    private static final List<String> SUPPLIERS = List.of("Pune Medical Distributors", "Shree Ganesh Pharma Agencies",
-            "Deccan Healthcare Supplies", "Sahyadri Medicos Wholesale");
+    private static final List<String> SUPPLIERS = List.of("Jalgaon Medical Distributors", "Shree Ganesh Pharma Agencies",
+            "Khandesh Healthcare Supplies", "Tapi Medicos Wholesale");
 
     private final JdbcTemplate jdbc;
     private final CounterService counters;
@@ -428,8 +436,8 @@ public class DemoHospitalOps {
 
         // Current inpatients: about 70% of the beds.
         int current = 0;
-        List<String> order = List.of("ICU", "PRIVATE", "SEMI_PRIVATE", "GENERAL:MALE", "GENERAL:FEMALE");
-        int[] fill = {4, 5, 4, 7, 7};
+        List<String> order = List.of("ICU", "PICU", "PRIVATE", "SEMI_PRIVATE", "MATERNITY", "GENERAL:MALE", "GENERAL:FEMALE");
+        int[] fill = {3, 1, 4, 5, 5, 11, 9};
         for (int k = 0; k < order.size(); k++) {
             List<Map<String, Object>> beds = bedsByType.getOrDefault(order.get(k), List.of());
             for (int i = 0; i < Math.min(fill[k], beds.size()); i++) {
@@ -615,17 +623,22 @@ public class DemoHospitalOps {
 
     private static String bedKey(Map<String, Object> bed) {
         String type = (String) bed.get("ward_type");
+        String ward = ((String) bed.get("ward_name")).toLowerCase();
+        if (ward.contains("paediatric")) return "PICU";
         if (!"GENERAL".equals(type)) return type;
-        return ((String) bed.get("ward_name")).contains("female") ? "GENERAL:FEMALE" : "GENERAL:MALE";
+        if (ward.contains("maternity")) return "MATERNITY";
+        return ward.contains("female") ? "GENERAL:FEMALE" : "GENERAL:MALE";
     }
 
     private Map<String, Object> pickBed(Map<String, List<Map<String, Object>>> bedsByType, Case c, String gender,
                                         Random r, boolean unused) {
         String type = switch (c.wardHint()) {
             case "ICU" -> "ICU";
+            case "PICU" -> "PICU";
             case "PRIVATE" -> "PRIVATE";
             case "SEMI_PRIVATE" -> "SEMI_PRIVATE";
-            default -> c.department().equals("Gynaecology") ? "GENERAL:FEMALE" : (r.nextBoolean() ? "GENERAL:MALE" : "GENERAL:FEMALE");
+            default -> c.department().equals("Obstetrics & Gynaecology") ? "MATERNITY"
+                    : (r.nextBoolean() ? "GENERAL:MALE" : "GENERAL:FEMALE");
         };
         List<Map<String, Object>> beds = bedsByType.getOrDefault(type, List.of());
         return beds.isEmpty() ? null : beds.get(r.nextInt(beds.size()));
@@ -634,12 +647,15 @@ public class DemoHospitalOps {
     private static Case pickCaseFor(String bedType, Map<String, Object> bed, Random r) {
         List<Case> fits = new ArrayList<>();
         for (Case c : CASES) {
+            boolean obgyn = c.department().equals("Obstetrics & Gynaecology");
+            boolean child = c.department().equals("Paediatrics");
+            boolean critical = c.wardHint().equals("ICU") || c.wardHint().equals("PICU");
             boolean ok = switch (bedType) {
-                case "ICU" -> c.wardHint().equals("ICU") || c.diagnosis().startsWith("Dengue") || c.diagnosis().startsWith("Hypertensive");
-                case "PRIVATE" -> !c.wardHint().equals("ICU");
-                case "SEMI_PRIVATE" -> !c.wardHint().equals("ICU");
-                case "GENERAL:MALE" -> !c.department().equals("Gynaecology") && !c.wardHint().equals("ICU");
-                default -> !c.wardHint().equals("ICU");
+                case "ICU" -> !child && (c.wardHint().equals("ICU") || c.diagnosis().startsWith("Dengue") || c.diagnosis().startsWith("Hypertensive"));
+                case "PICU" -> child;
+                case "MATERNITY" -> obgyn;
+                case "GENERAL:MALE" -> !obgyn && !critical;
+                default -> !critical;
             };
             if (ok) fits.add(c);
         }
@@ -653,7 +669,7 @@ public class DemoHospitalOps {
     private Map<String, Object> pickPatient(List<Map<String, Object>> patients, Set<UUID> used, Case c, Random r,
                                             boolean any, String gender) {
         LocalDate today = IndiaTime.today();
-        String wanted = c.department().equals("Gynaecology") ? "FEMALE" : gender;
+        String wanted = c.department().equals("Obstetrics & Gynaecology") ? "FEMALE" : gender;
         for (int attempt = 0; attempt < 400; attempt++) {
             Map<String, Object> p = patients.get(r.nextInt(patients.size()));
             UUID id = (UUID) p.get("id");
@@ -661,7 +677,7 @@ public class DemoHospitalOps {
             int age = Db.ageOn(toDate(p.get("date_of_birth")), today);
             boolean child = age < 14;
             if (c.department().equals("Paediatrics") != child) continue;
-            if (c.department().equals("Gynaecology") && (age < 18 || age > 45)) continue;
+            if (c.department().equals("Obstetrics & Gynaecology") && (age < 18 || age > 45)) continue;
             if (wanted != null && !wanted.equals(p.get("gender"))) continue;
             used.add(id);
             return p;

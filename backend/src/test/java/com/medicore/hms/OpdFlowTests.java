@@ -59,16 +59,16 @@ class OpdFlowTests {
 
     @Test
     void oneVisitFromRegistrationToReceipt() throws Exception {
-        Cookie reception = login("reception@hospital-a.demo");
-        Cookie doctor = login("doctor@hospital-a.demo");
-        Cookie cashier = login("cashier@hospital-a.demo");
-        Cookie admin = login("admin@hospital-a.demo");
+        Cookie reception = login("reception@patilhospital.demo");
+        Cookie doctor = login("doctor@patilhospital.demo");
+        Cookie cashier = login("cashier@patilhospital.demo");
+        Cookie admin = login("admin@patilhospital.demo");
         Cookie otherHospital = login("admin@hospital-b.demo");
 
         // The demo doctor for General Medicine
         String doctorId = null;
         for (JsonNode d : call(get("/api/doctors"), reception, null, status().isOk())) {
-            if (d.get("fullName").asText().equals("Dr. Meera Joshi")) {
+            if (d.get("fullName").asText().equals("Dr. Sharad Patil")) {
                 doctorId = d.get("id").asText();
             }
         }
@@ -81,7 +81,7 @@ class OpdFlowTests {
                 "gender", "FEMALE", "dateOfBirth", "1990-01-15", "phone", phone, "allergies", "Penicillin");
         JsonNode patient = call(post("/api/patients"), reception, patientForm, status().isCreated());
         String patientId = patient.get("id").asText();
-        assertThat(patient.get("uhid").asText()).startsWith("DHA-");
+        assertThat(patient.get("uhid").asText()).startsWith("PHC-");
         JsonNode duplicate = call(post("/api/patients"), reception, patientForm, status().isConflict());
         assertThat(duplicate.get("duplicates")).isNotEmpty();
 
@@ -134,28 +134,28 @@ class OpdFlowTests {
         call(get("/api/consultations/" + consultationId), cashier, null, status().isForbidden());
 
         // The CBC written in the consultation is now on the lab worklist
-        Cookie labTech = login("lab@hospital-a.demo");
+        Cookie labTech = login("lab@patilhospital.demo");
         String labQueue = call(get("/api/lab/orders?patientId=" + patientId), labTech, null, status().isOk()).toString();
         assertThat(labQueue).contains("Complete blood count (CBC)");
 
-        // 6. Bill: consultation fee plus the ordered CBC (₹500 + ₹350); a discount above 10% waits for the admin
+        // 6. Bill: consultation fee plus the ordered CBC (₹300 + ₹350); a discount above 10% waits for the admin
         JsonNode invoice = call(post("/api/invoices"), cashier, Map.of("appointmentId", appointmentId), status().isOk());
         String invoiceId = invoice.get("id").asText();
         assertThat(invoice.get("invoiceNumber").asText()).startsWith("INV/");
         assertThat(invoice.toString()).contains("Lab: Complete blood count (CBC)");
-        assertMoney(invoice.get("total"), "850.00");
+        assertMoney(invoice.get("total"), "650.00");
 
         JsonNode discounted = call(post("/api/invoices/" + invoiceId + "/discount"), cashier,
                 Map.of("amount", 100, "reason", "Senior citizen"), status().isOk());
         assertThat(discounted.get("discountStatus").asText()).isEqualTo("PENDING");
         String key = UUID.randomUUID().toString();
-        Map<String, Object> payment = Map.of("amount", 750, "mode", "UPI", "reference", "UPI-TEST-1", "idempotencyKey", key);
+        Map<String, Object> payment = Map.of("amount", 550, "mode", "UPI", "reference", "UPI-TEST-1", "idempotencyKey", key);
         call(post("/api/invoices/" + invoiceId + "/payments"), cashier, payment, status().isBadRequest());
         call(post("/api/invoices/" + invoiceId + "/discount/decision"), cashier, Map.of("approve", true), status().isForbidden());
 
         JsonNode approved = call(post("/api/invoices/" + invoiceId + "/discount/decision"), admin,
                 Map.of("approve", true), status().isOk());
-        assertMoney(approved.get("total"), "750.00");
+        assertMoney(approved.get("total"), "550.00");
 
         JsonNode paid = call(post("/api/invoices/" + invoiceId + "/payments"), cashier, payment, status().isOk());
         assertThat(paid.get("status").asText()).isEqualTo("PAID");
@@ -192,8 +192,8 @@ class OpdFlowTests {
 
     @Test
     void deactivatedStaffAreSignedOutAtOnce() throws Exception {
-        Cookie admin = login("admin@hospital-a.demo");
-        String email = "temp" + UUID.randomUUID().toString().substring(0, 8) + "@hospital-a.demo";
+        Cookie admin = login("admin@patilhospital.demo");
+        String email = "temp" + UUID.randomUUID().toString().substring(0, 8) + "@patilhospital.demo";
         JsonNode staff = call(post("/api/staff"), admin,
                 Map.of("fullName", "Temp Receptionist", "email", email, "role", "RECEPTIONIST", "password", "Temp@12345"),
                 status().isCreated());

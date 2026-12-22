@@ -104,38 +104,47 @@ Open http://localhost:3000.
 
 All demo accounts use the password **`Demo@12345`** (synthetic data, demo use only).
 
+The main demo hospital is the client, **Patil Hospital Multispeciality & Critical Care (ICU) Centre,
+Chopda**. Its name, address, phone, departments, doctors and services come from its public website
+(patilhospital.org). Staff names, patients and every clinical record are synthetic. Doctors'
+registration numbers are left blank for the hospital to fill in.
+
 | Email | Role | Hospital |
 | --- | --- | --- |
-| admin@hospital-a.demo | Admin | Demo Hospital A, Pune |
-| reception@hospital-a.demo | Receptionist | Demo Hospital A |
-| doctor@hospital-a.demo | Doctor (Dr. Meera Joshi, General Medicine) | Demo Hospital A |
-| doctor2@hospital-a.demo to doctor5@hospital-a.demo | Doctors (Paediatrics, Orthopaedics, Gynaecology, ENT) | Demo Hospital A |
-| cashier@hospital-a.demo | Cashier | Demo Hospital A |
-| nurse@hospital-a.demo | Nurse | Demo Hospital A |
-| lab@hospital-a.demo | Lab technician | Demo Hospital A |
-| pharmacy@hospital-a.demo | Pharmacist | Demo Hospital A |
-| admin@hospital-b.demo | Admin | Demo Hospital B, Nashik |
+| admin@patilhospital.demo | Admin | Patil Hospital, Chopda |
+| reception@patilhospital.demo | Receptionist | Patil Hospital |
+| doctor@patilhospital.demo | Dr. Sharad Patil, General Medicine | Patil Hospital |
+| dr.pratibha@patilhospital.demo | Dr. Pratibha Patil, Obstetrics & Gynaecology | Patil Hospital |
+| dr.bharat@patilhospital.demo | Dr. Bharat Patil, Orthopaedics | Patil Hospital |
+| dr.prafulla@patilhospital.demo | Dr. Prafulla Patil, Paediatrics | Patil Hospital |
+| dr.chandrakant@ / dr.sharvari@patilhospital.demo | Casualty & Emergency | Patil Hospital |
+| dr.somani@ / dr.rajule@patilhospital.demo | Visiting: General Surgery, Orthopaedics | Patil Hospital |
+| cashier@patilhospital.demo | Cashier | Patil Hospital |
+| nurse@patilhospital.demo | Nurse | Patil Hospital |
+| lab@patilhospital.demo | Lab technician | Patil Hospital |
+| pharmacy@patilhospital.demo | Pharmacist | Patil Hospital |
+| admin@hospital-b.demo | Admin | Demo Hospital B, Nashik (fictional, to show data separation) |
 | doctor@hospital-b.demo | Doctor | Demo Hospital B |
 
-Demo Hospital A also has three months of synthetic OPD history, 38 beds in 5 wards with about 27
-patients admitted, 16 lab tests with past reports, and about 100 medicines in stock (a few low or
-close to expiry). All of it is invented.
+Patil Hospital also has three months of synthetic OPD history, its 62 beds (general, maternity,
+semi-special, special and deluxe AC rooms, ICU and paediatric ICU) with about 38 patients admitted,
+16 lab tests with past reports, and about 100 medicines in stock (a few low or close to expiry).
 
 ### Demo script (about 15 minutes)
 
-1. **Reception** (`reception@hospital-a.demo`): Patients → Register new patient. Then register the same
+1. **Reception** (`reception@patilhospital.demo`): Patients → Register new patient. Then register the same
    person again to show the duplicate warning. Open the patient → Book appointment or walk-in → choose
-   Dr. Meera Joshi → walk-in. A token is issued.
-2. **Doctor** (`doctor@hospital-a.demo`, in a second browser or a private window): My worklist → Start
+   Dr. Sharad Patil → walk-in. A token is issued.
+2. **Doctor** (`doctor@patilhospital.demo`, in a second browser or a private window): My worklist → Start
    consultation. Enter vitals, symptoms, diagnosis; add medicines; Finalize; Print prescription.
    Then "Correct this record" with a reason to show the correction history.
-3. **Cashier** (`cashier@hospital-a.demo`): Billing → Create bill. Add a service, give a 20% discount
+3. **Cashier** (`cashier@patilhospital.demo`): Billing → Create bill. Add a service, give a 20% discount
    (goes to the admin), then after approval record a UPI payment and print the receipt.
-4. **Admin** (`admin@hospital-a.demo`): approve the discount from the Dashboard or Billing, then show
+4. **Admin** (`admin@patilhospital.demo`): approve the discount from the Dashboard or Billing, then show
    today's summary and the audit log.
-5. **Lab** (`lab@hospital-a.demo`): the CBC from step 2 is on the worklist. Sample collected → Enter
+5. **Lab** (`lab@patilhospital.demo`): the CBC from step 2 is on the worklist. Sample collected → Enter
    results (a low haemoglobin is flagged as you type) → Complete and release; the report prints.
-6. **Pharmacy** (`pharmacy@hospital-a.demo`): the prescription from step 2 is waiting. Dispense → the
+6. **Pharmacy** (`pharmacy@patilhospital.demo`): the prescription from step 2 is waiting. Dispense → the
    quantities are worked out from the dose and days → collect by UPI → pharmacy bill prints.
 7. **Wards**: Beds & inpatients shows the bed board. Admit a patient to a free bed with a deposit; as the
    nurse record vitals; as the doctor add a round (the visit fee lands on the bill) and later discharge;

@@ -1,5 +1,5 @@
-Run everything with one Docker command
+Patil Hospital, Chopda as the main demo hospital
 
-Database, backend and web app start together with docker compose up -d --build
-(or scripts\start-all.cmd). Refunds of extra inpatient deposit, three months of demo
-history, and layout fixes found while testing.
+Its name, address, phone, departments, doctors, services and 62-bed ward layout
+(ICU and paediatric ICU included) from its public website. Staff, patients and all
+clinical records stay synthetic.

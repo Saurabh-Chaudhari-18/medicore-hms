@@ -77,10 +77,10 @@ class HospitalModulesTests {
 
     @Test
     void admitRoundBillAndDischarge() throws Exception {
-        Cookie reception = login("reception@hospital-a.demo");
-        Cookie doctor = login("doctor@hospital-a.demo");
-        Cookie nurse = login("nurse@hospital-a.demo");
-        Cookie cashier = login("cashier@hospital-a.demo");
+        Cookie reception = login("reception@patilhospital.demo");
+        Cookie doctor = login("doctor@patilhospital.demo");
+        Cookie nurse = login("nurse@patilhospital.demo");
+        Cookie cashier = login("cashier@patilhospital.demo");
         Cookie otherHospital = login("admin@hospital-b.demo");
 
         JsonNode board = call(get("/api/ipd/board"), reception, null, status().isOk());
@@ -88,7 +88,7 @@ class HospitalModulesTests {
         String bedId = freeBed(board);
         String patientId = newPatient(reception);
 
-        Map<String, Object> admit = new HashMap<>(Map.of("patientId", patientId, "doctorId", doctorId(reception, "Dr. Meera Joshi"),
+        Map<String, Object> admit = new HashMap<>(Map.of("patientId", patientId, "doctorId", doctorId(reception, "Dr. Sharad Patil"),
                 "bedId", bedId, "reason", "High fever with low platelets",
                 "deposit", Map.of("amount", 5000, "mode", "UPI", "idempotencyKey", UUID.randomUUID().toString())));
         JsonNode admission = call(post("/api/ipd/admissions"), reception, admit, status().isCreated());
@@ -158,14 +158,14 @@ class HospitalModulesTests {
 
     @Test
     void labAndPharmacyFromOnePrescription() throws Exception {
-        Cookie reception = login("reception@hospital-a.demo");
-        Cookie doctor = login("doctor@hospital-a.demo");
-        Cookie labTech = login("lab@hospital-a.demo");
-        Cookie pharmacist = login("pharmacy@hospital-a.demo");
+        Cookie reception = login("reception@patilhospital.demo");
+        Cookie doctor = login("doctor@patilhospital.demo");
+        Cookie labTech = login("lab@patilhospital.demo");
+        Cookie pharmacist = login("pharmacy@patilhospital.demo");
 
         String patientId = newPatient(reception);
         JsonNode visit = call(post("/api/appointments"), reception, Map.of("patientId", patientId,
-                "doctorId", doctorId(reception, "Dr. Meera Joshi"), "walkIn", true), status().isCreated());
+                "doctorId", doctorId(reception, "Dr. Sharad Patil"), "walkIn", true), status().isCreated());
         String consultationId = call(post("/api/consultations"), doctor,
                 Map.of("appointmentId", visit.get("id").asText()), status().isOk()).get("id").asText();
         call(put("/api/consultations/" + consultationId), doctor, Map.of("symptoms", "Tiredness", "diagnosis", "Anaemia",
