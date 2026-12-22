@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: medicore
       POSTGRES_DB: medicore
     ports:
-      - "5432:5432"
+      # Reachable only from this PC (127.0.0.1), on 5433 so it can run beside other PostgreSQL databases
+      - "127.0.0.1:5433:5432"
     volumes:
       - medicore-pgdata:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro

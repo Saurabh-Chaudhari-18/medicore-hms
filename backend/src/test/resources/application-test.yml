@@ -1,5 +1,5 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/medicore_test}
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/medicore_test}
     username: ${DB_USERNAME:medicore}
     password: ${DB_PASSWORD:medicore}

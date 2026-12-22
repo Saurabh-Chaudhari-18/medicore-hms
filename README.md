@@ -49,7 +49,7 @@ Check: `java -version`, `mvn -v`, `node -v` and `docker -v` should all print ver
 docker compose up -d
 ```
 
-This starts PostgreSQL on port 5432 with a `medicore` database (for the app) and a
+This starts PostgreSQL on port 5433 (not the usual 5432, so it can run beside other projects' databases) with a `medicore` database (for the app) and a
 `medicore_test` database (for the tests).
 
 ### 3. Start the backend (terminal 1)
@@ -118,7 +118,7 @@ GitHub Actions runs the same tests, plus a frontend build, on every push (`.gith
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/medicore` | |
+| `DB_URL` | `jdbc:postgresql://localhost:5433/medicore` | |
 | `DB_USERNAME` / `DB_PASSWORD` | `medicore` / `medicore` | |
 | `JWT_SECRET` | a local-only value | **Must be set** (32+ characters) anywhere except your own computer |
 | `COOKIE_SECURE` | `false` | Set `true` when served over HTTPS |
