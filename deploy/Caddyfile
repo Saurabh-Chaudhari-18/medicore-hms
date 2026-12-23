@@ -1,0 +1,21 @@
+# HTTPS in front of the MediCore web app. Caddy gets and renews the certificate from
+# Let's Encrypt by itself, as long as DOMAIN points to this server and ports 80 and 443 are open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Nothing outside the web app is served; the backend is reached only through it.
+	reverse_proxy frontend:3000
+}

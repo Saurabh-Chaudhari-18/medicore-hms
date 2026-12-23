@@ -22,3 +22,6 @@ frontend/*.tsbuildinfo
 Thumbs.db
 Claude outputs/
 logs/
+
+# Server backups
+deploy/backups/

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const demoAccounts = [
@@ -27,6 +27,11 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // The README password only works on a copy running on this computer; a hosted demo has its own.
+  const [onThisComputer, setOnThisComputer] = useState(true);
+  useEffect(() => {
+    setOnThisComputer(["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname));
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -107,7 +112,9 @@ export default function LoginPage() {
           {process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS !== "false" && (
             <div className="mt-10 border-t border-rule pt-6 text-sm">
               <p className="font-medium">Demo accounts</p>
-              <p className="mt-0.5 text-slate-500">Synthetic data. The password is in the project README.</p>
+              <p className="mt-0.5 text-slate-500">
+                {onThisComputer ? "Synthetic data. The password is in the project README." : "Synthetic data. Ask the MediCore team for the password."}
+              </p>
               <ul className="mt-3 divide-y divide-rule rounded-lg border border-rule">
                 {demoAccounts.map((a) => (
                   <li key={a.email}>

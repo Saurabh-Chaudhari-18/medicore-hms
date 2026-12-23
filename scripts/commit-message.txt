@@ -1,5 +1,24 @@
-Patil Hospital, Chopda as the main demo hospital
+Online appointment booking, and everything to host MediCore online
 
-Its name, address, phone, departments, doctors, services and 62-bed ward layout
-(ICU and paediatric ICU included) from its public website. Staff, patients and all
-clinical records stay synthetic.
+Online booking for patients
+- Public page /book/<hospital code> in English and Marathi, for phones: doctor,
+  day, 15-minute slot, patient details, booking number; look up or cancel with
+  the number and mobile number.
+- Requests are kept apart from the patient register. Reception sees them on
+  Appointments & queue and checks the person in against a matching record or
+  registers them first; the visit joins the queue with a token.
+- Slots from each doctor's OPD days and timings (two per slot, 7 days ahead).
+  Casualty and visiting doctors show walk-in or call-to-book.
+- Limits: one open request per number, doctor and day; three upcoming per
+  number; rate limit per visitor address; hidden robot field.
+- Admin page with the link, share messages and a printable QR poster.
+
+Hosting (deploy/)
+- Production Docker Compose: Postgres, backend, web app, Caddy for HTTPS with
+  Let's Encrypt, nightly database backups kept 14 days.
+- setup-server.sh sets up a fresh Ubuntu server in one command: Docker,
+  firewall, swap, security updates, new secrets, build and start.
+- update.sh (backs up first), backup-now.sh, restore.sh; step-by-step guide
+  for AWS Lightsail in Mumbai.
+- Demo password, secure cookies, API docs and proxy count set per server.
+  The login page no longer points to the README password on a hosted copy.

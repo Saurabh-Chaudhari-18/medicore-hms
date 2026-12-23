@@ -41,7 +41,19 @@ app:
     name: MC_SESSION
     # Set COOKIE_SECURE=true when the app is served over HTTPS (staging, production).
     secure: ${COOKIE_SECURE:false}
+  demo:
+    # Password for every demo account. The default is public in the README, so a server on the
+    # internet always sets DEMO_PASSWORD to its own.
+    password: ${DEMO_PASSWORD:Demo@12345}
+  proxy:
+    # Our own proxies that write the caller's address into X-Forwarded-For (the web app, and Caddy on a
+    # server, which replaces any address the caller sent). Used to slow down abuse of the booking page.
+    trusted-hops: ${TRUSTED_PROXY_HOPS:1}
 
 springdoc:
+  # API documentation; switched off on servers on the internet (API_DOCS_ENABLED=false).
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
   swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
     path: /swagger-ui.html

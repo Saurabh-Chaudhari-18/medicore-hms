@@ -32,6 +32,18 @@ public class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, e.getMessage(), null);
     }
 
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<Map<String, Object>> tooMany(TooManyRequestsException e) {
+        return body(HttpStatus.TOO_MANY_REQUESTS, e.getMessage(), null);
+    }
+
+    @ExceptionHandler(com.medicore.hms.booking.BookingException.class)
+    ResponseEntity<Map<String, Object>> booking(com.medicore.hms.booking.BookingException e) {
+        ResponseEntity<Map<String, Object>> response = body(e.status(), e.getMessage(), null);
+        response.getBody().put("code", e.code());
+        return response;
+    }
+
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<Map<String, Object>> staleUpdate(ObjectOptimisticLockingFailureException e) {
         return body(HttpStatus.CONFLICT, "Someone else changed this record just now. Reload and try again.", null);

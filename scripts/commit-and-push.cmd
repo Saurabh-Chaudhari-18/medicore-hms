@@ -4,7 +4,7 @@ rem Output goes to logs\git.log.
 cd /d "%~dp0.."
 if not exist logs mkdir logs
 (
-  git add backend frontend scripts docker README.md .gitignore docker-compose.yml
+  git add backend frontend scripts docker deploy README.md .gitignore .gitattributes docker-compose.yml
   git commit -F scripts\commit-message.txt
   git push
   git log --oneline -4

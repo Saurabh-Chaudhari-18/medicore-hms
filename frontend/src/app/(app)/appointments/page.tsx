@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { OnlineBookingsPanel } from "@/components/OnlineBookingsPanel";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, appointmentStatusLabel, formatDate, formatTime, todayIST } from "@/lib/format";
@@ -24,7 +25,8 @@ export default function AppointmentsPage() {
     if (wanted && /^\d{4}-\d{2}-\d{2}$/.test(wanted)) setDate(wanted);
     if (query.has("created")) {
       const token = query.get("created");
-      setNotice(token ? `Walk-in added. Token number ${token}.` : "Appointment booked.");
+      if (query.has("online")) setNotice(`Online booking checked in. Token number ${token}.`);
+      else setNotice(token ? `Walk-in added. Token number ${token}.` : "Appointment booked.");
     }
   }, []);
 
@@ -83,6 +85,8 @@ export default function AppointmentsPage() {
       </div>
       <SuccessBanner message={notice} />
       <ErrorBanner message={error} />
+      <OnlineBookingsPanel date={date} doctorId={doctorId} isToday={isToday}
+                           onCheckedIn={(message) => { setNotice(message); load(); }} />
 
       <div className="card overflow-x-auto p-0">
         {list === null ? <Loading /> : list.length === 0 ? <Empty>No appointments for this day.</Empty> : (
@@ -102,7 +106,12 @@ export default function AppointmentsPage() {
               {list.map((a) => (
                 <tr key={a.id} className={a.status === "CANCELLED" ? "text-slate-400" : ""}>
                   <td className="px-3 py-2"><Token value={a.tokenNumber} /></td>
-                  <td className="px-3 py-2">{a.walkIn ? "Walk-in" : formatTime(a.time)}</td>
+                  <td className="px-3 py-2">
+                    {a.walkIn ? "Walk-in" : formatTime(a.time)}
+                    {a.notes?.startsWith("Online booking") && (
+                      <p className="mt-0.5 text-xs text-brand-600" title={a.notes}>Booked online</p>
+                    )}
+                  </td>
                   <td className="px-3 py-2">
                     <Link href={`/patients/${a.patientId}`} className="font-medium text-brand-600 hover:underline">{a.patientName}</Link>
                     <p className="text-xs text-slate-500">{a.uhid} · {ageGender(a.patientAge, a.patientGender)}</p>

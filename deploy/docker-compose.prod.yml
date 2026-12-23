@@ -1,0 +1,102 @@
+# MediCore on a server on the internet: database, backend, web app, HTTPS and daily backups.
+#
+# Set up once with setup-server.sh, which writes deploy/.env. After that:
+#   Update to the latest code:   ./deploy/update.sh
+#   See what is running:         docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env ps
+#   Read the logs:               docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env logs -f backend
+#
+# Only ports 80 and 443 (Caddy, which adds HTTPS) are open. The database, backend and web app are
+# reachable only inside Docker's private network.
+name: medicore
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medicore
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env}
+      POSTGRES_DB: medicore
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medicore"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/medicore
+      DB_USERNAME: medicore
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env}
+      # "demo" loads the demo hospitals with synthetic patients on first start. Only synthetic data on
+      # this server until the security and compliance checklist in deploy/README.md is done.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in deploy/.env}
+      COOKIE_SECURE: "true"
+      API_DOCS_ENABLED: "false"
+      # Caddy writes the caller's real address; the web app passes it on unchanged.
+      TRUSTED_PROXY_HOPS: "1"
+      JAVA_OPTS: "-Duser.timezone=UTC -Xms256m -Xmx${BACKEND_MEMORY:-640m}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        BACKEND_URL: http://backend:8080
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The HTTPS certificates; kept so a restart does not ask Let's Encrypt for new ones.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: medicore
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: medicore
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["bash", "/backup-loop.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

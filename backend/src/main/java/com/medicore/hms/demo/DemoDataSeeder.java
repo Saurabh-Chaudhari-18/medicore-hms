@@ -19,6 +19,7 @@ import com.medicore.hms.tenant.Hospital;
 import com.medicore.hms.tenant.HospitalRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,7 +42,7 @@ import java.util.stream.Collectors;
 @Profile("demo")
 public class DemoDataSeeder implements CommandLineRunner {
 
-    /** Shared demo password for every seeded account. Demo use only. */
+    /** Default shared password for every seeded account, for a demo on your own computer only. */
     public static final String DEMO_PASSWORD = "Demo@12345";
 
     private static final String OPD_DAYS = "Mon to Sat";
@@ -60,11 +61,14 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final DemoHistory history;
     private final DemoHospitalOps ops;
+    private final DemoOnlineBookings onlineBookings;
+    private final String demoPassword;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
                           DoctorRepository doctors, ServiceItemRepository services, MedicineRepository medicines,
                           PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
-                          DemoHistory history, DemoHospitalOps ops) {
+                          DemoHistory history, DemoHospitalOps ops, DemoOnlineBookings onlineBookings,
+                          @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword) {
         this.hospitals = hospitals;
         this.users = users;
         this.departments = departments;
@@ -76,12 +80,18 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.history = history;
         this.ops = ops;
+        this.onlineBookings = onlineBookings;
+        // A server on the internet sets its own password (DEMO_PASSWORD); the default is public in the README.
+        if (demoPassword == null || demoPassword.length() < 8) {
+            throw new IllegalStateException("app.demo.password must be at least 8 characters");
+        }
+        this.demoPassword = demoPassword;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        String hash = passwordEncoder.encode(DEMO_PASSWORD);
+        String hash = passwordEncoder.encode(demoPassword);
 
         // The client hospital. Name, address, phone, departments and doctors are from its public website
         // (patilhospital.org). Staff accounts, patients and every clinical record are synthetic.
@@ -124,6 +134,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         UserAccount pharmacist = user(a, "pharmacy@patilhospital.demo", "Nikhil Bari", Role.PHARMACIST, hash);
         UserAccount cashier = user(a, "cashier@patilhospital.demo", "Sunil Chaudhari", Role.CASHIER, hash);
         ops.seed(a, nurse.getId(), labTech.getId(), pharmacist.getId(), cashier.getId());
+        onlineBookings.seed(a);
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);

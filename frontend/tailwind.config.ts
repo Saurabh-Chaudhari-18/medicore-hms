@@ -8,8 +8,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
-        condensed: ['"IBM Plex Sans Condensed"', '"IBM Plex Sans"', "sans-serif"],
+        sans: ['"IBM Plex Sans"', '"IBM Plex Sans Devanagari"', "system-ui", "sans-serif"],
+        condensed: ['"IBM Plex Sans Condensed"', '"IBM Plex Sans"', '"IBM Plex Sans Devanagari"', "sans-serif"],
       },
       colors: {
         ink: {

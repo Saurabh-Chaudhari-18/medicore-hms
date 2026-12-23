@@ -33,10 +33,19 @@ Built in: tenant isolation between hospitals, role checks on every request, an a
 sensitive action (including opening a patient record), safe concurrent numbering (UHID, tokens,
 bills, receipts), and payments that are never recorded twice if a request is retried.
 
+Online booking: patients book an OPD slot on their phone at `/book/PHC` (no sign-in, English or
+Marathi), get a booking number, and can look it up or cancel it with that number and their mobile
+number. Requests appear on Appointments & queue; reception checks the person in against their record
+(matched by mobile number) or registers them first, and the visit joins the queue with a token.
+Nothing typed on the public page creates a patient record by itself. Slots come from each doctor's
+OPD days and timings (15 minutes, two patients per slot, up to 7 days ahead); casualty and visiting
+doctors show "walk in" or "call to book" instead. Online booking (in the menu) has the link, a message
+to share and a printable QR poster for reception.
+
 Prescriptions and receipts print from the browser ("Print or save as PDF").
 
 Not in the MVP (later phases): OT, ICU charting, insurance/TPA, purchase orders and suppliers,
-mobile apps, payment gateway, SMS/WhatsApp, ABDM and FHIR.
+mobile apps, payment gateway, SMS/WhatsApp messages (so no OTP on online booking yet), ABDM and FHIR.
 
 ## Run everything with Docker (one command)
 
@@ -57,6 +66,12 @@ Open http://localhost:3000 and sign in with a demo account below.
 
 The web app uses port 3000, so stop the development servers below before starting Docker
 (`scripts\start-all.cmd` stops them for you). Both ways use the same database, so your data carries over.
+
+## Put it online
+
+`deploy/` has everything to run MediCore on a server with HTTPS and nightly backups, set up with one
+command. Follow [deploy/README.md](deploy/README.md). A hosted server makes its own demo password; the
+one below works only on your own computer.
 
 ## Run it for development (Windows)
 
@@ -132,6 +147,10 @@ semi-special, special and deluxe AC rooms, ICU and paediatric ICU) with about 38
 
 ### Demo script (about 15 minutes)
 
+0. **Online booking**: on a phone (or a narrow browser window) open `http://localhost:3000/book/PHC`, switch
+   to मराठी, pick Dr. Sharad Patil, a time and enter a patient. Note the booking number. Then as reception,
+   Appointments & queue shows it under Online bookings; pick tomorrow's date to see it, or use one of
+   today's demo requests: "Check in as …" puts the person in the queue with a token.
 1. **Reception** (`reception@patilhospital.demo`): Patients → Register new patient. Then register the same
    person again to show the duplicate warning. Open the patient → Book appointment or walk-in → choose
    Dr. Sharad Patil → walk-in. A token is issued.

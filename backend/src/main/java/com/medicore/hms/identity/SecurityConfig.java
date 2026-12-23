@@ -37,7 +37,7 @@ import java.util.UUID;
 /**
  * Stateless security: the session is a signed token in an HttpOnly, SameSite=Strict cookie
  * (or an Authorization header for API tools). Every request is authenticated except login,
- * health and API docs. Role checks live on the endpoints; tenant checks live in the queries.
+ * health, API docs and the public booking page. Role checks live on the endpoints; tenant checks live in the queries.
  */
 @Configuration
 @EnableMethodSecurity
@@ -62,6 +62,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
+                        // The hospital's public booking page (rate-limited, no patient data returned).
+                        .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
@@ -77,7 +79,7 @@ public class SecurityConfig {
         return (HttpServletRequest request) -> {
             String uri = request.getRequestURI();
             // Login and logout must work even when the browser still holds an expired cookie.
-            if (uri.equals("/api/auth/login") || uri.equals("/api/auth/logout")) {
+            if (uri.equals("/api/auth/login") || uri.equals("/api/auth/logout") || uri.startsWith("/api/public/")) {
                 return null;
             }
             String header = headerResolver.resolve(request);

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { emptyPatientForm, PatientFormFields } from "@/components/PatientFormFields";
+import { FormEvent, useEffect, useState } from "react";
+import type { StaffOnlineBooking } from "@/components/OnlineBookingsPanel";
+import { dobFromAge, emptyPatientForm, PatientFormFields } from "@/components/PatientFormFields";
 import { ErrorBanner, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, formatDate } from "@/lib/format";
-import type { PatientDetail, PatientForm, PatientSummary } from "@/lib/types";
+import type { Appointment, Gender, PatientDetail, PatientForm, PatientSummary } from "@/lib/types";
 
 export default function NewPatientPage() {
   const router = useRouter();
@@ -16,6 +17,47 @@ export default function NewPatientPage() {
   const [error, setError] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<PatientSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Arriving from an online booking: the details the patient typed, to check with them at the desk.
+  const [booking, setBooking] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("booking");
+    if (!id) return;
+    setBooking(id);
+    api<StaffOnlineBooking>(`/online-bookings/${encodeURIComponent(id)}`)
+      .then((b) => {
+        const parts = b.patientName.trim().split(/\s+/);
+        setForm({
+          ...emptyPatientForm,
+          firstName: parts[0] ?? "",
+          lastName: parts.slice(1).join(" "),
+          phone: b.phone,
+          gender: b.gender as Gender,
+          dateOfBirth: dobFromAge(b.age),
+        });
+      })
+      .catch(() => setError("Could not load the online booking"));
+  }, []);
+
+  /** After registering (or picking the existing record), put the online booking in the queue. */
+  async function checkInBooking(patientId: string) {
+    const visit = await api<Appointment>(`/online-bookings/${booking}/arrive`, {
+      method: "POST",
+      body: JSON.stringify({ patientId }),
+    });
+    router.push(`/appointments?created=${visit.tokenNumber}&online=1`);
+  }
+
+  async function checkInExisting(patientId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await checkInBooking(patientId);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      setBusy(false);
+    }
+  }
 
   async function register(confirmDuplicate: boolean) {
     setBusy(true);
@@ -26,6 +68,16 @@ export default function NewPatientPage() {
         method: "POST",
         body: JSON.stringify(form),
       });
+      if (booking) {
+        try {
+          await checkInBooking(created.id);
+        } catch (err) {
+          // The patient is registered; only the check-in failed, so send reception to the record.
+          window.alert(err instanceof ApiError ? `Registered, but not checked in: ${err.message}` : "Registered, but not checked in");
+          router.push(`/patients/${created.id}?registered=1`);
+        }
+        return;
+      }
       router.push(`/patients/${created.id}?registered=1`);
     } catch (err) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -48,7 +100,14 @@ export default function NewPatientPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Register new patient" subtitle="A UHID is issued when you save." />
+      <PageHeader title="Register new patient"
+                  subtitle={booking ? "From an online booking. The patient is checked in as soon as you save." : "A UHID is issued when you save."} />
+      {booking && (
+        <p className="mb-4 rounded-md border border-brand-100 bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          These details were typed by the patient on the booking page. Check them with the patient. The date of birth is
+          estimated from the age they gave; correct it if they know it.
+        </p>
+      )}
       <ErrorBanner message={error} />
 
       {duplicates && (
@@ -64,7 +123,13 @@ export default function NewPatientPage() {
                   <span className="text-xs text-slate-600">{d.uhid}</span> · <span className="font-medium">{d.fullName}</span> ·{" "}
                   {ageGender(d.age, d.gender)} · born {formatDate(d.dateOfBirth)} · {d.phone}
                 </span>
-                <Link href={`/patients/${d.id}`} className="btn-secondary shrink-0">Open this record</Link>
+                {booking ? (
+                  <button type="button" className="btn-primary shrink-0" disabled={busy} onClick={() => checkInExisting(d.id)}>
+                    Same person, check in
+                  </button>
+                ) : (
+                  <Link href={`/patients/${d.id}`} className="btn-secondary shrink-0">Open this record</Link>
+                )}
               </li>
             ))}
           </ul>
@@ -80,8 +145,8 @@ export default function NewPatientPage() {
       <form onSubmit={onSubmit} className="card space-y-6">
         <PatientFormFields form={form} onChange={setForm} errors={errors} />
         <div className="flex gap-2 border-t border-rule pt-4">
-          <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Register patient"}</button>
-          <Link href="/patients" className="btn-secondary">Cancel</Link>
+          <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Saving…" : booking ? "Register and check in" : "Register patient"}</button>
+          <Link href={booking ? "/appointments" : "/patients"} className="btn-secondary">Cancel</Link>
         </div>
       </form>
     </div>
