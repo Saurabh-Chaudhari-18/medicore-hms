@@ -174,7 +174,9 @@ mvn spring-boot:run
 ```
 
 The first run downloads dependencies, creates the tables and loads the demo data.
-It is ready when you see `Started MediCoreApplication`. API docs: http://localhost:8080/swagger-ui.html
+It is ready when you see `Started MediCoreApplication`. API docs (set `API_DOCS_ENABLED=true` first): http://localhost:8080/swagger-ui.html
+
+What the app protects against, and the settings a server needs, are in [SECURITY.md](SECURITY.md).
 
 ### 4. Start the web app (terminal 2)
 
