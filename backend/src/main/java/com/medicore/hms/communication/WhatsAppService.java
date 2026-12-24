@@ -461,7 +461,9 @@ public class WhatsAppService {
     /** The key advice only: the message must stay short enough to read on a phone. */
     static String shortAdvice(String advice) {
         if (advice == null || advice.isBlank()) return "-";
-        String a = advice.strip().replaceAll("\\s*\\n\\s*", "; ");
+        // Line by line rather than one regex over the whole text, which is slow on long runs of spaces.
+        String a = advice.strip().lines().map(String::strip).filter(l -> !l.isEmpty())
+                .collect(java.util.stream.Collectors.joining("; "));
         return a.length() <= 300 ? a : a.substring(0, 297).replaceAll("\\s+\\S*$", "") + "…";
     }
 

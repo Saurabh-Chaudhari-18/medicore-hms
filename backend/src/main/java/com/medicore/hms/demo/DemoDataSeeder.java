@@ -72,7 +72,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                           PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
                           DemoHistory history, DemoHospitalOps ops, DemoOnlineBookings onlineBookings,
                           DemoPatientMessaging patientMessaging, DemoMoney money, DemoClinical clinical,
-                          @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword) {
+                          @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword,
+                          @Value("${app.cookie.secure:false}") boolean httpsServer) {
         this.hospitals = hospitals;
         this.users = users;
         this.departments = departments;
@@ -91,6 +92,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         // A server on the internet sets its own password (DEMO_PASSWORD); the default is public in the README.
         if (demoPassword == null || demoPassword.length() < 8) {
             throw new IllegalStateException("app.demo.password must be at least 8 characters");
+        }
+        // A server reached over HTTPS is on a network others use: never with the password printed in the README.
+        if (httpsServer && DEMO_PASSWORD.equals(demoPassword)) {
+            throw new IllegalStateException("Set DEMO_PASSWORD to your own password on a server; the default one is public.");
         }
         this.demoPassword = demoPassword;
     }

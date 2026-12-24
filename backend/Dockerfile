@@ -12,4 +12,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 ENV JAVA_OPTS="-Duser.timezone=UTC -XX:MaxRAMPercentage=75"
 EXPOSE 8080
+# Runs as an ordinary user, not root.
+RUN useradd --system --no-create-home --uid 10001 medicore
+USER 10001
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

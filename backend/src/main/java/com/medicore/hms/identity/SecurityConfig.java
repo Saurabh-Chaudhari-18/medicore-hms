@@ -89,6 +89,8 @@ public class SecurityConfig {
                         // The hospital's public booking page (rate-limited, no patient data returned).
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // Spring's own error page, so a failed public request gets its real status, not 401.
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .bearerTokenResolver(bearerTokenResolver())

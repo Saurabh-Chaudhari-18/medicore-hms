@@ -8,6 +8,16 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/medicore}
     username: ${DB_USERNAME:medicore}
     password: ${DB_PASSWORD:medicore}
+    hikari:
+      maximum-pool-size: 20
+      # A request waits at most 10 s for a database connection, then fails cleanly.
+      connection-timeout: 10000
+      # No single statement may run longer than a minute or wait more than 15 s for a lock, so one slow
+      # request cannot hold connections and freeze every screen.
+      data-source-properties:
+        options: "-c statement_timeout=60000 -c lock_timeout=15000"
+  transaction:
+    default-timeout: 60
   jackson:
     deserialization:
       # 100.005 for a whole-number field (a quantity) is an error, not quietly 100.
@@ -26,6 +36,10 @@ spring:
 
 server:
   port: ${PORT:8080}
+  tomcat:
+    # A caller that stops sending for 10 s is dropped, so slow uploads cannot hold every worker.
+    connection-timeout: 10s
+    max-swallow-size: 1MB
   error:
     include-message: never
     include-stacktrace: never
@@ -62,9 +76,9 @@ app:
     trusted-hops: ${TRUSTED_PROXY_HOPS:1}
 
 springdoc:
-  # API documentation; switched off on servers on the internet (API_DOCS_ENABLED=false).
+  # API documentation; off unless API_DOCS_ENABLED=true (handy in local development, never on a server).
   api-docs:
-    enabled: ${API_DOCS_ENABLED:true}
+    enabled: ${API_DOCS_ENABLED:false}
   swagger-ui:
-    enabled: ${API_DOCS_ENABLED:true}
+    enabled: ${API_DOCS_ENABLED:false}
     path: /swagger-ui.html

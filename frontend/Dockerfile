@@ -20,4 +20,6 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 EXPOSE 3000
+# Runs as the image's ordinary "node" user, not root.
+USER node
 CMD ["node", "server.js"]

@@ -43,7 +43,7 @@ public class StaffController {
                                      @NotBlank String password) {
     }
 
-    public record StatusRequest(boolean active) {
+    public record StatusRequest(@jakarta.validation.constraints.NotNull Boolean active) {
     }
 
     public record ResetPasswordRequest(@NotBlank String newPassword) {
@@ -88,7 +88,7 @@ public class StaffController {
 
     @PostMapping("/{id}/status")
     @Transactional
-    public StaffView setStatus(@PathVariable UUID id, @RequestBody StatusRequest request) {
+    public StaffView setStatus(@PathVariable UUID id, @Valid @RequestBody StatusRequest request) {
         CurrentUser me = CurrentUser.get();
         if (me.userId().equals(id) && !request.active()) {
             throw new BadRequestException("You cannot deactivate your own account");

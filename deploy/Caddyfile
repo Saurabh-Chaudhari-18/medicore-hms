@@ -2,6 +2,14 @@
 # Let's Encrypt by itself, as long as DOMAIN points to this server and ports 80 and 443 are open.
 {
 	email {$ACME_EMAIL}
+	# Callers that send slowly are dropped instead of holding the server's workers.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
 }
 
 {$DOMAIN} {
@@ -20,6 +28,14 @@
 	@traversal path_regexp \.\.
 	respond @traversal 400
 
-	# Nothing outside the web app is served; the backend is reached only through it.
-	reverse_proxy frontend:3000
+	# No request is larger than 1 MB.
+	request_body {
+		max_size 1MB
+	}
+
+	# Nothing outside the web app is served; the backend is reached only through it. Request bodies are
+	# read in full here first, so a slow sender never ties up the web app or the backend.
+	reverse_proxy frontend:3000 {
+		request_buffers 1MB
+	}
 }

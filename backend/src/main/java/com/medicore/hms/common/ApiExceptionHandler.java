@@ -72,6 +72,12 @@ public class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "Please check the highlighted fields", fields);
     }
 
+    /** A date or number so far out of range that working with it fails (for example the year 999999999). */
+    @ExceptionHandler({java.time.DateTimeException.class, ArithmeticException.class})
+    ResponseEntity<Map<String, Object>> outOfRange(RuntimeException e) {
+        return body(HttpStatus.BAD_REQUEST, "A date or number is out of range. Check the values entered.", null);
+    }
+
     private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message, Map<String, String> fields) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("message", message);

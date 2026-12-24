@@ -93,7 +93,7 @@ public class MaternityService {
                                   @Size(max = 60) String motherEducation, @Size(max = 80) String fatherOccupation,
                                   @Size(max = 80) String motherOccupation, @Min(10) @Max(60) Integer motherAgeAtMarriage,
                                   @Size(max = 150) String informantName,
-                                  @Valid @NotEmpty @Size(max = 4) List<NewbornRequest> babies,
+                                  @Valid @NotEmpty @Size(max = 4) List<@jakarta.validation.constraints.NotNull NewbornRequest> babies,
                                   @Size(max = 500) String correctionReason) {
     }
 

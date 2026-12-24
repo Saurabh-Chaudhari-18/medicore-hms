@@ -51,10 +51,10 @@ public class LabService {
     }
 
     public record ItemResultsInput(@NotNull UUID itemId, @Size(max = 500) String remarks,
-                                   @Valid @Size(max = 60) List<ResultInput> results) {
+                                   @Valid @Size(max = 60) List<@NotNull ResultInput> results) {
     }
 
-    public record SaveResultsRequest(@Valid @NotEmpty List<ItemResultsInput> items, boolean complete) {
+    public record SaveResultsRequest(@Valid @NotEmpty @Size(max = 50) List<@NotNull ItemResultsInput> items, boolean complete) {
     }
 
     public record ResultView(UUID parameterId, String name, String value, String unit, String refRange, String flag) {
@@ -324,6 +324,10 @@ public class LabService {
     public OrderDetail saveResults(UUID id, SaveResultsRequest r) {
         CurrentUser me = CurrentUser.get();
         UUID h = me.hospitalId();
+        // Each test of the order once; checked before the order is locked, so a huge request holds nothing.
+        if (r.items().stream().map(ItemResultsInput::itemId).distinct().count() != r.items().size()) {
+            throw new BadRequestException("Each test can appear only once in the results");
+        }
         Map<String, Object> o = lock(h, id);
         String status = (String) o.get("status");
         if ("COMPLETED".equals(status) || "CANCELLED".equals(status)) {

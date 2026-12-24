@@ -57,7 +57,7 @@ public class PharmacyService {
     }
 
     public record SaleRequest(UUID patientId, @Size(max = 150) String customerName, UUID consultationId,
-                              UUID admissionId, @Valid @NotEmpty @Size(max = 40) List<SaleLineRequest> lines,
+                              UUID admissionId, @Valid @NotEmpty @Size(max = 40) List<@NotNull SaleLineRequest> lines,
                               @Pattern(regexp = "CASH|UPI|CARD") String paymentMode,
                               @Size(max = 100) String paymentReference,
                               @NotBlank @Size(max = 64) String idempotencyKey) {
@@ -459,6 +459,12 @@ public class PharmacyService {
         Map<UUID, Integer> merged = new LinkedHashMap<>();
         for (SaleLineRequest l : requested) {
             merged.merge(l.medicineId(), l.quantity(), Integer::sum);
+        }
+        // Stock rows are locked in one fixed order (by medicine), so two sales of the same medicines in a different
+        // order wait for each other instead of deadlocking.
+        for (UUID medicineId : new java.util.TreeSet<>(merged.keySet())) {
+            jdbc.queryForList("SELECT id FROM medicine_batches WHERE hospital_id = ? AND medicine_id = ? ORDER BY id FOR UPDATE",
+                    UUID.class, h, medicineId);
         }
         for (Map.Entry<UUID, Integer> want : merged.entrySet()) {
             List<Map<String, Object>> med = jdbc.queryForList(
