@@ -7,6 +7,8 @@ import {
   Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { BedMap } from "@/components/BedMap";
+import { ClaimsSummaryCard } from "@/components/ClaimsSummaryCard";
+import { DailySummaryCard } from "@/components/DailySummaryCard";
 import { StatStrip } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatINR, paymentModeLabel } from "@/lib/format";
@@ -226,6 +228,12 @@ export function OwnerDashboard() {
                          text={pharmacy ? `${pharmacy.lowStock} low, ${pharmacy.expiringSoon} batches expire within 60 days` : "Loading…"} />
         </section>
       )}
+
+      {/* Money still to come from schemes and insurers, and today's summary to send on WhatsApp. */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <ClaimsSummaryCard />
+        <DailySummaryCard />
+      </div>
 
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

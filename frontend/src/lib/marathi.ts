@@ -21,12 +21,22 @@ export const navMarathi: Record<string, string> = {
   "/settings/staff": "कर्मचारी खाती",
   "/audit": "बदलांची नोंद",
   "/account": "माझे खाते",
+  "/follow-ups": "पुढील तपासणी आणि आठवण",
+  "/daily-summary": "दिवसाचा सारांश",
+  "/claims": "योजना आणि विमा दावे",
+  "/cash": "दिवसअखेर रोख",
+  "/accounts/export": "लेखापालासाठी फाइल",
+  "/settings/whatsapp": "व्हॉट्सॲप संदेश",
+  "/settings/hospital": "रुग्णालयाची माहिती आणि GSTIN",
+  "/settings/packages": "योजना पॅकेज",
+  "/pharmacy/gst": "औषधांचे GST दर",
 };
 
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */
 export const sectionNames: Record<string, { en: string; mr: string }> = {
   Hospital: { en: "Hospital", mr: "रुग्णालय" },
   "Hospital setup": { en: "Hospital setup", mr: "व्यवस्था" },
+  Money: { en: "Money", mr: "पैसे आणि हिशोब" },
 };
 
 /** The desk each role works at, for the counter board at the top of the menu. */
