@@ -40,7 +40,11 @@ class OnlineBookingTests {
     @Autowired JdbcTemplate jdbc;
 
     /** Each test caller gets its own address, so the rate limit of one test does not hit another. */
-    private final String address = "10.9." + ThreadLocalRandom.current().nextInt(255) + "." + ThreadLocalRandom.current().nextInt(255);
+    private String address = newAddress();
+
+    private static String newAddress() {
+        return "10.9." + ThreadLocalRandom.current().nextInt(255) + "." + ThreadLocalRandom.current().nextInt(255);
+    }
 
     private JsonNode call(MockHttpServletRequestBuilder request, Cookie session, Object body, ResultMatcher expected)
             throws Exception {
@@ -137,7 +141,8 @@ class OnlineBookingTests {
         assertThat(cancelled.get("status").asText()).isEqualTo("CANCELLED");
         call(post(BASE + "/bookings/" + reference + "/cancel"), null, Map.of("phone", first), status().isBadRequest());
 
-        // Cancelling frees the place again.
+        // Cancelling frees the place again (from another visitor: this one has used its six bookings an hour).
+        address = newAddress();
         call(post(BASE + "/bookings"), null, request(doctor, date, time, phone()), status().isCreated());
     }
 
