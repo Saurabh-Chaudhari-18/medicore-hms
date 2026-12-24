@@ -70,16 +70,16 @@ export default function BillingPage() {
 
       {me.role === "ADMIN" && pending.length > 0 && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-marigold-700">Discounts waiting for your approval</h2>
-          <div className="card divide-y divide-rule p-0">
+          <div className="divide-y divide-rule overflow-hidden rounded-sheet border border-amber-300 border-t-4 border-t-amber-500 bg-white">
+            <h2 className="bg-amber-50 px-4 py-2.5 text-base font-semibold text-amber-900">Discounts waiting for your approval</h2>
             {pending.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div>
-                  <Link href={`/billing/${p.id}`} className="font-medium text-brand-600 hover:underline">{p.invoiceNumber}</Link>
-                  <span> · {p.patientName} ({p.uhid})</span>
+                  <Link href={`/billing/${p.id}`} className="link">{p.invoiceNumber}</Link>
+                  <span className="ml-2 font-medium">{p.patientName}</span> <span className="text-slate-600">({p.uhid})</span>
                   <p className="text-slate-600">
                     Discount {formatINR(p.discountAmount)} on a bill of {formatINR(p.total)}
-                    {p.discountReason && <> · “{p.discountReason}”</>}
+                    {p.discountReason && <>. Reason: “{p.discountReason}”</>}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -93,7 +93,7 @@ export default function BillingPage() {
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-slate-700">Visits ready to bill</h2>
+        <h2 className="mb-2 font-display text-xl font-semibold">Visits ready to bill <span className="ml-1 font-sans text-sm font-normal text-slate-600">{visits ? `${toBill.length} waiting` : ""}</span></h2>
         <div className="card overflow-x-auto p-0">
           {visits === null ? <Loading /> : toBill.length === 0 ? <Empty>No unbilled visits for this day.</Empty> : (
             <table className="w-full text-left text-sm">
@@ -111,7 +111,7 @@ export default function BillingPage() {
                 {toBill.map((v) => (
                   <tr key={v.id}>
                     <td className="px-4 py-2"><Token value={v.tokenNumber} /></td>
-                    <td className="px-4 py-2">{v.patientName}<p className="text-xs text-slate-500">{v.uhid}</p></td>
+                    <td className="px-4 py-2"><span className="font-medium">{v.patientName}</span><p className="text-xs text-slate-600">{v.uhid}</p></td>
                     <td className="px-4 py-2">{v.doctorName}</td>
                     <td className="px-4 py-2">{v.visitType === "FOLLOW_UP" ? "Follow-up" : "New"}</td>
                     <td className="px-4 py-2"><Badge value={v.status} label={appointmentStatusLabel[v.status]} /></td>
@@ -129,7 +129,7 @@ export default function BillingPage() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-slate-700">Bills raised</h2>
+        <h2 className="mb-2 font-display text-xl font-semibold">Bills raised</h2>
         <div className="card overflow-x-auto p-0">
           {invoices === null ? <Loading /> : invoices.length === 0 ? <Empty>No bills raised on this day.</Empty> : (
             <table className="w-full text-left text-sm">
@@ -147,11 +147,11 @@ export default function BillingPage() {
               <tbody className="divide-y divide-rule">
                 {invoices.map((i) => (
                   <tr key={i.id}>
-                    <td className="px-4 py-2"><Link href={`/billing/${i.id}`} className="font-medium text-brand-600 hover:underline">{i.invoiceNumber}</Link></td>
-                    <td className="px-4 py-2">{i.patientName}<p className="text-xs text-slate-500">{i.uhid}</p></td>
-                    <td className="px-4 py-2 text-right">{formatINR(i.total)}</td>
-                    <td className="px-4 py-2 text-right">{formatINR(i.paid)}</td>
-                    <td className="px-4 py-2 text-right">{formatINR(i.balance)}</td>
+                    <td className="whitespace-nowrap px-4 py-2"><Link href={`/billing/${i.id}`} className="link">{i.invoiceNumber}</Link></td>
+                    <td className="px-4 py-2"><span className="font-medium">{i.patientName}</span><p className="text-xs text-slate-600">{i.uhid}</p></td>
+                    <td className="px-4 py-2 text-right tabular-nums">{formatINR(i.total)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-slate-600">{formatINR(i.paid)}</td>
+                    <td className={`px-4 py-2 text-right font-semibold tabular-nums ${Number(i.balance) > 0 ? "text-red-700" : "text-slate-500"}`}>{formatINR(i.balance)}</td>
                     <td className="px-4 py-2">
                       <Badge value={i.status} label={invoiceStatusLabel[i.status]} />
                       {i.discountStatus === "PENDING" && <span className="ml-1"><Badge value="PENDING" label="Discount pending" /></span>}

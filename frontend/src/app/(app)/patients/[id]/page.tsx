@@ -70,7 +70,7 @@ export default function PatientPage() {
     <div>
       <PageHeader
         title={patient.fullName}
-        subtitle={<>{patient.uhid} · {patient.age} y, {genderLabel[patient.gender]} · {patient.phone}</>}
+        subtitle={<span className="inline-flex flex-wrap gap-x-4 gap-y-1"><span>UHID <span className="font-semibold text-ink">{patient.uhid}</span></span><span>{patient.age} y, {genderLabel[patient.gender]}</span><span>Mobile {patient.phone}</span></span>}
         actions={<>
           {canEdit && !editing && <button className="btn-secondary" onClick={() => { setEditing(formFromPatient(patient)); setSaved(null); }}>Edit details</button>}
           {!currentStay && (canEdit || me.role === "DOCTOR") && <LinkButton href={`/ipd/admit?patientId=${patient.id}`}>Admit</LinkButton>}
@@ -81,14 +81,14 @@ export default function PatientPage() {
       <ErrorBanner message={error} />
 
       {currentStay && (
-        <Link href={`/ipd/${currentStay.id}`} className="mb-5 flex items-center justify-between rounded-md border border-brand-100 bg-brand-50 px-4 py-2.5 text-sm text-brand-700 hover:border-brand-500">
-          <span>Admitted now in bed <b className="font-condensed text-base">{currentStay.bedCode}</b>, {currentStay.wardName}, under {currentStay.doctorName} (day {currentStay.days})</span>
-          <span className="font-medium">Open admission</span>
+        <Link href={`/ipd/${currentStay.id}`} className="mb-5 flex items-center justify-between gap-4 rounded-md border border-brand-200 border-l-4 border-l-brand-600 bg-brand-50 px-4 py-2.5 text-sm text-brand-800 hover:bg-brand-100">
+          <span>Admitted now in bed <b className="figure text-lg text-brand-800">{currentStay.bedCode}</b>, {currentStay.wardName}, under {currentStay.doctorName} (day {currentStay.days})</span>
+          <span className="shrink-0 font-semibold">Open admission</span>
         </Link>
       )}
       {patient.allergies && (
-        <div className="mb-5 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+        <div role="alert" className="alert-strip mb-5 text-base">
+          <TriangleAlert className="mt-1 h-4 w-4 shrink-0 text-red-700" aria-hidden />
           <span><span className="font-semibold">Allergies:</span> {patient.allergies}</span>
         </div>
       )}
@@ -104,7 +104,7 @@ export default function PatientPage() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
           <aside className="card space-y-5 lg:sticky lg:top-24">
-            <div className="grid grid-cols-3 divide-x divide-rule rounded-md border border-rule text-center">
+            <div className="grid grid-cols-3 divide-x divide-rule rounded-md border border-rule bg-[#F7FAF9] text-center">
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{timeline?.filter((t) => t.status !== "CANCELLED").length ?? "…"}</p><p className="text-xs text-slate-500">Visits</p></div>
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{lastVisit ? formatShort(lastVisit) : "—"}</p><p className="text-xs text-slate-500">Last visit</p></div>
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{patient.bloodGroup ?? "—"}</p><p className="text-xs text-slate-500">Blood group</p></div>
@@ -121,7 +121,7 @@ export default function PatientPage() {
             </dl>
             {stays.length > 0 && (
               <div className="border-t border-rule pt-4">
-                <p className="mb-2 text-[13px] text-slate-500">Inpatient stays</p>
+                <p className="mb-2 text-sm font-semibold">Inpatient stays</p>
                 <ul className="space-y-2 text-sm">
                   {stays.map((st) => (
                     <li key={st.id}>
@@ -135,7 +135,7 @@ export default function PatientPage() {
             )}
             {labs.length > 0 && (
               <div className="border-t border-rule pt-4">
-                <p className="mb-2 text-[13px] text-slate-500">Lab reports</p>
+                <p className="mb-2 text-sm font-semibold">Lab reports</p>
                 <ul className="space-y-2 text-sm">
                   {labs.slice(0, 8).map((o) => (
                     <li key={o.id} className="flex items-start justify-between gap-2">
@@ -145,7 +145,7 @@ export default function PatientPage() {
                           : <span>{o.tests.join(", ")}</span>}
                         <span className="block text-xs text-slate-500">{formatShortDateTime(o.orderedAt)} · {o.status === "COMPLETED" ? "report ready" : "pending"}</span>
                       </span>
-                      {o.abnormalCount > 0 && <span className="shrink-0 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">{o.abnormalCount} flagged</span>}
+                      {o.abnormalCount > 0 && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800 ring-1 ring-inset ring-red-200"><TriangleAlert className="h-3 w-3" aria-hidden />{o.abnormalCount} abnormal</span>}
                     </li>
                   ))}
                 </ul>
@@ -155,7 +155,7 @@ export default function PatientPage() {
 
           <section>
             <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="text-lg font-semibold">Visit timeline</h2>
+              <h2 className="font-display text-xl font-semibold">Visit timeline</h2>
               <p className="text-xs text-slate-500">
                 {me.role === "DOCTOR" ? "Clinical notes from every visit" : me.role === "CASHIER" ? "" : "Clinical notes are visible to doctors only"}
               </p>
@@ -198,7 +198,7 @@ function TimelineItem({ v, canOpenBill }: { v: TimelineEntry; canOpenBill: boole
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{formatDate(v.date)}<span className="ml-2 font-normal text-slate-500">{v.time ? formatTime(v.time) : v.walkIn ? "Walk-in" : ""}</span></p>
-            <p className="text-sm text-slate-500">{v.doctorName} · {v.departmentName} · {v.visitType === "FOLLOW_UP" ? "Follow-up" : "New visit"}</p>
+            <p className="text-sm text-slate-600">{v.doctorName}, {v.departmentName}. {v.visitType === "FOLLOW_UP" ? "Follow-up" : "New visit"}</p>
           </div>
           {v.tokenNumber !== null && <Token value={v.tokenNumber} />}
           <Badge value={v.status} label={appointmentStatusLabel[v.status]} />
@@ -219,7 +219,7 @@ function TimelineItem({ v, canOpenBill }: { v: TimelineEntry; canOpenBill: boole
             </div>
             {vitals.length > 0 && (
               <ul className="flex flex-wrap gap-2">
-                {vitals.map((x) => <li key={x} className="rounded bg-paper px-2 py-0.5 text-[13px] text-slate-700">{x}</li>)}
+                {vitals.map((x) => <li key={x} className="rounded border border-rule bg-[#F7FAF9] px-2 py-0.5 text-xs font-medium text-ink-700">{x}</li>)}
               </ul>
             )}
             {c.prescription.length > 0 && (
@@ -260,7 +260,7 @@ function TimelineItem({ v, canOpenBill }: { v: TimelineEntry; canOpenBill: boole
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div>
-      <dt className="text-[13px] text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="mt-0.5 whitespace-pre-line">{value || "—"}</dd>
     </div>
   );

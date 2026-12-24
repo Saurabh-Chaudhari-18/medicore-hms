@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Empty, ErrorBanner, LinkButton, Loading, PageHeader } from "@/components/ui";
@@ -29,8 +30,11 @@ export default function PatientsPage() {
     <div>
       <PageHeader title="Patients" subtitle="Search by UHID, mobile number or name"
                   actions={canRegister && <LinkButton href="/patients/new" primary>Register new patient</LinkButton>} />
-      <input className="input mb-4 max-w-md" autoFocus placeholder="e.g. PHC-000012, 98xxxxxxxx or Sunita"
-             value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="relative mb-4 max-w-xl">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-brand-700" aria-hidden />
+        <input className="input h-12 pl-11 text-base" autoFocus placeholder="e.g. PHC-000012, 98xxxxxxxx or Sunita" aria-label="Search patients"
+               value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
       <ErrorBanner message={error} />
       <div className="card overflow-x-auto p-0">
         {results === null ? <Loading /> : results.length === 0 ? (
@@ -52,15 +56,15 @@ export default function PatientsPage() {
             </thead>
             <tbody className="divide-y divide-rule">
               {results.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-4 py-2 text-xs text-slate-600">{p.uhid}</td>
-                  <td className="px-4 py-2">
-                    <Link href={`/patients/${p.id}`} className="font-medium text-brand-600 hover:underline">{p.fullName}</Link>
+                <tr key={p.id}>
+                  <td className="whitespace-nowrap px-4 py-2.5 font-medium tabular-nums text-ink-700">{p.uhid}</td>
+                  <td className="px-4 py-2.5">
+                    <Link href={`/patients/${p.id}`} className="link text-[15.5px]">{p.fullName}</Link>
                   </td>
-                  <td className="px-4 py-2">{ageGender(p.age, p.gender)}</td>
-                  <td className="px-4 py-2">{formatDate(p.dateOfBirth)}</td>
-                  <td className="px-4 py-2">{p.phone}</td>
-                  <td className="px-4 py-2">{p.city ?? "—"}</td>
+                  <td className="px-4 py-2.5">{ageGender(p.age, p.gender)}</td>
+                  <td className="px-4 py-2.5 tabular-nums text-slate-600">{formatDate(p.dateOfBirth)}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{p.phone}</td>
+                  <td className="px-4 py-2.5">{p.city ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

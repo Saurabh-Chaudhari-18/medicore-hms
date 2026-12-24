@@ -72,7 +72,7 @@ export default function AppointmentsPage() {
     <div>
       <PageHeader
         title="Appointments & queue"
-        subtitle={isToday ? `Today, ${formatDate(date)} · ${waiting} waiting` : formatDate(date)}
+        subtitle={isToday ? <>Today, {formatDate(date)}. <span className="font-semibold text-ink">{waiting} waiting</span></> : formatDate(date)}
         actions={<LinkButton href="/appointments/new" primary>New appointment or walk-in</LinkButton>}
       />
       <div className="mb-4 flex flex-wrap gap-3">
@@ -104,7 +104,7 @@ export default function AppointmentsPage() {
             </thead>
             <tbody className="divide-y divide-rule">
               {list.map((a) => (
-                <tr key={a.id} className={a.status === "CANCELLED" ? "text-slate-400" : ""}>
+                <tr key={a.id} className={a.status === "CANCELLED" ? "text-slate-500" : a.status === "IN_CONSULTATION" ? "bg-brand-50/70" : ""}>
                   <td className="px-3 py-2"><Token value={a.tokenNumber} /></td>
                   <td className="px-3 py-2">
                     {a.walkIn ? "Walk-in" : formatTime(a.time)}
@@ -113,10 +113,10 @@ export default function AppointmentsPage() {
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <Link href={`/patients/${a.patientId}`} className="font-medium text-brand-600 hover:underline">{a.patientName}</Link>
-                    <p className="text-xs text-slate-500">{a.uhid} · {ageGender(a.patientAge, a.patientGender)}</p>
+                    <Link href={`/patients/${a.patientId}`} className="link">{a.patientName}</Link>
+                    <p className="text-xs text-slate-600">{ageGender(a.patientAge, a.patientGender)}, {a.uhid}</p>
                   </td>
-                  <td className="px-3 py-2">{a.doctorName}<p className="text-xs text-slate-500">{a.departmentName}</p></td>
+                  <td className="px-3 py-2">{a.doctorName}<p className="text-xs text-slate-600">{a.departmentName}</p></td>
                   <td className="px-3 py-2">{a.visitType === "FOLLOW_UP" ? "Follow-up" : "New"}</td>
                   <td className="px-3 py-2">
                     <Badge value={a.status} label={appointmentStatusLabel[a.status]} />
