@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AdmissionPayerCard } from "@/components/AdmissionPayerCard";
+import { PayerBillSplit } from "@/components/PayerBillSplit";
 import { Badge, Empty, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import {
   ageGender, chargeCategoryLabel, formatDate, formatINR, formatRupees, formatShortDateTime, labStatusLabel,
   newIdempotencyKey, paymentModeLabel,
 } from "@/lib/format";
+import { ipdPaymentKindLabel } from "@/lib/money";
 import { useSession } from "@/lib/session";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
@@ -112,6 +115,7 @@ export default function AdmissionPage() {
               </ul>
             </div>
           )}
+          <AdmissionPayerCard admissionId={s.id} onChanged={load} />
           {a.bill && (
             <div className="border-t border-rule pt-3">
               <p className="text-[13px] text-slate-500">Bill so far</p>
@@ -417,6 +421,7 @@ function BillTab({ a, role, onSaved }: { a: AdmissionDetail; role: string; onSav
         <Fig label="Deposits and payments" value={formatRupees(bill.paid)} border />
         <Fig label={balanceLabel} value={formatRupees(Math.abs(due))} border tone={due > 0 ? "text-red-700" : due < 0 && !admitted ? "text-marigold-700" : "text-emerald-700"} />
       </div>
+      <PayerBillSplit bill={bill} linkClaim={role !== "NURSE"} />
 
       <div className="card p-0">
         <table className="w-full text-left text-sm">
@@ -467,7 +472,7 @@ function BillTab({ a, role, onSaved }: { a: AdmissionDetail; role: string; onSav
           <ul className="divide-y divide-rule text-sm">
             {bill.payments.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5">
-                <span className="w-24 text-slate-500">{p.kind === "DEPOSIT" ? "Deposit" : p.kind === "REFUND" ? "Refund" : "Payment"}</span>
+                <span className="w-24 text-slate-500">{ipdPaymentKindLabel[p.kind] ?? p.kind}</span>
                 <span className="flex-1">{p.receiptNumber}<span className="ml-2 text-slate-500">{formatShortDateTime(p.receivedAt)} · {paymentModeLabel[p.mode]}{p.reference ? ` ${p.reference}` : ""}</span></span>
                 <span className={`tabular-nums font-medium ${p.kind === "REFUND" ? "text-marigold-700" : ""}`}>{p.kind === "REFUND" ? "− " : ""}{formatINR(p.amount)}</span>
               </li>

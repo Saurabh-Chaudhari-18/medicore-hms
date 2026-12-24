@@ -506,4 +506,98 @@ class MoneyTests {
         call(get("/api/cash/day"), doctor, null, status().isForbidden());
         discharge(doctor, nurse, admission);
     }
+
+    // ------------------------------------------------------------------ exports
+
+    @Test
+    void accountantFilesAddUpAndStayWithinTheHospital() throws Exception {
+        Cookie admin = login("admin@patilhospital.demo");
+        Cookie cashier = login("cashier@patilhospital.demo");
+        Cookie pharmacist = login("pharmacy@patilhospital.demo");
+        String today = LocalDate.now(ZoneId.of("Asia/Kolkata")).toString();
+        String from = LocalDate.now(ZoneId.of("Asia/Kolkata")).minusDays(60).toString();
+
+        // A counter sale whose customer name looks like a spreadsheet formula.
+        String medicineId = null;
+        for (JsonNode st : call(get("/api/pharmacy/stock"), pharmacist, null, status().isOk())) {
+            if (st.get("onHand").asInt() > 20) { medicineId = st.get("medicineId").asText(); break; }
+        }
+        JsonNode sale = call(post("/api/pharmacy/sales"), pharmacist, Map.of("customerName", "=HYPERLINK(1)",
+                "lines", List.of(Map.of("medicineId", medicineId, "quantity", 1)), "paymentMode", "UPI",
+                "idempotencyKey", UUID.randomUUID().toString()), status().isCreated());
+
+        var res = mvc.perform(get("/api/exports/receipts.csv?from=" + from + "&to=" + today).cookie(cashier))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(res.getContentType()).startsWith("text/csv");
+        assertThat(res.getHeader("Content-Disposition")).contains("attachment").contains(".csv");
+        String csv = res.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("\uFEFFDate,Time,Receipt / bill no.");
+        assertThat(csv).contains(sale.get("saleNumber").asText()).contains("'=HYPERLINK(1)").doesNotContain(",=HYPERLINK");
+        assertThat(csv).contains("Claim settlement");
+        // The total row equals the sum of the rows.
+        BigDecimal sum = BigDecimal.ZERO, total = null;
+        for (String line : csv.split("\r\n")) {
+            if (line.startsWith("\uFEFF") || line.isBlank()) continue;
+            List<String> cells = parseCsvLine(line);
+            if (cells.get(0).equals("Total")) total = new BigDecimal(cells.get(8));
+            else sum = sum.add(new BigDecimal(cells.get(8)));
+        }
+        assertThat(total).isEqualByComparingTo(sum);
+
+        String gst = mvc.perform(get("/api/exports/pharmacy-gst.csv?from=" + from + "&to=" + today).cookie(admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        for (String line : gst.split("\r\n")) {
+            List<String> cells = parseCsvLine(line.replace("\uFEFF", ""));
+            if (cells.size() < 9 || cells.get(0).startsWith("GST")) continue;
+            // taxable + CGST + SGST = value including GST, on every row
+            assertThat(new BigDecimal(cells.get(4)).add(new BigDecimal(cells.get(5))).add(new BigDecimal(cells.get(6))))
+                    .isEqualByComparingTo(new BigDecimal(cells.get(8)));
+        }
+        assertThat(gst).contains("Total");
+        mvc.perform(get("/api/exports/claims.csv?from=" + from + "&to=" + today).cookie(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/exports/refunds.csv?from=" + from + "&to=" + today).cookie(admin)).andExpect(status().isOk());
+
+        // Tally XML parses, and every voucher's debits equal its credits.
+        String xml = mvc.perform(get("/api/exports/tally-receipts.xml?date=" + today).cookie(cashier))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        var vouchers = doc.getElementsByTagName("VOUCHER");
+        assertThat(vouchers.getLength()).isPositive();
+        for (int i = 0; i < vouchers.getLength(); i++) {
+            var amounts = ((org.w3c.dom.Element) vouchers.item(i)).getElementsByTagName("AMOUNT");
+            BigDecimal net = BigDecimal.ZERO;
+            for (int k = 0; k < amounts.getLength(); k++) net = net.add(new BigDecimal(amounts.item(k).getTextContent()));
+            assertThat(net).isEqualByComparingTo("0");
+        }
+        assertThat(xml).contains(sale.get("saleNumber").asText());
+
+        // Bad ranges, other roles and another hospital.
+        mvc.perform(get("/api/exports/receipts.csv?from=" + today + "&to=" + from).cookie(admin)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/exports/receipts.csv?from=2024-01-01&to=" + today).cookie(admin)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/exports/receipts.csv?from=" + from + "&to=" + today).cookie(login("reception@patilhospital.demo")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/exports/receipts.csv?from=" + from + "&to=" + today).cookie(pharmacist)).andExpect(status().isForbidden());
+        String other = mvc.perform(get("/api/exports/receipts.csv?from=" + from + "&to=" + today).cookie(login("admin@hospital-b.demo")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(other).doesNotContain(sale.get("saleNumber").asText());
+    }
+
+    private static List<String> parseCsvLine(String line) {
+        List<String> out = new java.util.ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"') { cur.append('"'); i++; }
+                else if (c == '"') quoted = false;
+                else cur.append(c);
+            } else if (c == '"') quoted = true;
+            else if (c == ',') { out.add(cur.toString()); cur.setLength(0); }
+            else cur.append(c);
+        }
+        out.add(cur.toString());
+        return out;
+    }
 }

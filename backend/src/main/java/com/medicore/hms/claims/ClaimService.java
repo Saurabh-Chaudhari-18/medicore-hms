@@ -205,7 +205,11 @@ public class ClaimService {
                      COALESCE(c.claim_submitted_at, c.preauth_submitted_at, c.created_at) LIMIT 500
                 """);
         List<ClaimRow> rows = jdbc.query(sql.toString(), (rs, i) -> row(rs), args.toArray());
-        return new Board(totals(rows), rows);
+        // The figures at the top cover every claim of the chosen payer, whatever the status filter.
+        List<ClaimRow> all = payer == null || payer.isBlank()
+                ? jdbc.query(ROW_SQL + " WHERE c.hospital_id = ?", (rs, i) -> row(rs), h)
+                : jdbc.query(ROW_SQL + " WHERE c.hospital_id = ? AND c.payer_type = ?", (rs, i) -> row(rs), h, payer);
+        return new Board(totals(all), rows);
     }
 
     private static Totals totals(List<ClaimRow> rows) {

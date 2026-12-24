@@ -2,10 +2,12 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PayerBillPrintLines } from "@/components/PayerBillSplit";
 import { PrintActions, PrintHeader } from "@/components/PrintHeader";
 import { ErrorBanner, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, chargeCategoryLabel, formatDateTime, formatINR, formatShortDateTime, paymentModeLabel } from "@/lib/format";
+import { ipdPaymentKindLabel } from "@/lib/money";
 import type { AdmissionDetail, Hospital } from "@/lib/types";
 
 export default function IpdBillPrint() {
@@ -56,6 +58,7 @@ export default function IpdBillPrint() {
           <p key={k} className="flex justify-between text-slate-600"><span>{chargeCategoryLabel[k] ?? k}</span><span>{formatINR(v)}</span></p>
         ))}
         <p className="flex justify-between border-t border-slate-400 pt-1 font-semibold"><span>Total</span><span>{formatINR(b.total)}</span></p>
+        <PayerBillPrintLines bill={b} />
         <p className="flex justify-between"><span>Less deposits and payments, net of refunds</span><span>− {formatINR(b.paid)}</span></p>
         <p className="flex justify-between border-t border-slate-400 pt-1 text-base font-bold">
           <span>{Number(b.balance) > 0 ? "Balance due" : Number(b.balance) < 0 ? "Refund due" : "Settled"}</span><span>{formatINR(Math.abs(Number(b.balance)))}</span>
@@ -66,7 +69,7 @@ export default function IpdBillPrint() {
           <p className="mb-1 font-semibold">Money received and refunded</p>
           {b.payments.map((p) => (
             <p key={p.id} className="flex justify-between border-b border-slate-200 py-0.5">
-              <span>{p.receiptNumber} · {p.kind === "DEPOSIT" ? "Deposit" : p.kind === "REFUND" ? "Refund" : "Payment"} · {paymentModeLabel[p.mode]} · {formatShortDateTime(p.receivedAt)}</span>
+              <span>{p.receiptNumber} · {ipdPaymentKindLabel[p.kind] ?? p.kind} · {paymentModeLabel[p.mode]} · {formatShortDateTime(p.receivedAt)}</span>
               <span>{p.kind === "REFUND" ? "− " : ""}{formatINR(p.amount)}</span>
             </p>
           ))}

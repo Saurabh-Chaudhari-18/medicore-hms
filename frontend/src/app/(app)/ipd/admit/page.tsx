@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
+import { emptyPayer, payerBody, PayerFields, type PayerForm } from "@/components/PayerFields";
 import { ErrorBanner, Field, Loading, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, formatRupees, newIdempotencyKey } from "@/lib/format";
@@ -28,6 +29,7 @@ function AdmitForm() {
   const [deposit, setDeposit] = useState("");
   const [mode, setMode] = useState("UPI");
   const [reference, setReference] = useState("");
+  const [payer, setPayer] = useState<PayerForm>(emptyPayer);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,7 @@ function AdmitForm() {
         patientId: patient.id, doctorId, bedId, reason, provisionalDiagnosis: diagnosis || null,
         attendantName: attendantName || null, attendantPhone: attendantPhone || null,
         deposit: deposit ? { amount: Number(deposit), mode, reference: reference || null, idempotencyKey: key } : null,
+        payer: payer.payerType === "SELF" ? null : payerBody(payer),
       };
       const created = await api<AdmissionDetail>("/ipd/admissions", { method: "POST", body: JSON.stringify(body) });
       router.push(`/ipd/${created.admission.id}?admitted=1`);
@@ -142,6 +145,11 @@ function AdmitForm() {
           <Field label="Attendant's mobile" error={errors.attendantPhone}>
             <input className="input" inputMode="numeric" maxLength={10} value={attendantPhone} onChange={(e) => setAttendantPhone(e.target.value.replace(/\D/g, ""))} />
           </Field>
+        </section>
+
+        <section className="card space-y-4">
+          <h2 className="font-semibold">Payment by</h2>
+          <PayerFields value={payer} onChange={setPayer} errors={errors} />
         </section>
 
         <section className="card grid gap-4 sm:grid-cols-3">
