@@ -76,6 +76,7 @@ public class DemoClinical {
         theatres(h);
         surgeries(h, r);
         maternity(h, hospital.getCode(), r);
+        icu(h, r);
     }
 
     // ------------------------------------------------------------------ theatres and procedures
@@ -411,6 +412,51 @@ public class DemoClinical {
                     lscs, born, lmp, doctorId, doctorName, nurse, "ADMITTED".equals(a.get("status")) && r.nextBoolean());
         }
 
+        // Enough births for a believable register: mothers delivered here this month, two still on the ward.
+        List<Map<String, Object>> mothers = jdbc.queryForList("""
+                SELECT id FROM patients p WHERE hospital_id = ? AND gender = 'FEMALE' AND date_of_birth BETWEEN ? AND ?
+                  AND NOT EXISTS (SELECT 1 FROM admissions a WHERE a.patient_id = p.id AND a.status = 'ADMITTED')
+                ORDER BY uhid
+                """, h, today.minusYears(34), today.minusYears(20));
+        List<Map<String, Object>> maternityBeds = jdbc.queryForList("""
+                SELECT b.id, b.code, b.status, w.daily_rate FROM beds b JOIN wards w ON w.id = b.ward_id
+                WHERE b.hospital_id = ? AND w.name LIKE 'Maternity%' ORDER BY b.sort_order
+                """, h);
+        if (!mothers.isEmpty() && !maternityBeds.isEmpty()) {
+            int extra = Math.max(0, 7 - births);
+            for (int i = 0; i < extra + 2; i++) {
+                boolean current = i >= extra;
+                Map<String, Object> bed = null;
+                if (current) {
+                    bed = maternityBeds.stream().filter(b -> "FREE".equals(b.get("status")) && !"TAKEN".equals(b.get("taken"))).findFirst().orElse(null);
+                    if (bed == null) break;
+                    bed.put("taken", "TAKEN");
+                } else {
+                    bed = maternityBeds.get(i % maternityBeds.size());
+                }
+                UUID mum = null;
+                for (int k = 0; k < 50 && mum == null; k++) {
+                    UUID c = (UUID) mothers.get(r.nextInt(mothers.size())).get("id");
+                    if (used.add(c)) mum = c;
+                }
+                if (mum == null) break;
+                boolean lscs = i % 3 == 1;
+                Instant admitted = current
+                        ? Instant.now().minus(Duration.ofHours(lscs ? 50 : 22 + r.nextInt(6)))
+                        : IndiaTime.startOf(today.withDayOfMonth(1)).plus(Duration.ofHours(9 + 24L * Math.min(today.getDayOfMonth() - 4, i * 3 + r.nextInt(3))));
+                if (!current && admitted.isAfter(Instant.now().minus(Duration.ofDays(4)))) admitted = Instant.now().minus(Duration.ofDays(5 + i));
+                Instant born = admitted.plus(Duration.ofHours(lscs ? 3 : 5 + r.nextInt(5)));
+                Instant discharged = current ? null : born.plus(Duration.ofDays(lscs ? 4 : 2)).plus(Duration.ofHours(2));
+                UUID adm = mumAdmission(h, mum, bed, doctorId, nurse, admitted, discharged, lscs);
+                UUID surgeryId = lscs ? lscsSurgery(h, r, adm, mum, born.minus(Duration.ofMinutes(15)), nurse) : null;
+                LocalDate lmp = IndiaTime.dateOf(born).minusDays(268 + r.nextInt(12));
+                UUID pregnancyId = pregnancy(h, r, mum, doctorId, nurse, lmp, IndiaTime.dateOf(born).minusDays(4), true, lscs ? "Previous LSCS" : null);
+                pregnancies++;
+                births += delivery(h, code, r, adm, mum, pregnancyId, surgeryId, lscs, born, lmp, doctorId, doctorName, nurse, !current || r.nextBoolean());
+                if (discharged != null) settle(h, adm, nurse, discharged);
+            }
+        }
+
         // Women coming to the antenatal clinic.
         List<Map<String, Object>> women = jdbc.queryForList("""
                 SELECT id FROM patients p WHERE hospital_id = ? AND gender = 'FEMALE' AND date_of_birth BETWEEN ? AND ?
@@ -427,6 +473,74 @@ public class DemoClinical {
             i++;
         }
         log.info("Demo maternity: {} pregnancies, {} births", pregnancies, births);
+    }
+
+    /** A maternity admission straight in the tables (demo only), current or already discharged. */
+    private UUID mumAdmission(UUID h, UUID patient, Map<String, Object> bed, UUID doctorId, UUID by, Instant admitted,
+                              Instant discharged, boolean lscs) {
+        UUID id = UUID.randomUUID();
+        String fy = IndiaTime.financialYear(IndiaTime.dateOf(admitted));
+        String number = "ADM/" + fy + "/" + String.format("%06d", counters.next(h, "ADM:" + fy));
+        String reason = lscs ? "Previous caesarean, booked for repeat LSCS at term" : "Labour pains at term";
+        String dx = lscs ? "Elective lower segment caesarean section" : "Full-term normal vaginal delivery";
+        jdbc.update("""
+                INSERT INTO admissions (id, hospital_id, admission_number, patient_id, doctor_id, bed_id, status, admitted_at, reason,
+                    provisional_diagnosis, attendant_name, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, h, number, patient, doctorId, bed.get("id"), discharged == null ? "ADMITTED" : "DISCHARGED",
+                Db.ts(admitted), reason, dx, "Husband", by);
+        jdbc.update("INSERT INTO bed_stays (id, hospital_id, admission_id, bed_id, daily_rate, from_at, to_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), h, id, bed.get("id"), bed.get("daily_rate"), Db.ts(admitted), Db.ts(discharged));
+        if (discharged == null) {
+            jdbc.update("UPDATE beds SET status = 'OCCUPIED', current_admission_id = ? WHERE id = ?", id, bed.get("id"));
+        } else {
+            jdbc.update("""
+                    UPDATE admissions SET discharged_at = ?, final_diagnosis = ?, course_in_hospital = ?, discharge_advice = ?,
+                        condition_at_discharge = ?, follow_up_date = ?, discharged_by = ? WHERE id = ?
+                    """, Db.ts(discharged), dx, lscs ? "Repeat LSCS under spinal anaesthesia. Wound healthy. Mother and baby stable, breastfeeding well."
+                            : "Normal delivery. Mother and baby stable, breastfeeding established.",
+                    "Iron and calcium for 3 months. Breastfeed on demand. Baby's vaccination as per the card.", "Stable",
+                    IndiaTime.dateOf(discharged).plusDays(lscs ? 7 : 42), by, id);
+        }
+        payment(h, id, "DEPOSIT", BigDecimal.valueOf(lscs ? 15000 : 5000), by, admitted.plus(Duration.ofMinutes(20)));
+        return id;
+    }
+
+    private UUID lscsSurgery(UUID h, Random r, UUID admissionId, UUID patient, Instant start, UUID nurse) {
+        Map<String, Object> proc = jdbc.queryForList("SELECT id, name, typical_minutes, default_charge FROM ot_procedures WHERE hospital_id = ? AND name LIKE 'Lower segment%'", h)
+                .stream().findFirst().orElse(null);
+        Map<String, Object> surgeon = jdbc.queryForList("SELECT id, user_id, full_name FROM doctors WHERE hospital_id = ? AND full_name = 'Dr. Pratibha Patil'", h)
+                .stream().findFirst().orElse(null);
+        UUID room = jdbc.queryForList("SELECT id FROM ot_rooms WHERE hospital_id = ? AND name LIKE 'OT-1%'", UUID.class, h).stream().findFirst().orElse(null);
+        if (proc == null || surgeon == null || room == null) return null;
+        LocalDateTime at = LocalDateTime.ofInstant(start, IndiaTime.ZONE).withSecond(0).withNano(0);
+        Planned p = new Planned(admissionId, patient, "Lower segment caesarean", "OT-1", "Dr. Pratibha Patil", at, "COMPLETED",
+                at.getHour() < 8 || at.getHour() >= 20 ? "EMERGENCY" : "ELECTIVE", "SPINAL");
+        insertSurgery(h, r, p, at, (Integer) proc.get("typical_minutes"), proc, surgeon, room, nurse);
+        return jdbc.queryForObject("SELECT id FROM surgeries WHERE admission_id = ? ORDER BY created_at DESC LIMIT 1", UUID.class, admissionId);
+    }
+
+    private void payment(UUID h, UUID admissionId, String kind, BigDecimal amount, UUID by, Instant at) {
+        String fy = IndiaTime.financialYear(IndiaTime.dateOf(at));
+        String receipt = "RCP/" + fy + "/" + String.format("%06d", counters.next(h, "RCP:" + fy));
+        jdbc.update("""
+                INSERT INTO ipd_payments (id, hospital_id, admission_id, receipt_number, kind, amount, mode, reference, idempotency_key,
+                    received_by, received_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'UPI', ?, ?, ?, ?)
+                """, UUID.randomUUID(), h, admissionId, receipt, kind, amount.setScale(2, java.math.RoundingMode.HALF_UP),
+                "UTR" + (100000 + Math.abs(admissionId.hashCode() % 899999)), "demo-" + UUID.randomUUID(), by, Db.ts(at));
+    }
+
+    /** The discharged mother's bill is paid in full at discharge. */
+    private void settle(UUID h, UUID admissionId, UUID by, Instant discharged) {
+        BigDecimal charges = jdbc.queryForObject("SELECT COALESCE(sum(amount), 0) FROM ipd_charges WHERE admission_id = ?", BigDecimal.class, admissionId);
+        BigDecimal beds = jdbc.queryForObject("""
+                SELECT COALESCE(sum(daily_rate * GREATEST(1, CEIL(EXTRACT(EPOCH FROM (COALESCE(to_at, now()) - from_at)) / 86400.0))), 0)
+                FROM bed_stays WHERE admission_id = ?
+                """, BigDecimal.class, admissionId);
+        BigDecimal paid = jdbc.queryForObject("SELECT COALESCE(sum(amount), 0) FROM ipd_payments WHERE admission_id = ?", BigDecimal.class, admissionId);
+        BigDecimal due = charges.add(beds).subtract(paid);
+        if (due.signum() > 0) payment(h, admissionId, "PAYMENT", due, by, discharged.minus(Duration.ofMinutes(30)));
     }
 
     /** One pregnancy with a visit about every four weeks from 8 weeks up to lastVisit. */
@@ -525,6 +639,104 @@ public class DemoClinical {
                     7 + r.nextInt(2), 9, r.nextInt(6) == 0 ? "SUCTION" : "NONE", patientId, Db.ts(born.plus(Duration.ofMinutes(40))));
         }
         return babies;
+    }
+
+    // ------------------------------------------------------------------ ICU chart
+
+    private void icu(UUID h, Random r) {
+        if (count("SELECT count(*) FROM icu_hourly WHERE hospital_id = ?", h) > 0) return;
+        UUID nurse = jdbc.queryForList("SELECT id FROM user_accounts WHERE hospital_id = ? AND role = 'NURSE' ORDER BY created_at", UUID.class, h)
+                .stream().findFirst().orElse(null);
+        if (nurse == null) return;
+        Instant now = Instant.now();
+        Instant currentHour = com.medicore.hms.icu.IcuService.hourOf(now);
+        int patients = 0, n = 0;
+        for (Map<String, Object> a : jdbc.queryForList("""
+                SELECT a.id, a.admitted_at, a.provisional_diagnosis, p.date_of_birth FROM admissions a
+                JOIN beds b ON b.id = a.bed_id JOIN wards w ON w.id = b.ward_id JOIN patients p ON p.id = a.patient_id
+                WHERE a.hospital_id = ? AND a.status = 'ADMITTED' AND w.ward_type = 'ICU' ORDER BY b.code
+                """, h)) {
+            UUID adm = (UUID) a.get("id");
+            Instant admitted = ((java.sql.Timestamp) a.get("admitted_at")).toInstant();
+            int age = Db.ageOn(((java.sql.Date) a.get("date_of_birth")).toLocalDate(), IndiaTime.today());
+            boolean child = age < 13;
+            String dx = String.valueOf(a.get("provisional_diagnosis")).toLowerCase();
+            boolean ventilated = !child && dx.contains("pneumonia") && n++ == 0;
+            boolean hypertensive = dx.contains("hypertensive");
+            Instant from = com.medicore.hms.icu.IcuService.hourOf(admitted.plus(Duration.ofHours(1)));
+            if (from.isBefore(currentHour.minus(Duration.ofHours(36)))) from = currentHour.minus(Duration.ofHours(36));
+            int hours = (int) Duration.between(from, currentHour).toHours();
+            for (int k = 0; k <= hours; k++) {
+                Instant hour = from.plus(Duration.ofHours(k));
+                double better = Math.min(1.0, k / (double) Math.max(12, hours));
+                int hr = child ? 150 - (int) (25 * better) + r.nextInt(10) : (ventilated ? 112 : 96) - (int) (16 * better) + r.nextInt(8);
+                int sys = hypertensive ? 186 - (int) (40 * better) + r.nextInt(8) : child ? 92 + r.nextInt(10) : 112 + r.nextInt(16);
+                int dia = hypertensive ? 112 - (int) (24 * better) + r.nextInt(6) : child ? 56 + r.nextInt(8) : 68 + r.nextInt(10);
+                int spo2 = ventilated ? 91 + (int) (5 * better) + r.nextInt(2) : child ? 92 + (int) (5 * better) + r.nextInt(2) : 95 + r.nextInt(4);
+                int rr = child ? 46 - (int) (12 * better) + r.nextInt(4) : ventilated ? 14 + r.nextInt(3) : 18 + r.nextInt(6);
+                double temp = (k < 8 && (ventilated || child) ? 38.4 : 37.0) + r.nextInt(6) / 10.0 - (k < 8 ? 0 : 0.2);
+                Integer gcs = ventilated ? null : child ? null : 15;
+                Integer pain = ventilated || child ? null : r.nextInt(4);
+                boolean ventRow = ventilated;
+                jdbc.update("""
+                        INSERT INTO icu_hourly (id, hospital_id, admission_id, chart_hour, heart_rate, bp_systolic, bp_diastolic, spo2, resp_rate,
+                            temperature_c, gcs, pain_score, vent_mode, fio2, peep, tidal_volume, set_rate, note, recorded_by, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, UUID.randomUUID(), h, adm, Db.ts(hour), hr, sys, dia, spo2, rr,
+                        BigDecimal.valueOf(temp).setScale(1, java.math.RoundingMode.HALF_UP), gcs, pain,
+                        ventRow ? (k < hours - 6 ? "SIMV" : "PSV") : child ? "HFNC" : null,
+                        ventRow ? Integer.valueOf(k < 10 ? 60 : k < 20 ? 50 : 40) : child ? Integer.valueOf(40) : null,
+                        ventRow ? BigDecimal.valueOf(k < 10 ? 10 : 8) : null, ventRow ? 450 : null,
+                        ventRow ? (k < hours - 6 ? 14 : null) : null,
+                        k == 0 ? "Received in ICU. Monitors attached." : k % 6 == 0 ? (ventilated ? "ET suction done, secretions thick. Position changed." : "Position changed. Back care given.") : null,
+                        nurse, Db.ts(hour.plus(Duration.ofMinutes(5))));
+                // Intake and output every hour.
+                int iv = child ? 30 : 80;
+                fluid(h, adm, hour.plus(Duration.ofMinutes(10)), "IN", "IV", iv, nurse);
+                if (ventilated && k % 3 == 0) fluid(h, adm, hour.plus(Duration.ofMinutes(15)), "IN", "FEED", 150, nurse);
+                if (!ventilated && !child && k % 3 == 1) fluid(h, adm, hour.plus(Duration.ofMinutes(20)), "IN", "ORAL", 100 + r.nextInt(3) * 50, nurse);
+                if (child && k % 3 == 0) fluid(h, adm, hour.plus(Duration.ofMinutes(20)), "IN", "FEED", 60, nurse);
+                int urine = child ? 20 + r.nextInt(25) : (k < 4 && ventilated ? 25 : 45 + r.nextInt(50));
+                fluid(h, adm, hour.plus(Duration.ofMinutes(50)), "OUT", "URINE", urine, nurse);
+                if (ventilated && k % 8 == 4) fluid(h, adm, hour.plus(Duration.ofMinutes(30)), "OUT", "NG_ASPIRATE", 40, nurse);
+            }
+            // Infusions running now.
+            if (ventilated) {
+                infusion(h, adm, "Midazolam", "50 mg in 50 ml NS", "mg/hr", from, nurse, new double[]{3, 2}, hours);
+                infusion(h, adm, "Fentanyl", "500 mcg in 50 ml NS", "mcg/min", from, nurse, new double[]{1.5}, hours);
+                infusion(h, adm, "Noradrenaline", "4 mg in 50 ml D5", "mcg/kg/min", from.plus(Duration.ofHours(1)), nurse, new double[]{0.1, 0.06, 0.04}, hours);
+            } else if (hypertensive) {
+                infusion(h, adm, "Labetalol", "200 mg in 200 ml NS", "mg/hr", from, nurse, new double[]{60, 40, 20}, hours);
+            } else if (child) {
+                infusion(h, adm, "Maintenance IV fluid (N/2 + 5% dextrose)", null, "ml/hr", from, nurse, new double[]{30}, hours);
+            } else {
+                infusion(h, adm, "Pantoprazole", "80 mg in 100 ml NS", "mg/hr", from, nurse, new double[]{8}, hours);
+            }
+            patients++;
+        }
+        if (patients > 0) log.info("Demo ICU: charts for {} patients", patients);
+    }
+
+    private void fluid(UUID h, UUID adm, Instant at, String direction, String kind, int ml, UUID nurse) {
+        if (at.isAfter(Instant.now())) return;
+        jdbc.update("""
+                INSERT INTO icu_fluids (id, hospital_id, admission_id, recorded_at, direction, kind, volume_ml, recorded_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), h, adm, Db.ts(at), direction, kind, ml, nurse, Db.ts(at));
+    }
+
+    /** An infusion started at "from", with its rate stepped down evenly over the hours since. */
+    private void infusion(UUID h, UUID adm, String drug, String concentration, String unit, Instant from, UUID nurse, double[] rates, int hours) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO icu_infusions (id, hospital_id, admission_id, drug, concentration, unit, started_at, started_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, h, adm, drug, concentration, unit, Db.ts(from.plus(Duration.ofMinutes(20))), nurse);
+        for (int i = 0; i < rates.length; i++) {
+            Instant at = from.plus(Duration.ofMinutes(20)).plus(Duration.ofHours((long) hours * i / rates.length));
+            jdbc.update("INSERT INTO icu_infusion_rates (id, hospital_id, infusion_id, rate, from_at, recorded_by) VALUES (?, ?, ?, ?, ?, ?)",
+                    UUID.randomUUID(), h, id, BigDecimal.valueOf(rates[i]), Db.ts(at), nurse);
+        }
     }
 
     private static UUID pick(List<Map<String, Object>> patients, Set<UUID> busy, String gender, Random r) {
