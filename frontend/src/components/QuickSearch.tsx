@@ -51,11 +51,11 @@ export function QuickSearch() {
   }
 
   return (
-    <div className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
+    <div className="relative w-full max-w-[520px]">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-brand-700" aria-hidden />
       <input
         ref={inputRef}
-        className="input pl-9 pr-10"
+        className="input h-11 pl-10 pr-10 text-[15.5px] shadow-[0_1px_0_rgba(15,62,70,0.04)]"
         placeholder="Find a patient by UHID, mobile or name"
         aria-label="Find a patient"
         value={q}
@@ -69,19 +69,19 @@ export function QuickSearch() {
           if (e.key === "Escape") { setOpen(false); inputRef.current?.blur(); }
         }}
       />
-      <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-rule px-1.5 text-[11px] text-slate-400">/</kbd>
+      <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-[#B9C9CA] bg-paper px-1.5 text-xs text-slate-600" title="Press / to search from anywhere">/</kbd>
       {open && q.trim().length >= 2 && (
-        <ul className="absolute z-30 mt-1 w-full overflow-hidden rounded-lg border border-rule bg-white text-sm shadow-lg">
+        <ul className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-md border border-[#B9C9CA] bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
           {results.length === 0 && <li className="px-3 py-3 text-slate-500">No patient matches “{q.trim()}”.</li>}
           {results.map((p, i) => (
             <li key={p.id}>
               <button type="button" onMouseDown={() => go(p)}
-                      className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left ${i === active ? "bg-brand-50" : "hover:bg-paper"}`}>
+                      className={`flex w-full items-center justify-between gap-3 border-l-4 px-3 py-2.5 text-left ${i === active ? "border-l-brand-600 bg-brand-50" : "border-l-transparent hover:bg-paper"}`}>
                 <span>
                   <span className="font-medium">{p.fullName}</span>
                   <span className="ml-2 text-slate-500">{ageGender(p.age, p.gender)}</span>
                 </span>
-                <span className="text-xs text-slate-500">{p.uhid} · {p.phone}</span>
+                <span className="text-right text-xs leading-tight text-slate-600"><span className="block font-medium text-ink">{p.uhid}</span>{p.phone}</span>
               </button>
             </li>
           ))}
