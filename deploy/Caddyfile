@@ -16,6 +16,10 @@
 		-Server
 	}
 
+	# A path with ".." (or "%2e%2e") could step out of /api once the web app forwards it, so it is refused.
+	@traversal path_regexp \.\.
+	respond @traversal 400
+
 	# Nothing outside the web app is served; the backend is reached only through it.
 	reverse_proxy frontend:3000
 }

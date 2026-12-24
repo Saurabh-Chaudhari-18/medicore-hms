@@ -91,7 +91,7 @@ class SecAuthSessionTests extends SecAuthTestSupport {
         for (int i = 0; i < 30; i++) {
             codes.add(login(doc[1], "Guess-" + i + "abc").status());
         }
-        assertThat(codes).containsOnly(401); // no 429, no lock, no delay
+        assertThat(codes).as("wrong guesses are refused, and after a few the account is locked").containsOnly(401, 429).contains(429);
         Answer right = login(doc[1], TEMP_PASSWORD);
         assertThat(right.status()).as("correct password straight after 30 wrong guesses").isNotEqualTo(200);
     }

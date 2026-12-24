@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -43,22 +44,45 @@ import java.util.UUID;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final SecurityProperties props;
-    private final UserAccountRepository users;
+    /** Keys that are public (in the repository or the example files) and so must never sign sessions. */
+    private static final java.util.Set<String> PUBLIC_SECRETS = java.util.Set.of(
+            "local-dev-only-secret-change-me-0123456789abcdef",
+            "local-docker-secret-change-me-0123456789abcdef",
+            "change-me-to-at-least-32-random-characters");
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SecurityConfig.class);
 
-    public SecurityConfig(SecurityProperties props, UserAccountRepository users) {
-        this.users = users;
-        if (props.jwt().secret() == null || props.jwt().secret().length() < 32) {
-            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 characters");
-        }
+    private final SecurityProperties props;
+    private final JdbcTemplate jdbc;
+    private final String secret;
+
+    public SecurityConfig(SecurityProperties props, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.props = props;
+        String configured = props.jwt().secret();
+        if (configured == null || configured.isBlank()) {
+            // No key set (local development): a fresh random one, so nobody can know it. Sessions end when the
+            // server restarts. A server on the internet always sets JWT_SECRET.
+            byte[] random = new byte[48];
+            new java.security.SecureRandom().nextBytes(random);
+            this.secret = java.util.Base64.getEncoder().encodeToString(random);
+            log.warn("JWT_SECRET is not set; using a random signing key. Everyone is signed out when the server restarts.");
+        } else if (PUBLIC_SECRETS.contains(configured)) {
+            throw new IllegalStateException("JWT_SECRET is set to a value from the example files. Choose your own random key.");
+        } else if (configured.length() < 32) {
+            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 characters");
+        } else {
+            this.secret = configured;
+        }
     }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // The session cookie is SameSite=Strict, so cross-site requests never carry it.
+                // No CSRF tokens: the session cookie is SameSite=Strict, and SameOriginFilter refuses changes that the
+                // browser marks as started by any other site (SameSite alone lets sibling subdomains through).
                 .csrf(csrf -> csrf.disable())
+                .addFilterBefore(new SameOriginFilter(), org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new PasswordChangeFilter(), org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
@@ -99,29 +123,61 @@ public class SecurityConfig {
     }
 
     /**
-     * Turns a verified token into the signed-in user, and refuses it if the account has since been
-     * deactivated, so switching off a staff member takes effect on their very next request.
+     * Turns a verified token into the signed-in user. The token is checked against the account on every request:
+     * it must still be active, have the same hospital and role, and not be older than the last password change,
+     * reset or switch-off; a signed-out token is refused too. So these take effect on the very next request.
      */
     private Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(token ->
-                List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_" + token.getClaimAsString(TokenService.CLAIM_ROLE))));
+        converter.setJwtGrantedAuthoritiesConverter(token -> {
+            List<GrantedAuthority> out = new java.util.ArrayList<>();
+            out.add(new SimpleGrantedAuthority("ROLE_" + token.getClaimAsString(TokenService.CLAIM_ROLE)));
+            if (Boolean.TRUE.equals(token.getClaims().get(MUST_CHANGE_MARK))) {
+                out.add(new SimpleGrantedAuthority(PasswordChangeFilter.AUTHORITY));
+            }
+            return out;
+        });
         return token -> {
             UUID userId;
+            UUID tokenId;
             try {
                 userId = UUID.fromString(token.getSubject());
+                tokenId = token.getId() == null ? null : UUID.fromString(token.getId());
             } catch (RuntimeException e) {
                 throw new BadCredentialsException("Invalid session");
             }
-            if (!users.existsByIdAndActiveTrue(userId)) {
+            Object version = token.getClaims().get(TokenService.CLAIM_SESSION_VERSION);
+            if (tokenId == null || !(version instanceof Number)) {
+                throw new BadCredentialsException("Invalid session");
+            }
+            List<java.util.Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT u.hospital_id, u.role, u.session_version, u.must_change_password,
+                           EXISTS (SELECT 1 FROM ended_sessions e WHERE e.token_id = ?) AS ended
+                    FROM user_accounts u WHERE u.id = ? AND u.active
+                    """, tokenId, userId);
+            if (rows.isEmpty()) {
                 throw new DisabledException("Account is not active");
             }
-            return converter.convert(token);
+            java.util.Map<String, Object> u = rows.get(0);
+            if (Boolean.TRUE.equals(u.get("ended"))
+                    || ((Number) u.get("session_version")).longValue() != ((Number) version).longValue()
+                    || !u.get("hospital_id").toString().equals(token.getClaimAsString(TokenService.CLAIM_HOSPITAL))
+                    || !String.valueOf(u.get("role")).equals(token.getClaimAsString(TokenService.CLAIM_ROLE))) {
+                throw new BadCredentialsException("Session has ended");
+            }
+            Jwt checked = Boolean.TRUE.equals(u.get("must_change_password"))
+                    ? Jwt.withTokenValue(token.getTokenValue()).headers(h -> h.putAll(token.getHeaders()))
+                            .claims(c -> { c.putAll(token.getClaims()); c.put(MUST_CHANGE_MARK, true); }).build()
+                    : token;
+            return converter.convert(checked);
         };
     }
 
+    /** Set on the checked token (never trusted from the client) when the account must change its password. */
+    static final String MUST_CHANGE_MARK = "_mustChangePassword";
+
     private SecretKey signingKey() {
-        return new SecretKeySpec(props.jwt().secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
     @Bean

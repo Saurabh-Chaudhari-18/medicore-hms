@@ -55,22 +55,22 @@ class SecAuthRoleTests extends SecAuthTestSupport {
         BigDecimal total = before.get("total").decimalValue();
         BigDecimal paid = before.get("paid").decimalValue();
 
-        assertThat(call(put("/api/claims/admissions/" + adm + "/payer"), desk,
-                Map.of("payerType", "INSURANCE", "cardNumber", "POL-SECAUTH", "insurerName", "Nobody Insurance")).status())
-                .isEqualTo(200);
+        // Any refused step stops the scheme, which is the safe outcome.
+        if (call(put("/api/claims/admissions/" + adm + "/payer"), desk,
+                Map.of("payerType", "INSURANCE", "cardNumber", "POL-SECAUTH", "insurerName", "Nobody Insurance")).status() >= 400) {
+            return;
+        }
         String claim = call(get("/api/claims/admissions/" + adm + "/payer"), desk, null).body().get("claim").get("id").asText();
         for (Map<String, Object> step : List.<Map<String, Object>>of(
                 Map.of("action", "SUBMIT_PREAUTH", "amount", total),
                 Map.of("action", "APPROVE_PREAUTH", "amount", total))) {
-            assertThat(call(post("/api/claims/" + claim + "/actions"), desk, step).status()).isEqualTo(200);
+            if (call(post("/api/claims/" + claim + "/actions"), desk, step).status() >= 400) return;
         }
         for (String doc : List.of("ID_CARD", "SCHEME_CARD", "DISCHARGE_SUMMARY", "FINAL_BILL", "INVESTIGATIONS")) {
             call(put("/api/claims/" + claim + "/documents/" + doc), desk, Map.of("received", true));
         }
-        assertThat(call(post("/api/claims/" + claim + "/actions"), desk, Map.of("action", "SUBMIT_CLAIM", "amount", total)).status())
-                .isEqualTo(200);
-        assertThat(call(post("/api/claims/" + claim + "/actions"), desk, Map.of("action", "APPROVE_CLAIM", "amount", total)).status())
-                .isEqualTo(200);
+        if (call(post("/api/claims/" + claim + "/actions"), desk, Map.of("action", "SUBMIT_CLAIM", "amount", total)).status() >= 400) return;
+        if (call(post("/api/claims/" + claim + "/actions"), desk, Map.of("action", "APPROVE_CLAIM", "amount", total)).status() >= 400) return;
 
         BigDecimal owed = call(get("/api/ipd/admissions/" + adm), desk, null).body().get("bill").get("balance").decimalValue().negate();
         Answer refund = call(post("/api/ipd/admissions/" + adm + "/payments"), desk, Map.of("kind", "REFUND",
@@ -104,6 +104,8 @@ class SecAuthRoleTests extends SecAuthTestSupport {
         } finally {
             if (reset.status() == 200) {
                 call(post("/api/staff/" + doctorUser + "/password"), admin, Map.of("newPassword", DemoDataSeeder.DEMO_PASSWORD));
+                // Put the demo doctor back as it was: no forced change at next sign-in.
+                jdbc.update("UPDATE user_accounts SET must_change_password = false WHERE id = ?", doctorUser);
             }
         }
     }

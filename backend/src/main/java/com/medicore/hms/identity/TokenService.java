@@ -17,6 +17,8 @@ public class TokenService {
     public static final String CLAIM_HOSPITAL = "hid";
     public static final String CLAIM_ROLE = "role";
     public static final String CLAIM_NAME = "name";
+    /** The account's session version when the token was issued; see UserAccount.endAllSessions. */
+    public static final String CLAIM_SESSION_VERSION = "sv";
 
     private final JwtEncoder encoder;
     private final Duration ttl;
@@ -40,6 +42,8 @@ public class TokenService {
                 .claim(CLAIM_HOSPITAL, user.getHospitalId().toString())
                 .claim(CLAIM_ROLE, user.getRole().name())
                 .claim(CLAIM_NAME, user.getFullName())
+                .claim(CLAIM_SESSION_VERSION, user.getSessionVersion())
+                .id(java.util.UUID.randomUUID().toString())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

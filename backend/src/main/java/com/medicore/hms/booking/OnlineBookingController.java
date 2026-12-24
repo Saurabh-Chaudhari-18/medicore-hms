@@ -40,6 +40,20 @@ public class OnlineBookingController {
         return service.forDay(date == null ? IndiaTime.today() : date);
     }
 
+    public record BookingSettings(boolean enabled) {
+    }
+
+    @GetMapping("/settings")
+    public BookingSettings settings() {
+        return new BookingSettings(service.onlineBookingEnabled(com.medicore.hms.identity.CurrentUser.get().hospitalId()));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/settings")
+    @PreAuthorize("hasRole('ADMIN')")
+    public BookingSettings changeSettings(@RequestBody BookingSettings request) {
+        return new BookingSettings(service.setOnlineBookingEnabled(request.enabled()));
+    }
+
     @GetMapping("/{id}")
     public StaffBooking one(@PathVariable UUID id) {
         return service.one(id);

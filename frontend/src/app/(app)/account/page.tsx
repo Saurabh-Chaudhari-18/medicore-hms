@@ -25,7 +25,11 @@ export default function AccountPage() {
         body: JSON.stringify({ currentPassword: form.currentPassword, newPassword: form.newPassword }),
       });
       setForm({ currentPassword: "", newPassword: "", confirm: "" });
-      setNotice("Password changed.");
+      if (me.mustChangePassword) {
+        window.location.href = "/dashboard";
+        return;
+      }
+      setNotice("Password changed. You are now signed out on every other computer.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong");
     }
@@ -34,6 +38,9 @@ export default function AccountPage() {
   return (
     <div className="max-w-md">
       <PageHeader title="My account" subtitle={`${me.fullName} · ${roleLabel[me.role]} · ${me.email}`} />
+      {me.mustChangePassword && (
+        <div className="alert-strip mb-4">The admin has reset your password. Choose your own password to continue; the one you were given stops working.</div>
+      )}
       <SuccessBanner message={notice} />
       <ErrorBanner message={error} />
       <form onSubmit={submit} className="card space-y-4">
@@ -42,7 +49,7 @@ export default function AccountPage() {
           <input className="input" type="password" autoComplete="current-password" required
                  value={form.currentPassword} onChange={(e) => setForm({ ...form, currentPassword: e.target.value })} />
         </Field>
-        <Field label="New password" hint="At least 8 characters with a letter and a number">
+        <Field label="New password" hint="At least 8 characters with a letter and a number, not a common one like Password1">
           <input className="input" type="password" autoComplete="new-password" required
                  value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} />
         </Field>

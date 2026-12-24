@@ -52,8 +52,10 @@ public class StaffController {
     private final UserAccountRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final LoginThrottle throttle;
 
-    public StaffController(UserAccountRepository users, PasswordEncoder passwordEncoder, AuditService audit) {
+    public StaffController(UserAccountRepository users, PasswordEncoder passwordEncoder, AuditService audit, LoginThrottle throttle) {
+        this.throttle = throttle;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.audit = audit;
@@ -73,10 +75,10 @@ public class StaffController {
         if (request.role() == Role.DOCTOR) {
             throw new BadRequestException("Add doctors from the Doctors screen, so their department and fees are set too");
         }
-        if (users.existsByEmailIgnoreCase(request.email().trim())) {
-            throw new ConflictException("An account with this email already exists");
-        }
         PasswordPolicy.check(request.password());
+        if (users.existsByEmailIgnoreCase(request.email().trim())) {
+            throw new ConflictException("This email cannot be used. Choose another one.");
+        }
         UserAccount saved = users.save(new UserAccount(me.hospitalId(), request.email().trim(),
                 passwordEncoder.encode(request.password()), request.fullName().trim(), request.role()));
         audit.record(me.hospitalId(), me.userId(), "STAFF_CREATED", "USER", saved.getId(),
@@ -93,6 +95,8 @@ public class StaffController {
         }
         UserAccount user = find(me, id);
         user.setActive(request.active());
+        // Switching an account off or back on ends its sessions, so old cookies do not come back to life.
+        user.endAllSessions();
         audit.record(me.hospitalId(), me.userId(), request.active() ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED",
                 "USER", user.getId(), user.getFullName());
         return StaffView.of(user);
@@ -105,6 +109,10 @@ public class StaffController {
         UserAccount user = find(me, id);
         PasswordPolicy.check(request.newPassword());
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        // The admin knows this password, so it only lets the person in to choose their own; their sessions end.
+        user.setMustChangePassword(!me.userId().equals(user.getId()));
+        user.endAllSessions();
+        throttle.clear(user.getEmail());
         audit.record(me.hospitalId(), me.userId(), "PASSWORD_RESET", "USER", user.getId(), user.getFullName());
         return StaffView.of(user);
     }

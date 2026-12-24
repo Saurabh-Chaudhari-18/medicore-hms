@@ -399,7 +399,7 @@ function BillTab({ a, role, onSaved }: { a: AdmissionDetail; role: string; onSav
   const [serviceId, setServiceId] = useState("");
   const [qty, setQty] = useState("1");
   const [amount, setAmount] = useState("");
-  const [kind, setKind] = useState(a.admission.status === "ADMITTED" ? "DEPOSIT" : Number(bill.balance) < 0 ? "REFUND" : "PAYMENT");
+  const [kind, setKind] = useState(a.admission.status === "ADMITTED" ? "DEPOSIT" : Number(bill.balance) < 0 && role !== "RECEPTIONIST" ? "REFUND" : "PAYMENT");
   const [mode, setMode] = useState("UPI");
   const [reference, setReference] = useState("");
   const [key, setKey] = useState(newIdempotencyKey);
@@ -499,7 +499,7 @@ function BillTab({ a, role, onSaved }: { a: AdmissionDetail; role: string; onSav
               <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
                 {a.admission.status === "ADMITTED" && <option value="DEPOSIT">Deposit</option>}
                 <option value="PAYMENT">Payment</option>
-                {a.admission.status === "DISCHARGED" && due < 0 && <option value="REFUND">Refund</option>}
+                {a.admission.status === "DISCHARGED" && due < 0 && role !== "RECEPTIONIST" && <option value="REFUND">Refund</option>}
               </select>
             </Field>
             <Field label="Amount (₹)" className="w-32">

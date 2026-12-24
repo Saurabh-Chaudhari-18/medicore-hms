@@ -36,7 +36,9 @@ public class AppointmentController {
      * The day's queue (date defaults to today in IST), optionally for one doctor, or only the signed-in
      * doctor's (mine=true). With patientId, that patient's visit history instead.
      */
+    // Lab and pharmacy work from their own lists; the OPD queue and visit history with phone numbers are not theirs.
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST', 'DOCTOR', 'NURSE', 'CASHIER')")
     public List<AppointmentView> list(
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(name = "doctorId", required = false) UUID doctorId,

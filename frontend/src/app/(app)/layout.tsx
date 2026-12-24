@@ -56,6 +56,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    if (me?.mustChangePassword && pathname !== "/account") {
+      router.replace("/account");
+    }
+  }, [me, pathname, router]);
+
+  useEffect(() => {
     try {
       setUnfolded(JSON.parse(localStorage.getItem("medicore.menu") ?? "{}"));
     } catch {

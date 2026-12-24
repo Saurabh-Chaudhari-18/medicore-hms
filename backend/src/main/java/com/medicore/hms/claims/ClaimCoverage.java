@@ -127,6 +127,15 @@ public class ClaimCoverage {
                 + "Refund after the claim is approved or rejected.";
     }
 
+    /** True if this user recorded a pre-authorisation or claim approval on the stay's claim. */
+    public boolean recordedApproval(UUID h, UUID admissionId, UUID userId) {
+        Integer n = jdbc.queryForObject("""
+                SELECT count(*) FROM claim_events e JOIN claims c ON c.id = e.claim_id
+                WHERE c.admission_id = ? AND c.hospital_id = ? AND e.created_by = ? AND e.to_status IN ('PREAUTH_APPROVED', 'APPROVED')
+                """, Integer.class, admissionId, h, userId);
+        return n != null && n > 0;
+    }
+
     private static BigDecimal money(Object o) {
         return o == null ? BigDecimal.ZERO.setScale(2) : ((BigDecimal) o).setScale(2, RoundingMode.HALF_UP);
     }

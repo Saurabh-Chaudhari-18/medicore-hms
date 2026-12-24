@@ -337,6 +337,7 @@ class MoneyTests {
         Cookie cashier = login("cashier@patilhospital.demo");
         Cookie doctor = login("doctor@patilhospital.demo");
         Cookie nurse = login("nurse@patilhospital.demo");
+        Cookie admin = login("admin@patilhospital.demo");
 
         call(post("/api/ipd/admissions"), reception, new HashMap<>(Map.of("patientId", newPatient(reception),
                 "doctorId", doctorId(reception), "bedId", freeGeneralBed(reception), "reason", "x",
@@ -378,10 +379,15 @@ class MoneyTests {
         assertThat(dec(b.get("payer").get("patientShare"))).isEqualByComparingTo(share);
         BigDecimal owed = new BigDecimal("50000").subtract(share);
         assertThat(dec(b.get("balance"))).isEqualByComparingTo(owed.negate());
-        call(post("/api/ipd/admissions/" + admissionId + "/payments"), cashier,
+        call(post("/api/ipd/admissions/" + admissionId + "/payments"), admin,
                 Map.of("kind", "REFUND", "amount", owed.add(BigDecimal.ONE), "mode", "CASH", "idempotencyKey", UUID.randomUUID().toString()),
                 status().isBadRequest());
-        JsonNode refunded = call(post("/api/ipd/admissions/" + admissionId + "/payments"), cashier,
+        // The cashier recorded the insurer's approval, so a second person gives the refund; reception never does.
+        call(post("/api/ipd/admissions/" + admissionId + "/payments"), cashier,
+                Map.of("kind", "REFUND", "amount", owed, "mode", "CASH", "idempotencyKey", UUID.randomUUID().toString()), status().isForbidden());
+        call(post("/api/ipd/admissions/" + admissionId + "/payments"), reception,
+                Map.of("kind", "REFUND", "amount", owed, "mode", "CASH", "idempotencyKey", UUID.randomUUID().toString()), status().isForbidden());
+        JsonNode refunded = call(post("/api/ipd/admissions/" + admissionId + "/payments"), admin,
                 Map.of("kind", "REFUND", "amount", owed, "mode", "CASH", "idempotencyKey", UUID.randomUUID().toString()), status().isOk());
         assertThat(dec(refunded.get("bill").get("balance"))).isEqualByComparingTo("0");
 

@@ -195,7 +195,11 @@ class SecPublicBookingTests {
         for (int i = 0; i < 30_000; i++) {
             MockHttpServletRequest r = new MockHttpServletRequest();
             r.addHeader("X-Forwarded-For", "2001:db8::" + Integer.toHexString(i));
-            limiter.check(r, "lookup", 30);
+            try {
+                limiter.check(r, "lookup", 30);
+            } catch (com.medicore.hms.common.TooManyRequestsException slowedDown) {
+                // One /64 network is one caller, so it is slowed down; what matters here is the memory.
+            }
         }
         Field f = BookingRateLimiter.class.getDeclaredField("hits");
         f.setAccessible(true);

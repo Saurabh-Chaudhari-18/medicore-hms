@@ -38,20 +38,27 @@ management:
 
 app:
   jwt:
-    # Must be at least 32 characters. Always set JWT_SECRET outside local development.
-    secret: ${JWT_SECRET:local-dev-only-secret-change-me-0123456789abcdef}
+    # At least 32 random characters. Without it (local development) a random key is made at start-up, so everyone
+    # is signed out when the server restarts. A server always sets JWT_SECRET; the example values are refused.
+    secret: ${JWT_SECRET:}
     ttl-hours: 8
   cookie:
-    name: MC_SESSION
+    # On HTTPS servers use __Host-MC_SESSION (COOKIE_NAME), which no other site under the same domain can set.
+    name: ${COOKIE_NAME:MC_SESSION}
     # Set COOKIE_SECURE=true when the app is served over HTTPS (staging, production).
     secure: ${COOKIE_SECURE:false}
   demo:
     # Password for every demo account. The default is public in the README, so a server on the
     # internet always sets DEMO_PASSWORD to its own.
     password: ${DEMO_PASSWORD:Demo@12345}
+  login:
+    # Wrong passwords before an account is locked for 15 minutes, and wrong passwords from one address in 15 minutes.
+    max-failures-per-account: 10
+    max-failures-per-address: 50
   proxy:
-    # Our own proxies that write the caller's address into X-Forwarded-For (the web app, and Caddy on a
-    # server, which replaces any address the caller sent). Used to slow down abuse of the booking page.
+    # How many of our own proxies write the caller's address into X-Forwarded-For. On a server that is Caddy (1),
+    # which replaces any address the caller sent. The web app passes the header on unchanged and adds nothing, so
+    # where nothing in front of the web app rewrites it, set 0. Used to slow down abuse of sign-in and booking.
     trusted-hops: ${TRUSTED_PROXY_HOPS:1}
 
 springdoc:

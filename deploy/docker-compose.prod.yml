@@ -37,6 +37,8 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-demo}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in deploy/.env}
       COOKIE_SECURE: "true"
+      # A __Host- cookie can only be set by this exact address, never by another site under the same domain.
+      COOKIE_NAME: "__Host-MC_SESSION"
       API_DOCS_ENABLED: "false"
       # Caddy writes the caller's real address; the web app passes it on unchanged.
       TRUSTED_PROXY_HOPS: "1"
@@ -56,6 +58,8 @@ services:
       context: ../frontend
       args:
         BACKEND_URL: http://backend:8080
+        # A server on the internet does not list staff sign-in emails on its login page.
+        NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS: ${SHOW_DEMO_ACCOUNTS:-false}
     restart: unless-stopped
     depends_on:
       backend:

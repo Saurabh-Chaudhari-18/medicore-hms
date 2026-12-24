@@ -30,6 +30,7 @@ public class PublicBookingController {
 
     private static final int BOOKINGS_PER_HOUR = 6;
     private static final int LOOKUPS_PER_HOUR = 30;
+    private static final int LOOKUPS_PER_PHONE_PER_HOUR = 10;
 
     private final OnlineBookingService service;
     private final BookingRateLimiter limiter;
@@ -61,6 +62,8 @@ public class PublicBookingController {
     public Confirmation lookup(@PathVariable String code, @PathVariable String reference,
                                @Valid @RequestBody PhoneRequest request, HttpServletRequest http) {
         limiter.check(http, "lookup", LOOKUPS_PER_HOUR);
+        // Guessing the reference for a known mobile number is slowed down whatever address it comes from.
+        limiter.checkKey("lookup-phone", request.phone(), LOOKUPS_PER_PHONE_PER_HOUR);
         return service.lookup(code, reference, request.phone());
     }
 
@@ -68,6 +71,7 @@ public class PublicBookingController {
     public Confirmation cancel(@PathVariable String code, @PathVariable String reference,
                                @Valid @RequestBody PhoneRequest request, HttpServletRequest http) {
         limiter.check(http, "lookup", LOOKUPS_PER_HOUR);
+        limiter.checkKey("lookup-phone", request.phone(), LOOKUPS_PER_PHONE_PER_HOUR);
         return service.cancelByPatient(code, reference, request.phone());
     }
 }

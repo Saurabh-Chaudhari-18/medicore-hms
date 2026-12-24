@@ -26,10 +26,13 @@ export default function OnlineBookingSettings() {
   const [local, setLocal] = useState(false);
   const [doctors, setDoctors] = useState<PublicDoctor[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setUrl(bookingUrl(me.hospitalCode));
     setLocal(isLocalAddress());
+    api<{ enabled: boolean }>("/online-bookings/settings").then((r) => setEnabled(r.enabled)).catch(() => setEnabled(null));
     api<{ departments: { doctors: PublicDoctor[] }[] }>(`/public/hospitals/${me.hospitalCode}`)
       .then((h) => setDoctors(h.departments.flatMap((d) => d.doctors)))
       .catch(() => setDoctors([]));
@@ -48,6 +51,20 @@ export default function OnlineBookingSettings() {
     }
   }
 
+  async function switchBooking(next: boolean) {
+    setSaving(true);
+    try {
+      const r = await api<{ enabled: boolean }>("/online-bookings/settings", { method: "PUT", body: JSON.stringify({ enabled: next }) });
+      setEnabled(r.enabled);
+      if (r.enabled) {
+        api<{ departments: { doctors: PublicDoctor[] }[] }>(`/public/hospitals/${me.hospitalCode}`)
+          .then((h) => setDoctors(h.departments.flatMap((d) => d.doctors))).catch(() => setDoctors([]));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const bookable = doctors?.filter((d) => d.bookable) ?? [];
   const notBookable = doctors?.filter((d) => !d.bookable) ?? [];
 
@@ -55,6 +72,21 @@ export default function OnlineBookingSettings() {
     <div className="max-w-5xl">
       <PageHeader title="Online booking"
                   subtitle="Patients book an OPD slot on their phone. Their requests appear on Appointments & queue, and reception checks them in on arrival." />
+
+      {enabled !== null && (
+        <div className={`card mb-5 flex flex-wrap items-center justify-between gap-3 ${enabled ? "" : "border-red-300"}`}>
+          <p className="text-sm text-slate-700">
+            {enabled
+              ? "The booking page is on. Anyone with the link can ask for an OPD slot."
+              : "The booking page is off. The link shows \"Hospital not found\" and nobody can book online. Bookings already made are kept."}
+          </p>
+          {me.role === "ADMIN" && (
+            <button className={enabled ? "btn-secondary" : "btn-primary"} disabled={saving} onClick={() => switchBooking(!enabled)}>
+              {enabled ? "Switch off online booking" : "Switch on online booking"}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <div className="space-y-5">

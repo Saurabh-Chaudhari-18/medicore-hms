@@ -509,6 +509,10 @@ public class IpdService {
             }
         }
         if ("REFUND".equals(r.kind())) {
+            // Reception takes deposits; only the cashier or the admin hands money back.
+            if (me.role() != Role.ADMIN && me.role() != Role.CASHIER) {
+                throw new org.springframework.security.access.AccessDeniedException("Only the cashier or the admin can give a refund");
+            }
             Map<String, Object> adm = jdbc.queryForMap("SELECT status FROM admissions WHERE id = ?", id);
             if (!"DISCHARGED".equals(adm.get("status"))) {
                 throw new BadRequestException("Refund the extra deposit after the patient is discharged");
@@ -516,6 +520,12 @@ public class IpdService {
             String wait = coverage.refundBlockedReason(h, id);
             if (wait != null) {
                 throw new BadRequestException(wait);
+            }
+            // A refund that exists only because an insurer or scheme approval was recorded needs a second person:
+            // whoever recorded the approval cannot also hand out the money (the admin can).
+            if (me.role() != Role.ADMIN && coverage.recordedApproval(h, id, me.userId())) {
+                throw new org.springframework.security.access.AccessDeniedException("You recorded the payer's approval on this stay, "
+                        + "so another cashier or the admin must give this refund.");
             }
             BigDecimal owed = bill(h, id).balance().negate();
             if (owed.signum() <= 0) {

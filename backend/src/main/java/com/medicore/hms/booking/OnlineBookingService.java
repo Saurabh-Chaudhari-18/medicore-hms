@@ -63,7 +63,9 @@ public class OnlineBookingService {
     /** The earliest slot offered today starts this many minutes from now. */
     public static final int TODAY_LEAD_MINUTES = 30;
     /** Upcoming requests one mobile number may hold at once. */
-    public static final int MAX_OPEN_PER_PHONE = 3;
+    // Without a one-time code there is no proof the number is the caller's, so the cap is generous enough that a
+    // stranger's few bookings on someone's number do not lock its owner out.
+    public static final int MAX_OPEN_PER_PHONE = 5;
 
     private static final String REFERENCE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -237,6 +239,12 @@ public class OnlineBookingService {
         counters.lock("online-slot:" + d.getId() + ":" + date + ":" + time);
         counters.lock("online-phone:" + h.getId() + ":" + phone);
 
+        // A full slot is refused before anything about the mobile number is looked at, so a stranger aiming at a
+        // full slot learns nothing about whether a number has booked this doctor.
+        int taken = takenSlots(h.getId(), d.getId(), date, date).getOrDefault(date + " " + time, 0);
+        if (taken >= SLOT_CAPACITY) {
+            throw new BookingException(HttpStatus.CONFLICT, "SLOT_FULL", "This slot has just been taken. Choose another time.");
+        }
         Integer sameDay = jdbc.queryForObject(
                 "SELECT count(*) FROM online_bookings WHERE hospital_id = ? AND phone = ? AND doctor_id = ? "
                         + "AND booking_date = ? AND status = 'BOOKED'",
@@ -252,10 +260,6 @@ public class OnlineBookingService {
         if (open != null && open >= MAX_OPEN_PER_PHONE) {
             throw new BookingException(HttpStatus.CONFLICT, "TOO_MANY_OPEN",
                     "This mobile number already has " + MAX_OPEN_PER_PHONE + " upcoming bookings");
-        }
-        int taken = takenSlots(h.getId(), d.getId(), date, date).getOrDefault(date + " " + time, 0);
-        if (taken >= SLOT_CAPACITY) {
-            throw new BookingException(HttpStatus.CONFLICT, "SLOT_FULL", "This slot has just been taken. Choose another time.");
         }
 
         UUID id = UUID.randomUUID();
@@ -401,8 +405,27 @@ public class OnlineBookingService {
         if (code == null || !code.matches("^[A-Za-z0-9-]{2,10}$")) {
             throw new BookingException(HttpStatus.NOT_FOUND, "HOSPITAL_NOT_FOUND", "Hospital not found");
         }
-        return hospitals.findByCode(code.toUpperCase(Locale.ROOT))
+        Hospital h = hospitals.findByCode(code.toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new BookingException(HttpStatus.NOT_FOUND, "HOSPITAL_NOT_FOUND", "Hospital not found"));
+        if (!onlineBookingEnabled(h.getId())) {
+            throw new BookingException(HttpStatus.NOT_FOUND, "HOSPITAL_NOT_FOUND", "Hospital not found");
+        }
+        return h;
+    }
+
+    public boolean onlineBookingEnabled(UUID hospitalId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT online_booking_enabled FROM hospitals WHERE id = ?",
+                Boolean.class, hospitalId));
+    }
+
+    /** The admin switches the public booking page on or off; bookings already made are kept. */
+    @Transactional
+    public boolean setOnlineBookingEnabled(boolean enabled) {
+        com.medicore.hms.identity.CurrentUser me = com.medicore.hms.identity.CurrentUser.get();
+        jdbc.update("UPDATE hospitals SET online_booking_enabled = ? WHERE id = ?", enabled, me.hospitalId());
+        audit.record(me.hospitalId(), me.userId(), enabled ? "ONLINE_BOOKING_ON" : "ONLINE_BOOKING_OFF", "HOSPITAL",
+                me.hospitalId(), null);
+        return enabled;
     }
 
     private Doctor bookableDoctor(Hospital h, UUID doctorId) {

@@ -3,3 +3,10 @@ spring:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/medicore_test}
     username: ${DB_USERNAME:medicore}
     password: ${DB_PASSWORD:medicore}
+app:
+  jwt:
+    # Test-only key, never used anywhere else.
+    secret: test-only-signing-key-for-the-automated-tests-7f3a9c
+  login:
+    # Every test request comes from 127.0.0.1, so the per-address limit is lifted here; per-account still applies.
+    max-failures-per-address: 1000000

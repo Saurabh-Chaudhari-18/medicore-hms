@@ -8,6 +8,8 @@ export interface Me {
   hospitalId: string;
   hospitalCode: string;
   hospitalName: string;
+  /** Set after the admin resets the password: the app only opens My account until a new one is chosen. */
+  mustChangePassword?: boolean;
 }
 
 export class ApiError extends Error {

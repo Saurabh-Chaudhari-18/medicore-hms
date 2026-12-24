@@ -376,7 +376,8 @@ public class PharmacyService {
         for (SaleLineRequest l : r.lines()) {
             asked.merge(l.medicineId(), l.quantity(), Integer::sum);
         }
-        boolean same = java.util.Objects.equals(s.get("patient_id"), r.patientId())
+        // The patient may have been filled in from the prescription or admission, so only a named patient is compared.
+        boolean same = (r.patientId() == null || java.util.Objects.equals(s.get("patient_id"), r.patientId()))
                 && java.util.Objects.equals(s.get("consultation_id"), r.consultationId())
                 && java.util.Objects.equals(s.get("admission_id"), r.admissionId())
                 && (r.admissionId() != null || java.util.Objects.equals(s.get("payment_mode"), r.paymentMode()))

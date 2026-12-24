@@ -42,6 +42,12 @@ public class UserAccount {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "session_version", nullable = false)
+    private int sessionVersion;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     protected UserAccount() {
     }
 
@@ -65,4 +71,9 @@ public class UserAccount {
     public void setFullName(String fullName) { this.fullName = fullName; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setActive(boolean active) { this.active = active; }
+    public int getSessionVersion() { return sessionVersion; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
+    /** Every session issued before this call stops working at its next request. */
+    public void endAllSessions() { this.sessionVersion++; }
 }
