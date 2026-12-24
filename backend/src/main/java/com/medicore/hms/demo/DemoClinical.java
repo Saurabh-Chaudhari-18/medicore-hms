@@ -75,6 +75,7 @@ public class DemoClinical {
         Random r = new Random(hospital.getCode().hashCode() * 17L + 3);
         theatres(h);
         surgeries(h, r);
+        maternity(h, hospital.getCode(), r);
     }
 
     // ------------------------------------------------------------------ theatres and procedures
@@ -350,6 +351,180 @@ public class DemoClinical {
             ipd.insertCharge(h, p.admissionId(), "OT", "OT: " + planned + " (" + p.room() + (p.room().equals("OT-1") ? " Major" : " Minor") + ")",
                     1, (BigDecimal) proc.get("default_charge"), id, nurse, completed);
         }
+    }
+
+    // ------------------------------------------------------------------ maternity
+
+    private static final String[] FATHERS = {"Mahesh", "Santosh", "Yogesh", "Nilesh", "Vinod", "Sachin", "Ganesh", "Amol", "Pravin", "Dinesh"};
+    private static final String[] OCCUPATIONS = {"Farmer", "Shopkeeper", "Driver", "Teacher", "Factory worker", "Clerk", "Banana trader"};
+    private static final String[] VISIT_NOTES = {"No complaints. Iron and calcium continued.", "Mild pedal oedema in the evenings. Advised rest with legs raised.",
+            "Foetal movements well felt. TT second dose given.", "Heartburn after meals. Small frequent meals advised.",
+            "Anomaly scan normal. Continue supplements.", "Counselled about danger signs and the birth plan."};
+
+    private void maternity(UUID h, String code, Random r) {
+        if (count("SELECT count(*) FROM pregnancies WHERE hospital_id = ?", h) > 0) return;
+        LocalDate today = IndiaTime.today();
+        UUID nurse = jdbc.queryForList("SELECT id FROM user_accounts WHERE hospital_id = ? AND role = 'NURSE' ORDER BY created_at", UUID.class, h)
+                .stream().findFirst().orElse(null);
+        List<Map<String, Object>> obg = jdbc.queryForList("""
+                SELECT d.id, d.user_id, d.full_name FROM doctors d JOIN departments dep ON dep.id = d.department_id
+                WHERE d.hospital_id = ? AND dep.name LIKE 'Obstetrics%' ORDER BY d.full_name
+                """, h);
+        if (nurse == null || obg.isEmpty()) return;
+        UUID doctorId = (UUID) obg.get(0).get("id");
+        String doctorName = (String) obg.get(0).get("full_name");
+        Set<UUID> used = new HashSet<>();
+        int pregnancies = 0, births = 0;
+
+        // Mothers in hospital now: early pregnancy (hyperemesis) and those who have delivered.
+        for (Map<String, Object> a : jdbc.queryForList("""
+                SELECT a.id, a.patient_id, a.provisional_diagnosis, a.admitted_at, a.status, a.discharged_at, p.date_of_birth
+                FROM admissions a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id
+                JOIN departments dep ON dep.id = d.department_id
+                WHERE a.hospital_id = ? AND dep.name LIKE 'Obstetrics%' AND p.gender = 'FEMALE'
+                  AND (a.status = 'ADMITTED' OR a.discharged_at > now() - interval '40 days')
+                ORDER BY a.admitted_at
+                """, h)) {
+            UUID patient = (UUID) a.get("patient_id");
+            if (!used.add(patient)) continue;
+            String dx = String.valueOf(a.get("provisional_diagnosis")).toLowerCase();
+            Instant admitted = ((java.sql.Timestamp) a.get("admitted_at")).toInstant();
+            LocalDate admittedDay = IndiaTime.dateOf(admitted);
+            if (dx.contains("hyperemesis")) {
+                if (!"ADMITTED".equals(a.get("status"))) continue;
+                pregnancy(h, r, patient, doctorId, nurse, admittedDay.minusDays(60 + r.nextInt(15)), today, false, null);
+                pregnancies++;
+                continue;
+            }
+            boolean lscs = dx.contains("caesarean");
+            if (!lscs && !dx.contains("delivery")) continue;
+            List<Map<String, Object>> surgery = jdbc.queryForList(
+                    "SELECT id, completed_at, started_at FROM surgeries WHERE admission_id = ? AND status = 'COMPLETED'", a.get("id"));
+            Instant born = surgery.isEmpty()
+                    ? admitted.plus(Duration.ofMinutes(lscs ? 120 : 240 + r.nextInt(300)))
+                    : ((java.sql.Timestamp) surgery.get(0).get("started_at")).toInstant().plus(Duration.ofMinutes(12));
+            if (born.isAfter(Instant.now())) continue;
+            LocalDate lmp = IndiaTime.dateOf(born).minusDays(266 + r.nextInt(14));
+            UUID pregnancyId = pregnancy(h, r, patient, doctorId, nurse, lmp, IndiaTime.dateOf(born).minusDays(3), true, lscs ? "Previous LSCS" : null);
+            pregnancies++;
+            births += delivery(h, code, r, (UUID) a.get("id"), patient, pregnancyId, surgery.isEmpty() ? null : (UUID) surgery.get(0).get("id"),
+                    lscs, born, lmp, doctorId, doctorName, nurse, "ADMITTED".equals(a.get("status")) && r.nextBoolean());
+        }
+
+        // Women coming to the antenatal clinic.
+        List<Map<String, Object>> women = jdbc.queryForList("""
+                SELECT id FROM patients p WHERE hospital_id = ? AND gender = 'FEMALE' AND date_of_birth BETWEEN ? AND ?
+                  AND NOT EXISTS (SELECT 1 FROM admissions a WHERE a.patient_id = p.id AND a.status = 'ADMITTED')
+                ORDER BY uhid
+                """, h, today.minusYears(37), today.minusYears(19));
+        int[] weeks = {9, 14, 18, 22, 26, 29, 32, 34, 36, 38, 39};
+        for (int i = 0, k = 0; i < weeks.length && k < women.size() * 3; k++) {
+            UUID w = (UUID) women.get(r.nextInt(women.size())).get("id");
+            if (!used.add(w)) continue;
+            String risk = i == 3 ? "Hypertension in last pregnancy" : i == 6 ? "Previous LSCS" : i == 8 ? "Twins on scan" : null;
+            pregnancy(h, r, w, doctorId, nurse, today.minusDays(weeks[i] * 7L + r.nextInt(6)), today.minusDays(r.nextInt(12)), false, risk);
+            pregnancies++;
+            i++;
+        }
+        log.info("Demo maternity: {} pregnancies, {} births", pregnancies, births);
+    }
+
+    /** One pregnancy with a visit about every four weeks from 8 weeks up to lastVisit. */
+    private UUID pregnancy(UUID h, Random r, UUID patient, UUID doctorId, UUID nurse, LocalDate lmp, LocalDate lastVisit,
+                           boolean delivered, String risk) {
+        UUID id = UUID.randomUUID();
+        int gravida = 1 + r.nextInt(3);
+        int para = gravida - 1;
+        boolean scan = r.nextInt(3) > 0;
+        LocalDate eddLmp = lmp.plusYears(1).minusMonths(3).plusDays(7);
+        LocalDate usgDate = lmp.plusWeeks(12);
+        boolean scanDone = scan && usgDate.isBefore(lastVisit);
+        LocalDate eddUsg = scanDone ? eddLmp.plusDays(r.nextInt(9) - 4) : null;
+        String blood = new String[]{"B+", "O+", "A+", "AB+", "O+", "B+", "A-"}[r.nextInt(7)];
+        jdbc.update("""
+                INSERT INTO pregnancies (id, hospital_id, patient_id, doctor_id, lmp, edd_by_lmp, edd_by_usg, usg_date, gravida, para,
+                    abortions, living, blood_group, risk_factors, status, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
+                """, id, h, patient, doctorId, lmp, eddLmp, eddUsg, scanDone ? usgDate : null, gravida, para, para, blood,
+                risk, delivered ? "DELIVERED" : "ONGOING", nurse, Db.ts(lmp.plusWeeks(8).atStartOfDay(IndiaTime.ZONE).toInstant()));
+        boolean hypertensive = risk != null && risk.startsWith("Hypertension");
+        boolean anaemic = r.nextInt(5) == 0;
+        double weight = 48 + r.nextInt(14);
+        LocalDate visit = lmp.plusWeeks(8).plusDays(r.nextInt(7));
+        while (!visit.isAfter(lastVisit)) {
+            int ga = (int) java.time.temporal.ChronoUnit.DAYS.between(lmp, visit);
+            if (eddUsg != null) ga = 280 - (int) java.time.temporal.ChronoUnit.DAYS.between(visit, eddUsg);
+            int wk = ga / 7;
+            LocalDate next = visit.plusWeeks(wk >= 36 ? 1 : wk >= 28 ? 2 : 4);
+            int sys = hypertensive && wk >= 24 ? 132 + wk / 2 + r.nextInt(8) : 106 + r.nextInt(18);
+            int dia = hypertensive && wk >= 24 ? 86 + r.nextInt(8) : 68 + r.nextInt(12);
+            double hb = anaemic ? 8.6 + r.nextInt(12) / 10.0 : 10.4 + r.nextInt(18) / 10.0;
+            Integer fh = wk >= 20 ? wk - 1 + r.nextInt(3) : null;
+            Integer fhr = wk >= 12 ? 132 + r.nextInt(22) : null;
+            String albumin = hypertensive && wk >= 30 ? "1+" : "NIL";
+            jdbc.update("""
+                    INSERT INTO antenatal_visits (id, hospital_id, pregnancy_id, visit_date, ga_days, weight_kg, bp_systolic, bp_diastolic,
+                        fundal_height_cm, fetal_heart_rate, haemoglobin, urine_albumin, urine_sugar, oedema, presentation, notes,
+                        next_visit_date, recorded_by, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NIL', ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), h, id, visit, ga, BigDecimal.valueOf(weight + wk * 0.35).setScale(1, java.math.RoundingMode.HALF_UP),
+                    sys, dia, fh, fhr, BigDecimal.valueOf(hb).setScale(1, java.math.RoundingMode.HALF_UP), albumin,
+                    hypertensive && wk >= 30, wk >= 32 ? "Cephalic" : null,
+                    hypertensive && wk >= 28 ? "BP raised. Labetalol started, review in a week, watch for headache or blurred vision."
+                            : anaemic ? "Hb low. Iron sucrose infusion planned; diet advice given." : VISIT_NOTES[r.nextInt(VISIT_NOTES.length)],
+                    next, nurse, Db.ts(visit.atTime(11, 0).atZone(IndiaTime.ZONE).toInstant()));
+            weight += 0;
+            visit = next;
+        }
+        return id;
+    }
+
+    private int delivery(UUID h, String code, Random r, UUID admissionId, UUID mother, UUID pregnancyId, UUID surgeryId, boolean lscs,
+                         Instant born, LocalDate lmp, UUID doctorId, String doctorName, UUID nurse, boolean registerBaby) {
+        UUID id = UUID.randomUUID();
+        Map<String, Object> m = jdbc.queryForMap("SELECT first_name, last_name, phone, address, city FROM patients WHERE id = ?", mother);
+        String father = FATHERS[r.nextInt(FATHERS.length)] + " " + m.get("last_name");
+        int ga = (int) java.time.temporal.ChronoUnit.DAYS.between(lmp, IndiaTime.dateOf(born)) / 7;
+        boolean twins = r.nextInt(12) == 0;
+        jdbc.update("""
+                INSERT INTO deliveries (id, hospital_id, patient_id, admission_id, pregnancy_id, surgery_id, labour_onset, labour_onset_at,
+                    delivered_at, mode, lscs_indication, ga_weeks, perineum, placenta, blood_loss_ml, complications, mother_condition,
+                    attendant_doctor_id, attendant_name, attendant_type, father_name, religion, father_education, mother_education,
+                    father_occupation, mother_occupation, mother_age_at_marriage, informant_name, recorded_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, h, mother, admissionId, pregnancyId, surgeryId, lscs ? "NO_LABOUR" : "SPONTANEOUS",
+                lscs ? null : Db.ts(born.minus(Duration.ofHours(6 + r.nextInt(6)))), Db.ts(born), lscs ? "LSCS" : "NORMAL",
+                lscs ? "Previous LSCS, mother's request for repeat caesarean" : null, ga, lscs ? "NOT_APPLICABLE" : r.nextBoolean() ? "EPISIOTOMY" : "INTACT",
+                "Complete", lscs ? 450 + r.nextInt(250) : 200 + r.nextInt(200), null, "Stable, uterus well contracted",
+                doctorId, doctorName, "DOCTOR", father, r.nextInt(5) == 0 ? "Muslim" : r.nextInt(6) == 0 ? "Buddhist" : "Hindu",
+                new String[]{"Secondary", "Higher secondary", "Graduate"}[r.nextInt(3)], new String[]{"Secondary", "Higher secondary", "Graduate"}[r.nextInt(3)],
+                OCCUPATIONS[r.nextInt(OCCUPATIONS.length)], "Housewife", 19 + r.nextInt(6), father + " (father)", nurse, Db.ts(born.plus(Duration.ofMinutes(40))));
+        int babies = twins ? 2 : 1;
+        int year = IndiaTime.dateOf(born).getYear();
+        for (int i = 1; i <= babies; i++) {
+            UUID baby = UUID.randomUUID();
+            String sex = r.nextBoolean() ? "MALE" : "FEMALE";
+            int weight = twins ? 2100 + r.nextInt(400) : 2600 + r.nextInt(900);
+            UUID patientId = null;
+            if (registerBaby) {
+                patientId = UUID.randomUUID();
+                String uhid = code + "-" + String.format("%06d", counters.next(h, "UHID"));
+                jdbc.update("""
+                        INSERT INTO patients (id, hospital_id, uhid, first_name, last_name, gender, date_of_birth, phone, address, city,
+                            emergency_contact_name, emergency_contact_phone, created_by, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, patientId, h, uhid, "Baby of " + m.get("first_name") + (twins ? " (" + (char) ('A' + i - 1) + ")" : ""),
+                        m.get("last_name"), sex, IndiaTime.dateOf(born), m.get("phone"), m.get("address"), m.get("city"),
+                        m.get("first_name") + " " + m.get("last_name") + " (mother)", m.get("phone"), nurse, Db.ts(born.plus(Duration.ofHours(2))));
+            }
+            jdbc.update("""
+                    INSERT INTO newborns (id, hospital_id, delivery_id, birth_order, register_number, sex, weight_grams, apgar_1, apgar_5,
+                        birth_status, resuscitation, baby_patient_id, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'LIVE', ?, ?, ?)
+                    """, baby, h, id, i, "BR/" + year + "/" + String.format("%04d", counters.next(h, "BIRTH:" + year)), sex, weight,
+                    7 + r.nextInt(2), 9, r.nextInt(6) == 0 ? "SUCTION" : "NONE", patientId, Db.ts(born.plus(Duration.ofMinutes(40))));
+        }
+        return babies;
     }
 
     private static UUID pick(List<Map<String, Object>> patients, Set<UUID> busy, String gender, Random r) {

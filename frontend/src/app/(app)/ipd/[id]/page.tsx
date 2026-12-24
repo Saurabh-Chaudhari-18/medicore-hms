@@ -13,11 +13,12 @@ import {
 } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
+import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
 
-type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery";
+type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery";
 
 export default function AdmissionPage() {
   const { id } = useParams<{ id: string }>();
@@ -48,6 +49,7 @@ export default function AdmissionPage() {
   if (a.canSeeNotes) tabs.push(["rounds", "Rounds & vitals"]);
   if (clinical) tabs.push(["lab", "Lab"]);
   if (clinical) tabs.push(["surgery", "Surgery"]);
+  if (clinical && s.gender === "FEMALE" && s.age >= 12) tabs.push(["delivery", "Delivery"]);
   if (clinical || me.role === "CASHIER" || me.role === "ADMIN") tabs.push(["medicines", "Medicines"]);
   if (a.canSeeBill) tabs.push(["bill", "Bill"]);
   if (me.role !== "CASHIER") tabs.push(["discharge", open ? "Discharge" : "Discharge summary"]);
@@ -86,6 +88,7 @@ export default function AdmissionPage() {
           {activeTab === "rounds" && <Rounds a={a} canWrite={open && clinical} onSaved={load} />}
           {activeTab === "lab" && <LabTab a={a} canOrder={open && me.role === "DOCTOR"} />}
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
+          {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}
           {activeTab === "medicines" && <MedicinesTab admissionId={s.id} />}
           {activeTab === "bill" && a.bill && <BillTab a={a} role={me.role} onSaved={load} />}
           {activeTab === "discharge" && <DischargeTab a={a} canDischarge={open && me.role === "DOCTOR"} onSaved={(d) => { setA(d); setNotice("Patient discharged. The bed is marked for cleaning."); }} />}

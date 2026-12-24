@@ -53,3 +53,59 @@ export function istToInstant(local: string): string {
 export function messageOf(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback;
 }
+
+export const deliveryModeLabel: Record<string, string> = {
+  NORMAL: "Normal vaginal", VACUUM: "Vacuum-assisted", FORCEPS: "Forceps-assisted", BREECH: "Assisted breech", LSCS: "Caesarean (LSCS)",
+};
+/** Method of delivery as the civil birth report puts it. */
+export const reportMethodLabel: Record<string, string> = {
+  NORMAL: "Natural", VACUUM: "Forceps / vacuum", FORCEPS: "Forceps / vacuum", BREECH: "Natural", LSCS: "Caesarean",
+};
+export const labourOnsetLabel: Record<string, string> = { SPONTANEOUS: "Spontaneous", INDUCED: "Induced", NO_LABOUR: "No labour (planned caesarean)" };
+export const perineumLabel: Record<string, string> = {
+  INTACT: "Intact", EPISIOTOMY: "Episiotomy", TEAR_1: "First-degree tear", TEAR_2: "Second-degree tear", TEAR_3: "Third-degree tear",
+  TEAR_4: "Fourth-degree tear", NOT_APPLICABLE: "Not applicable",
+};
+export const sexLabel: Record<string, string> = { MALE: "Boy", FEMALE: "Girl", AMBIGUOUS: "Ambiguous" };
+export const resuscitationLabel: Record<string, string> = {
+  NONE: "None needed", STIMULATION: "Stimulation", SUCTION: "Suction", BAG_MASK: "Bag and mask", INTUBATION: "Intubation", CPR: "Chest compressions",
+};
+
+/** "2.95 kg" from grams. */
+export function kg(grams: number): string {
+  return `${(grams / 1000).toFixed(2)} kg`;
+}
+
+/** Naegele's rule, as the server works it out: LMP plus one year, minus three months, plus seven days. */
+export function eddNaegele(lmp: string): string {
+  const [y, m, d] = lmp.split("-").map(Number);
+  const targetMonth = m - 1 + 9; // +1 year -3 months
+  const ty = y + Math.floor(targetMonth / 12);
+  const tm = targetMonth % 12;
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(ty, tm, Math.min(d, last) + 7)).toISOString().slice(0, 10);
+}
+
+function dayNumber(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+/** Gestational age in days on a date: from the LMP, or back from the scan EDD when there is one. */
+export function gaDays(lmp: string, eddUsg: string | null, on: string): number {
+  return eddUsg ? 280 - (dayNumber(eddUsg) - dayNumber(on)) : dayNumber(on) - dayNumber(lmp);
+}
+
+export function gaText(days: number): string {
+  if (days < 0) return "before the LMP";
+  const w = Math.floor(days / 7), d = days % 7;
+  return `${w} week${w === 1 ? "" : "s"}${d ? ` ${d} day${d === 1 ? "" : "s"}` : ""}`;
+}
+
+/**
+ * Colours for recharts, which needs plain colour strings. Kept in one place, matching the brand, slate and red
+ * tokens in tailwind.config.ts and the existing IPD vitals chart, so a new theme changes them here only.
+ */
+export const CHART = {
+  line: "#257de0", second: "#94a3b8", third: "#d97706", grid: "#E2E6EE", tick: "#64748b", alert: "#dc2626", good: "#059669",
+};

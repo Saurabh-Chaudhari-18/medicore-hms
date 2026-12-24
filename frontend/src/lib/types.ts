@@ -535,3 +535,48 @@ export interface SurgeryDetail {
   completedByName: string | null; cancelledByName: string | null; canWriteNote: boolean;
 }
 export interface ClinicalAmendment { id: string; amendedByName: string; reason: string; createdAt: string; previous: Record<string, unknown> }
+
+// ---------------------------------------------------------------- Clinical: maternity
+
+export interface AncFlag { code: string; label: string; severe: boolean }
+export interface AntenatalVisit {
+  id: string; visitDate: string; gaDays: number; gaLabel: string; weightKg: number | null; bpSystolic: number | null;
+  bpDiastolic: number | null; fundalHeightCm: number | null; fetalHeartRate: number | null; haemoglobin: number | null;
+  urineAlbumin: string | null; urineSugar: string | null; oedema: boolean | null; presentation: string | null; notes: string | null;
+  nextVisitDate: string | null; recordedByName: string | null; createdAt: string; amendmentCount: number; flags: AncFlag[];
+}
+export interface PregnancySummary {
+  id: string; status: "ONGOING" | "DELIVERED" | "ENDED"; patientId: string; patientName: string; uhid: string; age: number;
+  phone: string; lmp: string; eddByLmp: string; eddByUsg: string | null; edd: string; gaDays: number; gaLabel: string;
+  obstetricScore: string; doctorName: string | null; highRisk: boolean; riskReasons: string[]; lastVisitDate: string | null;
+  nextVisitDate: string | null; visitCount: number; deliveryId: string | null;
+}
+export interface PregnancyDetail {
+  pregnancy: PregnancySummary; doctorId: string | null; gravida: number; para: number; abortions: number; living: number;
+  bloodGroup: string | null; riskFactors: string | null; usgDate: string | null; endReason: string | null; allergies: string | null;
+  visits: AntenatalVisit[];
+}
+export interface Newborn {
+  id: string; birthOrder: number; registerNumber: string; sex: "MALE" | "FEMALE" | "AMBIGUOUS"; weightGrams: number;
+  apgar1: number | null; apgar5: number | null; birthStatus: "LIVE" | "STILLBIRTH"; resuscitation: string; notes: string | null;
+  babyPatientId: string | null; babyUhid: string | null;
+}
+export interface Delivery {
+  id: string; admissionId: string; admissionNumber: string; patientId: string; motherName: string; uhid: string; motherAge: number;
+  pregnancyId: string | null; surgeryId: string | null; surgeryNumber: string | null; labourOnset: string; labourOnsetAt: string | null;
+  deliveredAt: string; mode: string; lscsIndication: string | null; gaWeeks: number | null; perineum: string | null; placenta: string | null;
+  bloodLossMl: number | null; pph: boolean; complications: string | null; motherCondition: string | null; attendantDoctorId: string | null;
+  attendantName: string; attendantType: string; fatherName: string | null; permanentAddress: string | null; religion: string | null;
+  fatherEducation: string | null; motherEducation: string | null; fatherOccupation: string | null; motherOccupation: string | null;
+  motherAgeAtMarriage: number | null; informantName: string | null; recordedByName: string | null; createdAt: string;
+  amendmentCount: number; babies: Newborn[];
+}
+export interface BirthRow {
+  newbornId: string; registerNumber: string; deliveredAt: string; sex: string; weightGrams: number; birthStatus: string; mode: string;
+  motherName: string; motherUhid: string; fatherName: string | null; attendantName: string; deliveryId: string;
+  babyPatientId: string | null; babyUhid: string | null;
+}
+export interface BirthReport {
+  baby: Newborn; delivery: Delivery; hospitalName: string; hospitalAddress: string | null; motherAddress: string | null;
+  motherCity: string | null; liveChildrenIncludingThis: number; gaWeeks: number | null;
+}
