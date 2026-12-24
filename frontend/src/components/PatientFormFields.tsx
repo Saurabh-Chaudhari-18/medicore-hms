@@ -1,6 +1,7 @@
 "use client";
 
 import { Field } from "@/components/ui";
+import { PatientLanguageFields } from "@/components/PatientLanguageFields";
 import type { PatientDetail, PatientForm } from "@/lib/types";
 
 export const emptyPatientForm: PatientForm = {
@@ -17,6 +18,9 @@ export const emptyPatientForm: PatientForm = {
   emergencyContactPhone: "",
   allergies: "",
   medicalHistory: "",
+  // Most patients at the hospital read Marathi; nobody gets WhatsApp messages until they agree.
+  preferredLanguage: "mr",
+  whatsappConsent: false,
 };
 
 export function formFromPatient(p: PatientDetail): PatientForm {
@@ -34,6 +38,8 @@ export function formFromPatient(p: PatientDetail): PatientForm {
     emergencyContactPhone: p.emergencyContactPhone ?? "",
     allergies: p.allergies ?? "",
     medicalHistory: p.medicalHistory ?? "",
+    preferredLanguage: p.preferredLanguage ?? "mr",
+    whatsappConsent: p.whatsappConsent ?? false,
   };
 }
 
@@ -53,10 +59,12 @@ export function dobFromAge(age: number): string {
 
 const bloodGroups = ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-export function PatientFormFields({ form, onChange, errors }: {
+export function PatientFormFields({ form, onChange, errors, originalPhone }: {
   form: PatientForm;
   onChange: (form: PatientForm) => void;
   errors?: Record<string, string>;
+  /** On an edit: the number the patient agreed to WhatsApp messages on. */
+  originalPhone?: string;
 }) {
   const set = (key: keyof PatientForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     onChange({ ...form, [key]: e.target.value });
@@ -95,7 +103,12 @@ export function PatientFormFields({ form, onChange, errors }: {
           <Field label="Mobile number *" error={errors?.phone} hint="10 digits">
             <input className="input" required inputMode="tel" value={form.phone}
                    onChange={(e) => onChange({ ...form, phone: e.target.value })}
-                   onBlur={(e) => onChange({ ...form, phone: cleanPhone(e.target.value) })} />
+                   onBlur={(e) => {
+                     const phone = cleanPhone(e.target.value);
+                     // A yes to WhatsApp was for the old number: ask again for a new one.
+                     const changed = originalPhone !== undefined && phone !== originalPhone;
+                     onChange({ ...form, phone, whatsappConsent: changed ? false : form.whatsappConsent });
+                   }} />
           </Field>
           <Field label="Email" error={errors?.email}>
             <input className="input" type="email" maxLength={255} value={form.email} onChange={set("email")} />
@@ -113,6 +126,9 @@ export function PatientFormFields({ form, onChange, errors }: {
           </Field>
         </div>
       </section>
+
+      <PatientLanguageFields form={form} onChange={onChange} errors={errors}
+                             phoneChanged={originalPhone !== undefined && form.phone !== originalPhone} />
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-slate-700">Emergency contact</h2>

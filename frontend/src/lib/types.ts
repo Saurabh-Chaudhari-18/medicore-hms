@@ -498,3 +498,76 @@ export interface PharmacySale {
   paymentMode: PaymentMode | null; paymentReference: string | null; total: number; createdByName: string | null;
   lines: { medicineName: string; batchNumber: string; expiryDate: string; quantity: number; unitPrice: number; amount: number }[];
 }
+
+// ---------------------------------------------------------------- Patients: language, WhatsApp, follow-ups (patients agent)
+
+export type PatientLanguage = "mr" | "en";
+
+// Declaration merging: these add the patient's language and WhatsApp agreement to the interfaces above.
+export interface PatientDetail {
+  preferredLanguage: PatientLanguage;
+  whatsappConsent: boolean;
+  whatsappConsentAt: string | null;
+}
+export interface PatientForm {
+  preferredLanguage: PatientLanguage;
+  whatsappConsent: boolean;
+}
+
+export type MessageType =
+  | "APPOINTMENT_CONFIRMATION" | "APPOINTMENT_REMINDER" | "PRESCRIPTION" | "LAB_REPORT_READY" | "OPD_RECEIPT"
+  | "IPD_BILL" | "DISCHARGE" | "FOLLOW_UP_REMINDER" | "DAILY_SUMMARY";
+
+export interface PatientCommunication {
+  patientId: string; preferredLanguage: PatientLanguage; whatsappConsent: boolean;
+  whatsappConsentAt: string | null; whatsappConsentByName: string | null;
+}
+export interface WhatsAppConsent { patientId: string; allowed: boolean; reason: string | null; language: PatientLanguage }
+export interface WhatsAppPreview {
+  type: MessageType; label: string; refId: string; patientId: string | null; patientName: string; phone: string;
+  language: PatientLanguage; text: string | null; allowed: boolean; reason: string | null; lastSentAt: string | null;
+}
+export interface WhatsAppSendResult { messageId: string; url: string; phone: string; language: PatientLanguage; text: string }
+export interface WhatsAppLogEntry {
+  id: string; type: MessageType; label: string; referenceId: string | null; phone: string; language: PatientLanguage;
+  sentByName: string | null; sentAt: string; body: string | null;
+}
+export interface MessageTemplate {
+  type: MessageType; label: string; language: PatientLanguage; body: string; defaultBody: string; customised: boolean;
+  placeholders: string[]; updatedByName: string | null; updatedAt: string | null;
+}
+export interface MessagingSettings { hospitalNameMr: string | null; ownerName: string | null; ownerPhone: string | null; ownerLanguage: PatientLanguage }
+
+export interface PrescriptionDirection {
+  medicineName: string; dose: string | null; frequency: string | null; duration: string | null; instructions: string | null;
+  english: string; marathi: string; complete: boolean;
+}
+export interface PrescriptionDirections {
+  consultationId: string; preferredLanguage: PatientLanguage; items: PrescriptionDirection[];
+  followUpDate: string | null; followUpMarathi: string | null;
+}
+
+export type DeskOutcome = "CONTACTED" | "BOOKED" | "NOT_REACHABLE" | "COLLECTED";
+export type DeskItemType = "FOLLOW_UP" | "APPOINTMENT" | "ONLINE_BOOKING" | "LAB_REPORT";
+export interface DeskItem {
+  itemType: DeskItemType; refId: string; patientId: string | null; patientName: string; uhid: string | null; phone: string;
+  language: PatientLanguage; date: string; time: string | null; doctorName: string | null; detail: string | null;
+  source: string; overdueDays: number; messageType: MessageType; whatsappAllowed: boolean; whatsappReason: string | null;
+  lastMessageAt: string | null; outcome: DeskOutcome | null; outcomeNote: string | null; outcomeByName: string | null;
+  outcomeAt: string | null;
+}
+export interface FollowUpDesk {
+  today: string; tomorrow: string; followUps: DeskItem[]; appointments: DeskItem[]; onlineBookings: DeskItem[]; labReports: DeskItem[];
+}
+
+export interface DailySummary {
+  date: string; hospitalName: string;
+  opdVisits: number; opdCompleted: number; opdWaiting: number; newPatients: number;
+  admissions: number; discharges: number; inpatients: number;
+  collections: { desk: string; amount: number }[]; collectionsTotal: number;
+  opdOutstanding: number; opdUnpaidBills: number; ipdRunningBalance: number; ipdUnsettledCount: number; ipdUnsettledAmount: number;
+  bedsTotal: number; bedsOccupied: number; occupancyPercent: number;
+  labPending: number; labUrgentPending: number; lowStock: number; outOfStock: number; expiringSoon: number;
+  ownerConfigured: boolean; ownerName: string | null; ownerPhoneMasked: string | null; ownerLanguage: PatientLanguage;
+  message: string; lastSentAt: string | null;
+}

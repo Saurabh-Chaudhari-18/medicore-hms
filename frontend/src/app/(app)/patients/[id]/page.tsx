@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { formFromPatient, PatientFormFields } from "@/components/PatientFormFields";
+import { PatientMessagesPanel } from "@/components/PatientMessagesPanel";
 import { FileText, FlaskConical, Pill, Receipt, TriangleAlert } from "lucide-react";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -95,7 +96,7 @@ export default function PatientPage() {
 
       {editing ? (
         <form onSubmit={save} className="card space-y-6">
-          <PatientFormFields form={editing} onChange={setEditing} errors={errors} />
+          <PatientFormFields form={editing} onChange={setEditing} errors={errors} originalPhone={patient.phone} />
           <div className="flex gap-2 border-t border-rule pt-4">
             <button type="submit" className="btn-primary">Save changes</button>
             <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>Cancel</button>
@@ -119,6 +120,7 @@ export default function PatientPage() {
               <Detail label="Medical history" value={patient.medicalHistory} />
               <Detail label="Registered" value={formatDateTime(patient.createdAt)} />
             </dl>
+            <PatientMessagesPanel patient={patient} />
             {stays.length > 0 && (
               <div className="border-t border-rule pt-4">
                 <p className="mb-2 text-[13px] text-slate-500">Inpatient stays</p>

@@ -39,7 +39,11 @@ public class PatientService {
             @Size(max = 200) String emergencyContactName,
             @Pattern(regexp = "^$|^[0-9]{10}$", message = "Enter a 10-digit number") String emergencyContactPhone,
             @Size(max = 1000) String allergies,
-            @Size(max = 2000) String medicalHistory) {
+            @Size(max = 2000) String medicalHistory,
+            /** "mr" or "en". Left out: Marathi for a new patient, unchanged on an edit. */
+            @Pattern(regexp = "^(en|mr)?$", message = "Choose Marathi or English") String preferredLanguage,
+            /** Left out: no for a new patient, unchanged on an edit. */
+            Boolean whatsappConsent) {
     }
 
     public record PatientSummary(UUID id, String uhid, String fullName, Gender gender, LocalDate dateOfBirth,
@@ -54,12 +58,14 @@ public class PatientService {
                                 Gender gender, LocalDate dateOfBirth, int age, String phone, String email,
                                 String address, String city, String bloodGroup, String emergencyContactName,
                                 String emergencyContactPhone, String allergies, String medicalHistory,
-                                Instant createdAt) {
+                                Instant createdAt, String preferredLanguage, boolean whatsappConsent,
+                                Instant whatsappConsentAt) {
         public static PatientDetail of(Patient p) {
             return new PatientDetail(p.getId(), p.getUhid(), p.getFirstName(), p.getLastName(), p.fullName(),
                     p.getGender(), p.getDateOfBirth(), p.ageOn(IndiaTime.today()), p.getPhone(), p.getEmail(),
                     p.getAddress(), p.getCity(), p.getBloodGroup(), p.getEmergencyContactName(),
-                    p.getEmergencyContactPhone(), p.getAllergies(), p.getMedicalHistory(), p.getCreatedAt());
+                    p.getEmergencyContactPhone(), p.getAllergies(), p.getMedicalHistory(), p.getCreatedAt(),
+                    p.getPreferredLanguage(), p.isWhatsappConsent(), p.getWhatsappConsentAt());
         }
     }
 
@@ -99,9 +105,18 @@ public class PatientService {
         String uhid = hospital.getCode() + "-" + String.format("%06d", counters.next(me.hospitalId(), "UHID"));
         Patient patient = new Patient(me.hospitalId(), uhid, me.userId());
         apply(patient, request);
+        patient.setPreferredLanguage(request.preferredLanguage() == null || request.preferredLanguage().isBlank()
+                ? "mr" : request.preferredLanguage());
+        if (Boolean.TRUE.equals(request.whatsappConsent())) {
+            patient.setWhatsappConsent(true, me.userId(), Instant.now());
+        }
         Patient saved = patients.save(patient);
         audit.record(me.hospitalId(), me.userId(), confirmDuplicate ? "PATIENT_REGISTERED_DESPITE_DUPLICATE" : "PATIENT_REGISTERED",
                 "PATIENT", saved.getId(), saved.getUhid());
+        if (saved.isWhatsappConsent()) {
+            audit.record(me.hospitalId(), me.userId(), "WHATSAPP_CONSENT_GIVEN", "PATIENT", saved.getId(),
+                    saved.getUhid() + " at registration, number " + saved.getPhone());
+        }
         return new RegisterResult(PatientDetail.of(saved), List.of());
     }
 
@@ -110,7 +125,25 @@ public class PatientService {
         CurrentUser me = CurrentUser.get();
         checkDateOfBirth(request.dateOfBirth());
         Patient patient = find(me.hospitalId(), id);
+        String oldPhone = patient.getPhone();
         apply(patient, request);
+        if (request.preferredLanguage() != null && !request.preferredLanguage().isBlank()) {
+            patient.setPreferredLanguage(request.preferredLanguage());
+        }
+        boolean consent = request.whatsappConsent() == null ? patient.isWhatsappConsent() : request.whatsappConsent();
+        if (consent && !oldPhone.equals(patient.getPhone()) && request.whatsappConsent() == null) {
+            // A yes was given for the old number; a new number has to be asked again.
+            consent = false;
+        }
+        if (consent != patient.isWhatsappConsent()) {
+            patient.setWhatsappConsent(consent, me.userId(), Instant.now());
+            audit.record(me.hospitalId(), me.userId(), consent ? "WHATSAPP_CONSENT_GIVEN" : "WHATSAPP_CONSENT_WITHDRAWN",
+                    "PATIENT", patient.getId(), patient.getUhid() + ", number " + patient.getPhone());
+        } else if (consent && !oldPhone.equals(patient.getPhone())) {
+            patient.setWhatsappConsent(true, me.userId(), Instant.now());
+            audit.record(me.hospitalId(), me.userId(), "WHATSAPP_CONSENT_GIVEN", "PATIENT", patient.getId(),
+                    patient.getUhid() + " for the new number " + patient.getPhone());
+        }
         patient.setUpdatedAt(Instant.now());
         audit.record(me.hospitalId(), me.userId(), "PATIENT_UPDATED", "PATIENT", patient.getId(), patient.getUhid());
         return PatientDetail.of(patient);

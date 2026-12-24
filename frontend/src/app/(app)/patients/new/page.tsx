@@ -34,6 +34,7 @@ export default function NewPatientPage() {
           phone: b.phone,
           gender: b.gender as Gender,
           dateOfBirth: dobFromAge(b.age),
+          preferredLanguage: b.language === "en" ? "en" : "mr",
         });
       })
       .catch(() => setError("Could not load the online booking"));

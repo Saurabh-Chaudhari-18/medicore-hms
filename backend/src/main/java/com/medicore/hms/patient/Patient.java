@@ -69,6 +69,20 @@ public class Patient {
     @Column(name = "medical_history", length = 2000)
     private String medicalHistory;
 
+    /** "mr" (Marathi) or "en" (English): the language of WhatsApp messages and patient printouts. */
+    @Column(name = "preferred_language", nullable = false, length = 5)
+    private String preferredLanguage = "mr";
+
+    /** The patient agreed to receive messages from the hospital on WhatsApp at this number. */
+    @Column(name = "whatsapp_consent", nullable = false)
+    private boolean whatsappConsent;
+
+    @Column(name = "whatsapp_consent_at")
+    private Instant whatsappConsentAt;
+
+    @Column(name = "whatsapp_consent_by")
+    private UUID whatsappConsentBy;
+
     @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
@@ -111,6 +125,10 @@ public class Patient {
     public String getEmergencyContactPhone() { return emergencyContactPhone; }
     public String getAllergies() { return allergies; }
     public String getMedicalHistory() { return medicalHistory; }
+    public String getPreferredLanguage() { return preferredLanguage; }
+    public boolean isWhatsappConsent() { return whatsappConsent; }
+    public Instant getWhatsappConsentAt() { return whatsappConsentAt; }
+    public UUID getWhatsappConsentBy() { return whatsappConsentBy; }
     public UUID getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
@@ -129,6 +147,14 @@ public class Patient {
     public void setAllergies(String allergies) { this.allergies = allergies; }
     public void setMedicalHistory(String medicalHistory) { this.medicalHistory = medicalHistory; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
+
+    /** Records a yes or no to WhatsApp messages, with who recorded it and when. */
+    public void setWhatsappConsent(boolean consent, UUID recordedBy, Instant at) {
+        this.whatsappConsent = consent;
+        this.whatsappConsentBy = recordedBy;
+        this.whatsappConsentAt = at;
+    }
 
     /** For back-dated demo history only. */
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
