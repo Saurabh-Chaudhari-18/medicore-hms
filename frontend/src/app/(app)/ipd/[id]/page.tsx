@@ -248,11 +248,11 @@ function MiniChart({ title, data, dataKey, domain }: { title: string; data: obje
       <div className="h-36">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -24 }}>
-            <CartesianGrid vertical={false} stroke="#E2E6EE" />
+            <CartesianGrid vertical={false} stroke="#E3EAEA" />
             <XAxis dataKey="t" hide />
             <YAxis domain={domain} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
             <Tooltip contentStyle={{ fontSize: 12, borderColor: "#E2E6EE" }} />
-            <Line type="monotone" dataKey={dataKey} stroke="#257de0" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+            <Line type="monotone" dataKey={dataKey} stroke="#007C99" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

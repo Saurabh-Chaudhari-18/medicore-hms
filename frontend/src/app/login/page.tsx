@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { Mark } from "@/components/ui";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const demoAccounts = [
@@ -16,11 +17,14 @@ const demoAccounts = [
   { email: "admin@hospital-b.demo", role: "Admin, second hospital" },
 ];
 
-// The left panel shows the product's own vocabulary: a day of OPD, read the way a hospital reads it.
-const sampleDay = [
-  { token: 14, doctor: "General Medicine", state: "With doctor" },
-  { token: 9, doctor: "Paediatrics", state: "With doctor" },
-  { token: 15, doctor: "General Medicine", state: "Next" },
+// The left panel is the directory board in a hospital lobby: every desk MediCore runs, in Marathi and English.
+const directory: { en: string; mr: string; where: string }[] = [
+  { en: "Reception", mr: "स्वागत कक्ष", where: "Registration, tokens, appointments" },
+  { en: "Consulting rooms", mr: "तपासणी कक्ष", where: "Notes, prescriptions, lab orders" },
+  { en: "Cash counter", mr: "कॅश काउंटर", where: "OPD bills, receipts, discounts" },
+  { en: "Wards and ICU", mr: "वॉर्ड आणि आयसीयू", where: "Beds, rounds, inpatient bills" },
+  { en: "Laboratory", mr: "प्रयोगशाळा", where: "Samples, results, reports" },
+  { en: "Pharmacy", mr: "औषध विभाग", where: "Dispensing, stock, expiry" },
 ];
 
 export default function LoginPage() {
@@ -49,79 +53,76 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-ink px-14 py-12 text-white lg:flex lg:flex-col">
+    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <section className="relative hidden overflow-hidden bg-brand-800 px-14 py-11 text-white lg:flex lg:flex-col [@media(max-height:820px)]:py-8">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-marigold-400 font-condensed text-xl font-bold text-ink" aria-hidden>M</span>
-          <span className="text-xl font-semibold tracking-tight">MediCore</span>
+          <Mark size={34} />
+          <span className="wordmark text-[22px] text-white">MediCore</span>
         </div>
 
-        <div className="my-auto max-w-lg">
-          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-tight">
+        <div className="my-auto max-w-[560px] py-10 [@media(max-height:820px)]:py-6">
+          <h1 className="font-display text-[44px] font-semibold leading-[1.08] tracking-[-0.01em] text-white">
             Every desk in your hospital, on one record.
           </h1>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-300">
-            OPD, wards, lab, pharmacy and billing in one system, for hospitals of 20 to 100 beds.
-          </p>
+          <p lang="mr" className="mt-3 text-xl text-brand-100">रुग्णालयाचा प्रत्येक विभाग, एकाच नोंदीवर.</p>
 
-          <div className="mt-10 overflow-hidden rounded-xl border border-white/10 bg-ink-900/60" aria-hidden>
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 text-sm text-ink-300">
-              <span>Now serving</span>
-              <span className="font-condensed text-base text-white">10:42</span>
-            </div>
-            {sampleDay.map((row) => (
-              <div key={row.token} className="flex items-center gap-4 border-b border-white/5 px-5 py-3 last:border-0">
-                <span className={`flex h-12 w-16 items-center justify-center rounded-lg font-condensed text-3xl font-bold ${
-                  row.state === "Next" ? "bg-white/5 text-ink-300" : "bg-marigold-400 text-ink"}`}>{row.token}</span>
-                <span className="flex-1 text-base">{row.doctor}</span>
-                <span className={`text-sm ${row.state === "Next" ? "text-ink-400" : "text-marigold-400"}`}>{row.state}</span>
-              </div>
+          <ul className="mt-10 border-t border-white/15 [@media(max-height:820px)]:mt-6" aria-label="Desks MediCore runs">
+            {directory.map((d) => (
+              <li key={d.en} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-white/15 py-3 [@media(max-height:820px)]:py-2">
+                <span>
+                  <span className="block text-lg font-semibold leading-tight">{d.en}</span>
+                  <span className="block text-sm text-brand-100/80 [@media(max-height:820px)]:hidden">{d.where}</span>
+                </span>
+                <span lang="mr" className="font-display text-xl font-medium text-marigold-400">{d.mr}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
 
-        <p className="text-xs text-ink-400">Built for independent hospitals in Maharashtra.</p>
+        <p className="text-sm text-brand-100/80">Built for independent hospitals in Maharashtra.</p>
       </section>
 
-      <section className="flex items-center justify-center bg-white px-6 py-12">
-        <div className="w-full max-w-sm">
+      <section className="flex items-center justify-center bg-paper px-6 py-12">
+        <div className="w-full max-w-[400px]">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-marigold-400 font-condensed text-lg font-bold text-ink" aria-hidden>M</span>
-            <span className="text-lg font-semibold">MediCore</span>
+            <Mark size={30} />
+            <span className="wordmark text-xl text-ink">MediCore</span>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-          <p className="mt-1 text-sm text-slate-500">Use the account your hospital admin gave you.</p>
+          <div className="rounded-sheet border border-rule bg-white p-7">
+            <h2 className="font-display text-[28px] font-semibold leading-tight">Sign in <span lang="mr" className="ml-1 text-xl font-normal text-slate-600">लॉग इन</span></h2>
+            <p className="mt-1 text-sm text-slate-600">Use the account your hospital admin gave you.</p>
 
-          <form onSubmit={onSubmit} className="mt-8 space-y-5">
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
-              <input id="email" type="email" autoComplete="username" required className="input py-2.5"
-                     value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
-              <input id="password" type="password" autoComplete="current-password" required className="input py-2.5"
-                     value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-            <button type="submit" className="btn-primary w-full py-2.5" disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"}
-            </button>
-          </form>
+            <form onSubmit={onSubmit} className="mt-7 space-y-5">
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
+                <input id="email" type="email" autoComplete="username" required className="input h-11"
+                       value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
+                <input id="password" type="password" autoComplete="current-password" required className="input h-11"
+                       value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+              {error && <p role="alert" className="alert-strip">{error}</p>}
+              <button type="submit" className="btn-primary h-11 w-full text-base" disabled={busy}>
+                {busy ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          </div>
 
           {process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS !== "false" && (
-            <div className="mt-10 border-t border-rule pt-6 text-sm">
-              <p className="font-medium">Demo accounts</p>
-              <p className="mt-0.5 text-slate-500">
+            <div className="mt-8 text-sm">
+              <p className="font-semibold">Demo accounts</p>
+              <p className="mt-0.5 text-slate-600">
                 {onThisComputer ? "Synthetic data. The password is in the project README." : "Synthetic data. Ask the MediCore team for the password."}
               </p>
-              <ul className="mt-3 divide-y divide-rule rounded-lg border border-rule">
+              <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-sheet border border-rule bg-white">
                 {demoAccounts.map((a) => (
                   <li key={a.email}>
-                    <button type="button" onClick={() => setEmail(a.email)}
-                            className={`flex w-full items-center justify-between px-3 py-2 text-left hover:bg-paper ${email === a.email ? "bg-brand-50" : ""}`}>
-                      <span className="text-slate-700">{a.role}</span>
-                      <span className="text-xs text-slate-500">{a.email}</span>
+                    <button type="button" onClick={() => setEmail(a.email)} aria-pressed={email === a.email}
+                            className={`flex w-full items-center justify-between gap-3 border-l-4 px-3 py-2 text-left ${email === a.email ? "border-l-brand-600 bg-brand-50" : "border-l-transparent hover:bg-paper"}`}>
+                      <span className="text-ink">{a.role}</span>
+                      <span className="truncate text-xs text-slate-600">{a.email}</span>
                     </button>
                   </li>
                 ))}

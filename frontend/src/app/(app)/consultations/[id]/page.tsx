@@ -1,9 +1,10 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, genderLabel } from "@/lib/format";
@@ -178,10 +179,12 @@ export default function ConsultationPage() {
     <div>
       <PageHeader
         title={p.fullName}
-        subtitle={<>
-          <span>{p.uhid}</span> · {p.age} y, {genderLabel[p.gender]}
-          {p.bloodGroup && <> · {p.bloodGroup}</>} · Visit {formatDate(c.visitDate)}{c.tokenNumber && <> · Token {c.tokenNumber}</>}
-        </>}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+          {c.tokenNumber && <Token value={c.tokenNumber} />}
+          <span>{p.age} y, {genderLabel[p.gender]}{p.bloodGroup && <>, blood group <span className="font-semibold text-ink">{p.bloodGroup}</span></>}</span>
+          <span>UHID {p.uhid}</span>
+          <span>Visit on {formatDate(c.visitDate)}</span>
+        </span>}
         actions={<>
           <Badge value={c.status} label={finalized ? "Finalized" : "Draft"} />
           {finalized && <Link href={`/print/prescription/${c.id}`} className="btn-primary">Print prescription</Link>}
@@ -191,11 +194,12 @@ export default function ConsultationPage() {
         </>}
       />
       {p.allergies && (
-        <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
-          <span className="font-semibold">Allergies:</span> {p.allergies}
+        <div role="alert" className="alert-strip mb-4 text-base">
+          <TriangleAlert className="mt-1 h-4 w-4 shrink-0 text-red-700" aria-hidden />
+          <span><span className="font-semibold">Allergies:</span> {p.allergies}</span>
         </div>
       )}
-      {!c.canEdit && <p className="mb-4 rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-600">Read only: this consultation belongs to {c.doctor.fullName}.</p>}
+      {!c.canEdit && <p className="notice-strip mb-4">Read only: this consultation belongs to {c.doctor.fullName}.</p>}
       <SuccessBanner message={notice} />
       <ErrorBanner message={error} />
 
@@ -203,7 +207,7 @@ export default function ConsultationPage() {
         <form onSubmit={save} className="space-y-4 lg:col-span-2">
           <fieldset disabled={!editable} className="space-y-4">
             <div className="card">
-              <h2 className="mb-3 text-sm font-semibold text-slate-700">Vitals</h2>
+              <h2 className="mb-3 text-base font-semibold">Vitals</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Field label="Temp (°C)" error={fieldErrors.temperatureC}><input className="input" type="number" step="0.1" value={draft.temperatureC} onChange={set("temperatureC")} /></Field>
                 <Field label="Pulse (/min)" error={fieldErrors.pulse}><input className="input" type="number" value={draft.pulse} onChange={set("pulse")} /></Field>
@@ -238,7 +242,7 @@ export default function ConsultationPage() {
                                   const rest = draft.labTests.split("\n").map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== t.name.toLowerCase() && x.toLowerCase() !== t.code.toLowerCase());
                                   setDraft({ ...draft, labTests: (on ? rest : [...rest, t.name]).join("\n") });
                                 }}
-                                className={`rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-brand-600 bg-brand-600 text-white" : "border-rule bg-white hover:border-brand-500"} disabled:opacity-60`}>
+                                className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-[#A9BCBD] bg-white hover:border-brand-500 hover:bg-brand-50"} disabled:opacity-60`}>
                           {t.code === "CBC" ? "CBC" : t.name}
                         </button>
                       );
@@ -252,11 +256,11 @@ export default function ConsultationPage() {
             </div>
 
             <div className="card">
-              <h2 className="mb-3 text-sm font-semibold text-slate-700">Prescription</h2>
+              <h2 className="mb-3 text-base font-semibold">Prescription</h2>
               {draft.prescription.length > 0 && (
                 <div className="mb-3 space-y-2">
                   {draft.prescription.map((it, i) => (
-                    <div key={i} className="space-y-2 rounded-md border border-rule p-2">
+                    <div key={i} className="space-y-2 rounded-md border border-rule bg-[#F7FAF9] p-2.5">
                       <div className="flex gap-2">
                         <span className="w-6 shrink-0 pt-2 text-right text-sm font-medium text-slate-500">{i + 1}.</span>
                         <input className="input font-medium" value={it.medicineName} aria-label="Medicine"
@@ -294,16 +298,16 @@ export default function ConsultationPage() {
                   <input className="input" placeholder="Add medicine: type at least 2 letters" value={medQuery}
                          onChange={(e) => setMedQuery(e.target.value)} />
                   {(medMatches.length > 0 || medQuery.trim().length >= 2) && (
-                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-rule bg-white text-sm shadow">
+                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-[#B9C9CA] bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
                       {medMatches.map((m) => (
                         <li key={m.id}>
-                          <button type="button" className="block w-full px-3 py-2 text-left hover:bg-slate-50"
+                          <button type="button" className="block w-full px-3 py-2 text-left hover:bg-brand-50"
                                   onClick={() => addMedicine(m.displayName, m.id)}>{m.displayName}</button>
                         </li>
                       ))}
                       {medQuery.trim().length >= 2 && (
                         <li>
-                          <button type="button" className="block w-full px-3 py-2 text-left text-brand-600 hover:bg-slate-50"
+                          <button type="button" className="block w-full px-3 py-2 text-left font-medium text-brand-600 hover:bg-brand-50"
                                   onClick={() => addMedicine(medQuery.trim(), null)}>Add “{medQuery.trim()}” as typed</button>
                         </li>
                       )}
@@ -316,7 +320,7 @@ export default function ConsultationPage() {
           </fieldset>
 
           {finalized && amending && (
-            <div className="card border-marigold-400 bg-marigold-50">
+            <div className="card border-amber-300 bg-amber-50">
               <Field label="Reason for the correction *" hint="Saved with your name and the time. The previous version is kept.">
                 <input className="input" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
@@ -324,7 +328,7 @@ export default function ConsultationPage() {
           )}
 
           {!finalized && confirmingFinalize && (
-            <div className="card border-marigold-400 bg-marigold-50 text-sm">
+            <div className="card border-amber-300 bg-amber-50 text-sm">
               <p className="mb-3">Finalize this consultation? After this, any change needs a reason and is kept as a correction.</p>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary" disabled={busy} onClick={finalize}>Yes, finalize</button>
@@ -334,7 +338,7 @@ export default function ConsultationPage() {
           )}
 
           {editable && (
-            <div className="flex flex-wrap gap-2">
+            <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap gap-2 border-t border-rule bg-paper/95 px-1 py-3 backdrop-blur">
               <button type="submit" className={finalized ? "btn-primary" : "btn-secondary"} disabled={busy}>
                 {busy ? "Saving…" : finalized ? "Save correction" : "Save draft"}
               </button>
@@ -346,21 +350,21 @@ export default function ConsultationPage() {
           )}
         </form>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div className="card text-sm">
-            <h2 className="mb-2 font-semibold text-slate-700">Patient</h2>
+            <h2 className="mb-2 text-base font-semibold">Patient</h2>
             <p>{p.phone}</p>
-            <p className="mt-2 text-[13px] text-slate-500">Medical history</p>
+            <p className="mt-2 text-xs text-slate-600">Medical history</p>
             <p className="whitespace-pre-line">{p.medicalHistory || "—"}</p>
           </div>
           <div className="card text-sm">
-            <h2 className="mb-2 font-semibold text-slate-700">Earlier visits</h2>
+            <h2 className="mb-2 text-base font-semibold">Earlier visits</h2>
             {history.length === 0 ? <p className="text-slate-500">None.</p> : (
               <ul className="space-y-2">
                 {history.map((h) => (
                   <li key={h.id}>
-                    <Link href={`/consultations/${h.id}`} className="text-brand-600 hover:underline">{formatDate(h.visitDate)}</Link>
-                    <span className="text-slate-500"> · {h.doctorName}</span>
+                    <Link href={`/consultations/${h.id}`} className="link">{formatDate(h.visitDate)}</Link>
+                    <span className="text-slate-600">, {h.doctorName}</span>
                     <p>{h.diagnosis ?? "—"}</p>
                   </li>
                 ))}
@@ -369,10 +373,10 @@ export default function ConsultationPage() {
           </div>
           {amendments.length > 0 && (
             <div className="card text-sm">
-              <h2 className="mb-2 font-semibold text-slate-700">Correction history</h2>
+              <h2 className="mb-2 text-base font-semibold">Correction history</h2>
               <ul className="space-y-3">
                 {amendments.map((a) => (
-                  <li key={a.id} className="border-l-2 border-marigold-400 pl-3">
+                  <li key={a.id} className="border-l-2 border-amber-500 pl-3">
                     <p className="font-medium">{a.amendedByName}</p>
                     <p className="text-xs text-slate-500">{formatDateTime(a.createdAt)}</p>
                     <p className="mt-1">Reason: {a.reason}</p>

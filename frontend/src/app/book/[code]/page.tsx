@@ -144,7 +144,7 @@ export default function BookingPage() {
   if (loadError) {
     return (
       <Shell lang={lang} setLang={setLang}>
-        <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-base text-red-800">
+        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-base text-red-800">
           {t.errors[loadError as keyof typeof t.errors] as string}
         </p>
       </Shell>
@@ -161,8 +161,8 @@ export default function BookingPage() {
       ) : (
         <>
           <div className="mb-5">
-            <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">{t.pageTitle}</h1>
-            <p className="mt-1 text-[15px] text-slate-600">{t.pageLead}</p>
+            <h1 className="font-display text-[30px] font-semibold leading-tight text-ink">{t.pageTitle}</h1>
+            <p className="mt-1 text-base text-slate-600">{t.pageLead}</p>
           </div>
           <Steps current={step} labels={t.steps} />
 
@@ -233,17 +233,17 @@ function Shell({ children, lang, setLang, hospital }: {
   const t = bookingText[lang];
   return (
     <div className="min-h-screen bg-paper">
-      <header className="bg-ink text-white">
+      <header className="border-b-4 border-marigold-400 bg-brand-800 text-white">
         <div className="mx-auto flex max-w-xl items-start justify-between gap-3 px-4 pb-5 pt-4">
           <div className="min-w-0">
-            <p className="text-[17px] font-semibold leading-snug">{hospital?.name ?? ""}</p>
-            {hospital?.address && <p className="mt-1 text-[13px] leading-snug text-ink-300">{hospital.address}</p>}
+            <p className="font-display text-xl font-semibold leading-tight">{hospital?.name ?? ""}</p>
+            {hospital?.address && <p className="mt-1 text-sm leading-snug text-brand-100">{hospital.address}</p>}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
-            <div role="group" aria-label="Language" className="flex overflow-hidden rounded-md ring-1 ring-ink-600">
+            <div role="group" aria-label="Language" className="flex overflow-hidden rounded-md ring-1 ring-white/30">
               {(["en", "mr"] as const).map((l) => (
                 <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
-                        className={`px-2.5 py-1 text-sm ${lang === l ? "bg-white font-semibold text-ink" : "text-ink-300"}`}>
+                        className={`px-2.5 py-1 text-sm ${lang === l ? "bg-white font-semibold text-ink" : "text-brand-100 hover:text-white"}`}>
                   {l === "en" ? "English" : "मराठी"}
                 </button>
               ))}
@@ -258,7 +258,7 @@ function Shell({ children, lang, setLang, hospital }: {
         </div>
       </header>
       <main className="mx-auto max-w-xl px-4 pb-12 pt-6">{children}</main>
-      <footer className="pb-8 text-center text-xs text-slate-400">MediCore HMS</footer>
+      <footer className="pb-8 text-center text-xs text-slate-500">MediCore HMS</footer>
     </div>
   );
 }
@@ -271,7 +271,7 @@ function Steps({ current, labels }: { current: number; labels: readonly string[]
         return (
           <li key={label} aria-current={state === "now" ? "step" : undefined}>
             <div className={`h-1.5 rounded-full ${state === "next" ? "bg-rule" : "bg-brand-600"}`} />
-            <p className={`mt-1.5 text-[13px] ${state === "now" ? "font-semibold text-ink" : "text-slate-500"}`}>
+            <p className={`mt-1.5 text-sm ${state === "now" ? "font-semibold text-ink" : "text-slate-500"}`}>
               {i + 1}. {label}
             </p>
           </li>
@@ -289,10 +289,10 @@ function DoctorList({ hospital, lang, onPick }: { hospital: PublicHospital; lang
       <div className="space-y-6">
         {hospital.departments.map((dept) => (
           <div key={dept.name}>
-            <h3 className="mb-2 text-[15px] font-semibold text-ink">
+            <h3 className="mb-2 text-base font-semibold text-ink">
               {departmentName(dept.name, lang)}
               {lang === "mr" && departmentName(dept.name, lang) !== dept.name && (
-                <span className="ml-1.5 text-[13px] font-normal text-slate-500">{dept.name}</span>
+                <span className="ml-1.5 text-sm font-normal text-slate-500">{dept.name}</span>
               )}
             </h3>
             <ul className="space-y-2">
@@ -300,12 +300,12 @@ function DoctorList({ hospital, lang, onPick }: { hospital: PublicHospital; lang
                 <li key={d.id}>
                   {d.bookable ? (
                     <button type="button" onClick={() => onPick(d)}
-                            className="flex w-full items-center gap-3 rounded-xl border border-rule bg-white p-4 text-left shadow-sm transition-colors hover:border-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600">
+                            className="flex w-full items-center gap-3 rounded-lg border border-rule bg-white p-4 text-left transition-colors hover:border-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600">
                       <DoctorInfo d={d} lang={lang} />
                       <ChevronRight className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
                     </button>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-rule bg-white/60 p-4">
+                    <div className="rounded-lg border border-dashed border-rule bg-white/60 p-4">
                       <DoctorInfo d={d} lang={lang} />
                       <p className="mt-2 text-sm text-slate-600">
                         {d.walkInAllDay ? t.walkIn : (
@@ -332,11 +332,11 @@ function DoctorInfo({ d, lang }: { d: PublicDoctor; lang: Lang }) {
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[17px] font-semibold text-ink">{d.name}</p>
-        <p className="shrink-0 text-[15px] font-semibold text-ink">{formatRupees(d.fee)}</p>
+        <p className="text-lg font-semibold text-ink">{d.name}</p>
+        <p className="shrink-0 text-base font-semibold text-ink">{formatRupees(d.fee)}</p>
       </div>
       {d.qualification && <p className="text-sm text-slate-600">{d.qualification}</p>}
-      <p className="mt-1 text-[13px] text-slate-500">
+      <p className="mt-1 text-sm text-slate-500">
         {visiting ? t.visiting : `${t.opd}: ${opdDaysText(d.opdDays, lang)}${d.walkInAllDay ? "" : `, ${d.opdTimings ?? ""}`}`}
       </p>
     </div>
@@ -346,10 +346,10 @@ function DoctorInfo({ d, lang }: { d: PublicDoctor; lang: Lang }) {
 function SelectedDoctor({ doctor, lang, onChange }: { doctor: PublicDoctor; lang: Lang; onChange: () => void }) {
   const t = bookingText[lang];
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-rule bg-white p-4">
+    <div className="flex items-center gap-3 rounded-lg border border-rule bg-white p-4">
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] text-slate-500">{departmentName(doctor.department, lang)}</p>
-        <p className="text-[17px] font-semibold text-ink">{doctor.name}</p>
+        <p className="text-sm text-slate-500">{departmentName(doctor.department, lang)}</p>
+        <p className="text-lg font-semibold text-ink">{doctor.name}</p>
         <p className="text-sm text-slate-600">{t.fee} {formatRupees(doctor.fee)}</p>
       </div>
       <button type="button" onClick={onChange} className="text-base font-medium text-brand-600">{t.change}</button>
@@ -383,12 +383,12 @@ function TimePicker({ days, day, time, lang, today, onDay, onTime }: {
           const unavailable = !d.open || d.free === 0;
           return (
             <button key={d.date} type="button" role="option" aria-selected={selected} onClick={() => onDay(d.date)}
-                    className={`flex w-[76px] shrink-0 flex-col items-center rounded-xl border px-2 py-2.5 ${
-                      selected ? "border-ink bg-ink text-white" : unavailable ? "border-rule bg-white/60 text-slate-400" : "border-rule bg-white text-ink"
+                    className={`flex w-[76px] shrink-0 flex-col items-center rounded-lg border px-2 py-2.5 ${
+                      selected ? "border-brand-800 bg-brand-800 text-white" : unavailable ? "border-rule bg-white/60 text-slate-400" : "border-rule bg-white text-ink"
                     }`}>
-              <span className="text-[13px] font-semibold">{label.top}</span>
-              <span className="text-[13px]">{label.bottom}</span>
-              <span className={`mt-1 text-[11px] ${selected ? "text-ink-300" : unavailable ? "" : "text-emerald-700"}`}>
+              <span className="text-sm font-semibold">{label.top}</span>
+              <span className="text-sm">{label.bottom}</span>
+              <span className={`mt-1 text-xs ${selected ? "text-brand-100" : unavailable ? "" : "text-emerald-700"}`}>
                 {!d.open ? t.closed : d.free === 0 ? t.full : t.free(d.free)}
               </span>
             </button>
@@ -411,7 +411,7 @@ function TimePicker({ days, day, time, lang, today, onDay, onTime }: {
                           aria-label={`${slotWithPart(s.time, lang)}${s.free === 0 ? `, ${t.full}` : ""}`}
                           className={`h-12 rounded-lg border text-base font-medium tabular-nums ${
                             selected ? "border-brand-600 bg-brand-600 text-white"
-                              : s.free === 0 ? "border-rule bg-paper text-slate-300 line-through"
+                              : s.free === 0 ? "border-rule bg-paper text-slate-400 line-through"
                                 : "border-rule bg-white text-ink hover:border-brand-500"
                           }`}>
                     {slotLabel(s.time)}
@@ -494,9 +494,9 @@ function DetailsForm({ code, doctor, day, time, lang, onBack, onSlotGone, onDone
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="rounded-xl border border-rule bg-white p-4">
-        <p className="text-[13px] text-slate-500">{departmentName(doctor.department, lang)}</p>
-        <p className="text-[17px] font-semibold text-ink">{doctor.name}</p>
+      <div className="rounded-lg border border-rule bg-white p-4">
+        <p className="text-sm text-slate-500">{departmentName(doctor.department, lang)}</p>
+        <p className="text-lg font-semibold text-ink">{doctor.name}</p>
         <p className="mt-1 text-base text-ink">{longDate(day, lang)}, {slotWithPart(time, lang)}</p>
         <button type="button" onClick={onBack} className="mt-2 text-sm font-medium text-brand-600">{t.change}</button>
       </div>
@@ -506,13 +506,13 @@ function DetailsForm({ code, doctor, day, time, lang, onBack, onSlotGone, onDone
 
       <div className="space-y-4">
         <label className="block">
-          <span className="text-[15px] font-medium text-ink">{t.name}</span>
+          <span className="text-base font-medium text-ink">{t.name}</span>
           <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name"
                  placeholder={t.namePlaceholder} maxLength={200} aria-invalid={!!errors.name} />
           {errors.name && <span className="mt-1 block text-sm text-red-700">{errors.name}</span>}
         </label>
         <label className="block">
-          <span className="text-[15px] font-medium text-ink">{t.phone}</span>
+          <span className="text-base font-medium text-ink">{t.phone}</span>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-base text-slate-500">+91</span>
             <input className={`${fieldClass} pl-12 tabular-nums`} value={phone} inputMode="numeric" autoComplete="tel-national"
@@ -523,16 +523,16 @@ function DetailsForm({ code, doctor, day, time, lang, onBack, onSlotGone, onDone
         </label>
         <div className="grid grid-cols-[110px_1fr] gap-3">
           <label className="block">
-            <span className="text-[15px] font-medium text-ink">{t.age}</span>
+            <span className="text-base font-medium text-ink">{t.age}</span>
             <input className={`${fieldClass} tabular-nums`} value={age} inputMode="numeric"
                    onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-invalid={!!errors.age} />
           </label>
           <fieldset>
-            <legend className="text-[15px] font-medium text-ink">{t.gender}</legend>
+            <legend className="text-base font-medium text-ink">{t.gender}</legend>
             <div className="mt-1 grid grid-cols-3 gap-1.5">
               {(["MALE", "FEMALE", "OTHER"] as const).map((g) => (
                 <button key={g} type="button" aria-pressed={gender === g} onClick={() => setGender(g)}
-                        className={`h-12 rounded-lg border text-[15px] ${gender === g ? "border-brand-600 bg-brand-600 font-semibold text-white" : "border-rule bg-white text-ink"}`}>
+                        className={`h-12 rounded-lg border text-base ${gender === g ? "border-brand-600 bg-brand-600 font-semibold text-white" : "border-rule bg-white text-ink"}`}>
                   {g === "MALE" ? t.male : g === "FEMALE" ? t.female : t.other}
                 </button>
               ))}
@@ -543,7 +543,7 @@ function DetailsForm({ code, doctor, day, time, lang, onBack, onSlotGone, onDone
           <p className="-mt-2 text-sm text-red-700">{[errors.age, errors.gender].filter(Boolean).join(" · ")}</p>
         )}
         <label className="block">
-          <span className="text-[15px] font-medium text-ink">{t.reason}</span>
+          <span className="text-base font-medium text-ink">{t.reason}</span>
           <input className={fieldClass} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
                  placeholder={t.reasonPlaceholder} />
         </label>
@@ -553,7 +553,7 @@ function DetailsForm({ code, doctor, day, time, lang, onBack, onSlotGone, onDone
         <label className="flex gap-3 rounded-lg bg-white p-3">
           <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand-600" checked={consent}
                  onChange={(e) => setConsent(e.target.checked)} />
-          <span className="text-[15px] text-ink">{t.consent}</span>
+          <span className="text-base text-ink">{t.consent}</span>
         </label>
         {errors.consent && <p className="-mt-2 text-sm text-red-700">{errors.consent}</p>}
       </div>
@@ -586,7 +586,7 @@ function Confirmed({ booking, lang, code, onAnother }: { booking: Confirmation; 
     <section aria-live="polite">
       <div className="flex items-center gap-2 text-emerald-700">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white"><Check className="h-4 w-4" aria-hidden /></span>
-        <h1 className="text-[22px] font-semibold text-ink">{t.confirmed}</h1>
+        <h1 className="font-display text-[26px] font-semibold text-ink">{t.confirmed}</h1>
       </div>
       <BookingCard booking={booking} lang={lang} />
       <p className="mt-4 text-base text-slate-700">{t.showAtDesk}</p>
@@ -671,21 +671,21 @@ function ManageBooking({ code, lang, onClose }: { code: string; lang: Lang; onCl
         <h2 id="manage-heading" className="text-lg font-semibold text-ink">{t.manage}</h2>
         <button type="button" onClick={onClose} className="text-sm text-slate-500">✕</button>
       </div>
-      <p className="mt-1 text-[15px] text-slate-600">{t.manageLead}</p>
+      <p className="mt-1 text-base text-slate-600">{t.manageLead}</p>
       {error && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-base text-red-800">{error}</p>}
       <form onSubmit={submit} className="mt-3 grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-[15px] font-medium text-ink">{t.bookingNumber}</span>
+          <span className="text-base font-medium text-ink">{t.bookingNumber}</span>
           <input className={`${fieldClass} font-condensed uppercase tracking-widest`} value={reference} maxLength={10}
                  onChange={(e) => setReference(e.target.value.replace(/[^a-zA-Z0-9]/g, ""))} autoCapitalize="characters" />
         </label>
         <label className="block">
-          <span className="text-[15px] font-medium text-ink">{t.phone}</span>
+          <span className="text-base font-medium text-ink">{t.phone}</span>
           <input className={`${fieldClass} tabular-nums`} value={phone} inputMode="numeric"
                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} />
         </label>
         <button type="submit" disabled={busy || reference.length < 4}
-                className="col-span-2 h-12 rounded-lg bg-ink text-base font-semibold text-white disabled:opacity-50">
+                className="col-span-2 h-12 rounded-lg bg-brand-800 text-base font-semibold text-white disabled:opacity-50">
           {t.find}
         </button>
       </form>

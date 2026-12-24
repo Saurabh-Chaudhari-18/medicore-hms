@@ -67,10 +67,10 @@ export default function IpdPage() {
         </div>
       )}
 
-      <div role="tablist" className="mb-5 flex gap-1 border-b border-rule">
+      <div role="tablist" className="mb-5 flex gap-1 border-b border-[#C9D6D6]">
         {([["board", "Bed board"], ["list", "Inpatient list"], ["discharged", "Discharged, last 30 days"]] as [Tab, string][]).map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-                  className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === key ? "border-ink font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink"}`}>
+                  className={`-mb-px border-b-[3px] px-4 py-2 text-sm ${tab === key ? "border-brand-600 font-semibold text-ink" : "border-transparent text-slate-600 hover:text-ink"}`}>
             {label}
           </button>
         ))}
@@ -84,9 +84,9 @@ export default function IpdPage() {
             return (
               <section key={w.wardId}>
                 <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <h2 className="text-lg font-semibold">{w.name}</h2>
-                  <p className="text-sm text-slate-500">{wardTypeLabel[w.wardType]} · {formatRupees(w.dailyRate)} a day{w.floor ? ` · ${w.floor}` : ""}</p>
-                  <p className="ml-auto text-sm text-slate-500"><span className="font-medium text-ink">{used}</span> of {w.beds.length} occupied</p>
+                  <h2 className="font-display text-xl font-semibold">{w.name}</h2>
+                  <p className="text-sm text-slate-600">{wardTypeLabel[w.wardType]}, {formatRupees(w.dailyRate)} a day{w.floor ? `, ${w.floor.toLowerCase()}` : ""}</p>
+                  <p className="ml-auto text-sm text-slate-600"><span className="figure text-lg">{used}</span> of {w.beds.length} occupied</p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                   {w.beds.map((b) => (
@@ -115,8 +115,8 @@ export default function IpdPage() {
               <tbody className="divide-y divide-rule">
                 {list.map((a) => (
                   <tr key={a.id} className="cursor-pointer" onClick={() => router.push(`/ipd/${a.id}`)}>
-                    <td className="px-4 py-2.5"><span className="font-condensed text-lg font-semibold">{a.bedCode}</span><span className="ml-2 text-xs text-slate-500">{a.wardName}</span></td>
-                    <td className="px-4 py-2.5"><Link href={`/ipd/${a.id}`} className="font-medium hover:underline">{a.patientName}</Link><span className="ml-2 text-xs text-slate-500">{ageGender(a.age, a.gender)} · {a.uhid}</span></td>
+                    <td className="px-4 py-2.5"><span className="figure text-lg">{a.bedCode}</span><span className="ml-2 text-xs text-slate-600">{a.wardName}</span></td>
+                    <td className="px-4 py-2.5"><Link href={`/ipd/${a.id}`} className="font-medium hover:underline">{a.patientName}</Link><span className="ml-2 text-xs text-slate-600">{ageGender(a.age, a.gender)}, {a.uhid}</span></td>
                     <td className="px-4 py-2.5">{a.doctorName}<span className="block text-xs text-slate-500">{a.departmentName}</span></td>
                     <td className="max-w-64 truncate px-4 py-2.5" title={a.reason}>{a.reason}</td>
                     <td className="whitespace-nowrap px-4 py-2.5">{formatShortDateTime(tab === "list" ? a.admittedAt : a.dischargedAt)}</td>
@@ -147,9 +147,9 @@ function OccupancyBar({ board }: { board: BedBoard }) {
 function Legend() {
   const items = [
     ["Occupied", "border-l-4 border-l-brand-600 bg-white"],
-    ["Free", "border-dashed bg-white"],
-    ["Being cleaned", "bg-marigold-50"],
-    ["Held / blocked", "bg-slate-100"],
+    ["Free", "border-dashed border-[#8FA7AA] bg-transparent"],
+    ["Being cleaned", "border-marigold-200 bg-marigold-50"],
+    ["Held / blocked", "bg-slate-200"],
   ];
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
@@ -165,34 +165,34 @@ function Tile({ bed, canAdmit, canClean, onOpen, onAdmit, onReady }: {
 }) {
   if (bed.status === "OCCUPIED") {
     return (
-      <button onClick={onOpen} className="flex min-h-[112px] flex-col rounded-lg border border-rule border-l-4 border-l-brand-600 bg-white p-3 text-left hover:border-brand-500 hover:border-l-brand-600">
+      <button onClick={onOpen} className="flex min-h-[116px] flex-col rounded-sheet border border-rule border-l-4 border-l-brand-600 bg-white p-3 text-left hover:border-brand-500 hover:border-l-brand-600 hover:bg-brand-50/40">
         <span className="flex items-center justify-between">
-          <span className="font-condensed text-lg font-semibold leading-none">{bed.code}</span>
-          <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-700">Day {bed.daysAdmitted}</span>
+          <span className="figure text-[22px]">{bed.code}</span>
+          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">Day {bed.daysAdmitted}</span>
         </span>
-        <span className="mt-2 truncate font-medium leading-snug">{bed.patientName}</span>
-        <span className="text-xs text-slate-500">{bed.age !== null ? ageGender(bed.age, bed.gender) : ""}</span>
-        <span className="mt-auto truncate pt-1 text-xs text-slate-500">{bed.doctorName}</span>
+        <span className="mt-2 truncate font-semibold leading-snug">{bed.patientName}</span>
+        <span className="text-xs text-slate-600">{bed.age !== null ? ageGender(bed.age, bed.gender) : ""}</span>
+        <span className="mt-auto truncate pt-1 text-xs text-slate-600">{bed.doctorName}</span>
       </button>
     );
   }
   if (bed.status === "FREE") {
     return (
-      <div className="group flex min-h-[112px] flex-col rounded-lg border border-dashed border-ink-300 bg-white p-3">
-        <span className="font-condensed text-lg font-semibold leading-none text-slate-400">{bed.code}</span>
-        <span className="mt-2 text-sm text-emerald-700">Free</span>
-        {canAdmit && <button onClick={onAdmit} className="mt-auto self-start text-sm font-medium text-brand-600 hover:underline">Admit here</button>}
+      <div className="group flex min-h-[116px] flex-col rounded-sheet border border-dashed border-[#8FA7AA] bg-transparent p-3">
+        <span className="figure text-[22px] text-slate-500">{bed.code}</span>
+        <span className="mt-2 text-sm font-medium text-emerald-800">Free</span>
+        {canAdmit && <button onClick={onAdmit} className="link mt-auto self-start text-sm">Admit here</button>}
       </div>
     );
   }
   const cleaning = bed.status === "CLEANING";
   return (
-    <div className={`flex min-h-[112px] flex-col rounded-lg border border-rule p-3 ${cleaning ? "bg-marigold-50" : "bg-slate-100"}`}>
-      <span className="font-condensed text-lg font-semibold leading-none text-slate-500">{bed.code}</span>
-      <span className={`mt-2 inline-flex items-center gap-1 text-sm ${cleaning ? "text-marigold-700" : "text-slate-500"}`}>
+    <div className={`flex min-h-[116px] flex-col rounded-sheet border p-3 ${cleaning ? "border-marigold-200 bg-marigold-50" : "border-rule bg-slate-200/70"}`}>
+      <span className="figure text-[22px] text-slate-600">{bed.code}</span>
+      <span className={`mt-2 inline-flex items-center gap-1 text-sm font-medium ${cleaning ? "text-marigold-700" : "text-slate-600"}`}>
         {cleaning && <Sparkles className="h-3.5 w-3.5" aria-hidden />}{cleaning ? "Being cleaned" : "Held"}
       </span>
-      {canClean && <button onClick={onReady} className="mt-auto self-start text-sm font-medium text-brand-600 hover:underline">Mark ready</button>}
+      {canClean && <button onClick={onReady} className="link mt-auto self-start text-sm">Mark ready</button>}
     </div>
   );
 }

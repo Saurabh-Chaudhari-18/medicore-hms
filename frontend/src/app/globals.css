@@ -2,13 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+/* "Ward board": see DESIGN.md. Mukta carries text, tables and forms in Marathi and English;
+   Anek is the signboard voice for tokens, bed codes, figures and page titles. */
+:root {
+  --font-text: "Mukta", "Anek Devanagari Variable", system-ui, sans-serif;
+  --font-display: "Anek Latin Variable", "Anek Devanagari Variable", "Mukta", system-ui, sans-serif;
+  /* Mukta is optically small, so the scale sits about one step above Tailwind's defaults. */
+  --fs-xs: 13px;    --lh-xs: 18px;
+  --fs-sm: 15px;    --lh-sm: 21px;
+  --fs-base: 16.5px; --lh-base: 25px;
+  --fs-lg: 19px;    --lh-lg: 26px;
+  --fs-xl: 21px;    --lh-xl: 28px;
+  --fs-2xl: 25px;   --lh-2xl: 31px;
+  --fs-3xl: 30px;   --lh-3xl: 36px;
+  --fs-4xl: 38px;   --lh-4xl: 42px;
+  --fs-5xl: 50px;   --lh-5xl: 1;
+}
+
+/* Print pages (A4 paper) keep their original type: IBM Plex at Tailwind's default sizes. */
+.print-classic {
+  --font-text: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", "IBM Plex Sans Devanagari", sans-serif;
+  --fs-xs: 0.75rem;   --lh-xs: 1rem;
+  --fs-sm: 0.875rem;  --lh-sm: 1.25rem;
+  --fs-base: 1rem;    --lh-base: 1.5rem;
+  --fs-lg: 1.125rem;  --lh-lg: 1.75rem;
+  --fs-xl: 1.25rem;   --lh-xl: 1.75rem;
+  --fs-2xl: 1.5rem;   --lh-2xl: 2rem;
+  --fs-3xl: 1.875rem; --lh-3xl: 2.25rem;
+  --fs-4xl: 2.25rem;  --lh-4xl: 2.5rem;
+  --fs-5xl: 3rem;     --lh-5xl: 1;
+  font-family: var(--font-text);
+  font-size: 15px;
+}
+.print-classic .font-condensed { font-stretch: normal; }
+
 @layer base {
   body {
-    @apply bg-paper font-sans text-[15px] text-ink antialiased;
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.45;
     font-feature-settings: "tnum" 1;
   }
   h1, h2, h3 {
     @apply text-ink;
+  }
+  ::selection {
+    @apply bg-marigold-200 text-ink;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
@@ -20,37 +60,81 @@
 
 @layer components {
   .input {
-    @apply w-full rounded-md border border-rule bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400
-      focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-paper disabled:text-slate-500;
+    @apply w-full rounded-md border border-[#A9BCBD] bg-white px-3 py-2 text-sm text-ink placeholder:text-[#7F8A9B]
+      focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-paper disabled:text-slate-500;
+  }
+  /* Selects and date/time pickers line up with text inputs (utilities such as h-11 still win). */
+  :where(select.input, input[type="date"].input, input[type="time"].input) {
+    height: 2.5rem;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white
-      hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white
+      hover:bg-brand-700 active:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-rule bg-white px-4 py-2 text-sm font-medium
-      text-ink hover:border-ink-300 hover:bg-paper disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-[#A9BCBD] bg-white px-4 py-2 text-sm font-medium
+      text-ink hover:border-brand-500 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60;
   }
-  /* A sheet: the white working surface. Flat, ruled, no shadow. */
+  /* A sheet on the limewash wall: white, one hairline rule, no shadow. */
   .card {
-    @apply rounded-lg border border-rule bg-white p-5;
+    @apply rounded-sheet border border-rule bg-white p-5;
   }
-  /* Register-style table header: quiet, sentence case. */
+  /* Register-style table header: a faint band, sentence case, never capitals. */
   .register-head {
-    @apply border-b border-rule bg-white text-[13px] font-medium text-slate-500;
+    @apply border-b border-rule bg-[#F5F8F8] text-xs font-semibold text-slate-600;
   }
   .register-head th {
     @apply py-2.5;
   }
   .card table tbody tr:hover {
-    @apply bg-paper/60;
+    @apply bg-brand-50/60;
   }
-  /* The OPD token: the hospital's own vocabulary, shown the same way everywhere. */
+  /* The OPD token: a haldi paper slip with notched edges, the same on every screen and on the TV. */
   .token {
-    @apply inline-flex h-9 min-w-9 items-center justify-center rounded-md bg-marigold-50 px-2 font-condensed text-xl
-      font-semibold leading-none text-marigold-700 ring-1 ring-inset ring-marigold-100;
+    @apply inline-flex h-9 min-w-[2.75rem] items-center justify-center rounded-[4px] bg-marigold-100 px-2.5 font-condensed text-xl
+      font-bold leading-none text-ink;
+    font-stretch: 80%;
+    -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle 4px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
   }
+  /* "Now serving": the solid slip. */
   .token-lg {
-    @apply inline-flex items-center justify-center rounded-xl bg-marigold-400 px-5 font-condensed font-bold leading-none text-ink;
+    @apply inline-flex items-center justify-center rounded-md bg-marigold-400 px-5 font-condensed font-bold leading-none text-ink;
+    font-stretch: 80%;
+    -webkit-mask: radial-gradient(circle 6px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 6px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle 6px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 6px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* New shared pieces (safe for any screen to use). */
+  /* The header row inside a sheet: title left, a link or note right. */
+  .sheet-head {
+    @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule px-5 py-3;
+  }
+  .sheet-title {
+    @apply text-base font-semibold text-ink;
+  }
+  .link {
+    @apply font-medium text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline;
+  }
+  /* Bed codes, UHIDs on boards, big figures: Anek condensed. */
+  .figure {
+    @apply font-condensed font-semibold leading-none tracking-tight text-ink;
+    font-stretch: 80%;
+  }
+  /* An alert line that must not be missed: abnormal result, out of stock, allergy, overdue. */
+  .alert-strip {
+    @apply flex items-start gap-2 rounded-md border border-red-200 border-l-4 border-l-red-700 bg-red-50 px-4 py-2.5 text-sm text-red-900;
+  }
+  .notice-strip {
+    @apply flex items-start gap-2 rounded-md border border-amber-200 border-l-4 border-l-amber-600 bg-amber-50 px-4 py-2.5 text-sm text-amber-900;
   }
 }
+
+/* Anek's width axis: condensed for numbers and codes, the way they are painted on a board. */
+.font-condensed { font-stretch: 80%; }
+.font-display { font-stretch: 92%; }
+.wordmark { font-family: var(--font-display); font-stretch: 118%; font-weight: 700; letter-spacing: -0.01em; }
