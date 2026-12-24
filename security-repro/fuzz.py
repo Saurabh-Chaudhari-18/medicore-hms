@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Sends malformed input to every backend route and lists every answer that is a 5xx or that leaks
+"""WARNING: POSTs {} to every route, which changes demo data (for example {} to /api/staff/<nurse>/status
+switches the nurse account off). Run it only against a throwaway database.
+Sends malformed input to every backend route and lists every answer that is a 5xx or that leaks
 internals (stack trace, SQL, class names, file paths). Uses the cookie jars written by login.sh.
   python3 -I fuzz.py [base-url] [backend-log]"""
 import http.cookiejar, json, re, subprocess, sys, time, urllib.request, urllib.error
@@ -8,6 +10,17 @@ LOG = sys.argv[2] if len(sys.argv) > 2 else "/tmp/app-secrobust-backend.log"
 DB = "medicore_dev_secrobust"
 ROLES = ["admin", "doctor", "nurse", "reception", "cashier", "lab", "pharmacy"]
 ROUTES = "/tmp/sr-routes.txt"
+SRC = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "backend/src/main/java/com/medicore/hms")
+
+def write_routes():
+    import glob
+    with open(ROUTES, "w") as out:
+        for f in glob.glob(SRC + "/**/*Controller.java", recursive=True):
+            s = open(f).read()
+            m = re.search(r'@RequestMapping\("([^"]*)"\)\s*(?:@[^\n]*\n\s*)*public class', s)
+            base = m.group(1) if m else ""
+            for mm in re.finditer(r'@(Get|Post|Put|Delete|Patch)Mapping(?:\((?:value\s*=\s*)?"([^"]*)"[^)]*\))?', s):
+                out.write(f"{mm.group(1).upper()} {base}{mm.group(2) or ''} {f}\n")
 
 def sql(q):
     return subprocess.run(["su", "postgres", "-c", f"psql -h /tmp -d {DB} -tAc \"{q}\""],
@@ -101,6 +114,7 @@ QUERY = ["date=2026-02-30", "date=99999-01-01", "date=+999999999-12-31", "from=2
          "hour=garbage", "admissionId=" + "0" * 40, "userId=x"]
 
 findings = []
+write_routes()
 routes = [l.split()[:2] for l in open(ROUTES)]
 for method, path in routes:
     url = fill(path)
