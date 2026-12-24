@@ -116,24 +116,20 @@ function ReceptionHome() {
                   <p className="truncate text-xs text-slate-600">{visits[0].departmentName}</p>
                 </div>
                 <div className="flex flex-1 items-center gap-4 px-4 py-4">
-                  <div className="text-center">
-                    {serving
-                      ? <span className="token-lg h-16 min-w-[4.5rem] text-[40px]" aria-label={`Now serving token ${serving.tokenNumber}`}>{serving.tokenNumber}</span>
-                      : <span className="flex h-16 min-w-[4.5rem] items-center justify-center rounded-md border border-dashed border-[#B9C9CA] text-xs text-slate-500">Free</span>}
-                    <p className="mt-1 text-xs text-slate-600">Now</p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="mb-1.5 text-xs text-slate-600">Next</p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {waiting.slice(0, 3).map((w) => <Token key={w.id} value={w.tokenNumber} />)}
-                      {waiting.length === 0 && <span className="text-sm text-slate-500">Nobody waiting</span>}
-                      {waiting.length > 3 && <span className="text-sm font-medium text-slate-600">+{waiting.length - 3}</span>}
-                    </div>
+                  {serving
+                    ? <span className="token-lg h-16 min-w-[4.5rem] text-[40px]" aria-label={`Now serving token ${serving.tokenNumber}`}>{serving.tokenNumber}</span>
+                    : <span className="flex h-16 min-w-[4.5rem] items-center justify-center rounded-md border border-dashed border-[#B9C9CA] text-xs text-slate-500">—</span>}
+                  <div className="min-w-0 text-sm leading-snug">
+                    <p className="font-semibold">{serving ? "With the doctor" : "No one with the doctor"}</p>
+                    <p className="text-slate-600"><span className="font-semibold text-ink">{waiting.length}</span> waiting, <span className="font-semibold text-ink">{seen}</span> seen</p>
                   </div>
                 </div>
-                <p className="border-t border-rule bg-[#F5F8F8] px-4 py-2 text-xs text-slate-600">
-                  <span className="font-semibold text-ink">{waiting.length}</span> waiting, <span className="font-semibold text-ink">{seen}</span> seen today
-                </p>
+                <div className="flex min-h-[3.25rem] flex-wrap items-center gap-1.5 border-t border-rule bg-[#F5F8F8] px-4 py-2">
+                  <span className="mr-1 text-xs text-slate-600">Next</span>
+                  {waiting.slice(0, 3).map((w) => <Token key={w.id} value={w.tokenNumber} />)}
+                  {waiting.length === 0 && <span className="text-sm text-slate-500">Nobody waiting</span>}
+                  {waiting.length > 3 && <span className="text-sm font-semibold text-slate-600">+{waiting.length - 3}</span>}
+                </div>
               </li>
             );
           })}

@@ -212,13 +212,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {canSearch ? <QuickSearch /> : <div />}
             {now && (
               <div className="ml-auto hidden items-center gap-3 text-right md:flex">
-                <div className="leading-tight">
+                <div className="hidden leading-tight lg:block">
                   <p className="text-sm text-ink">
                     {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(now)}
                   </p>
                   <p lang="mr" className="text-xs text-slate-600">{marathiDate(now)}</p>
                 </div>
-                <p className="border-l border-rule pl-3 font-condensed text-[28px] font-semibold leading-none tabular-nums text-ink">
+                <p className="font-condensed lg:border-l lg:border-rule lg:pl-3 text-[28px] font-semibold leading-none tabular-nums text-ink">
                   {new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })
                     .format(now).replace(/\s?(am|pm)$/i, "")}
                   <span className="ml-1 text-sm font-medium text-slate-600">
