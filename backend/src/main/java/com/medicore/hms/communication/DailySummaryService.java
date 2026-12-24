@@ -162,20 +162,21 @@ public class DailySummaryService {
     /** The figures as short lines for a phone screen. */
     static String lines(DailySummary s, String lang) {
         boolean mr = "mr".equals(lang);
+        java.util.function.Function<BigDecimal, String> r = v -> WhatsAppService.rupees(v.setScale(0, java.math.RoundingMode.HALF_UP));
         List<String> out = new ArrayList<>();
-        String rs = WhatsAppService.rupees(s.collectionsTotal());
-        String opd = WhatsAppService.rupees(s.collections().get(0).amount());
-        String ipdIn = WhatsAppService.rupees(s.collections().get(1).amount());
-        String ph = WhatsAppService.rupees(s.collections().get(2).amount());
+        String rs = r.apply(s.collectionsTotal());
+        String opd = r.apply(s.collections().get(0).amount());
+        String ipdIn = r.apply(s.collections().get(1).amount());
+        String ph = r.apply(s.collections().get(2).amount());
         if (mr) {
             out.add("ओपीडी: " + n(s.opdVisits(), true) + " रुग्ण (" + n(s.opdCompleted(), true) + " तपासले, "
                     + n(s.opdWaiting(), true) + " थांबलेले), नवीन नोंदणी " + n(s.newPatients(), true));
             out.add("आयपीडी: " + n(s.admissions(), true) + " दाखल, " + n(s.discharges(), true) + " डिस्चार्ज, "
                     + n(s.bedsOccupied(), true) + "/" + n(s.bedsTotal(), true) + " बेड भरलेले (" + n(s.occupancyPercent(), true) + "%)");
             out.add("आजची जमा: " + rs + " (ओपीडी " + opd + " · आयपीडी " + ipdIn + " · फार्मसी " + ph + ")");
-            out.add("बाकी: ओपीडी " + WhatsAppService.rupees(s.opdOutstanding()) + " (" + n(s.opdUnpaidBills(), true) + " बिले)"
-                    + " · दाखल रुग्णांचे " + WhatsAppService.rupees(s.ipdRunningBalance())
-                    + " · डिस्चार्ज झालेले " + n(s.ipdUnsettledCount(), true) + " रुग्ण " + WhatsAppService.rupees(s.ipdUnsettledAmount()));
+            out.add("बाकी: ओपीडी " + r.apply(s.opdOutstanding()) + " (" + n(s.opdUnpaidBills(), true) + " बिले)"
+                    + " · दाखल रुग्णांचे " + r.apply(s.ipdRunningBalance())
+                    + " · डिस्चार्ज झालेले " + n(s.ipdUnsettledCount(), true) + " रुग्ण " + r.apply(s.ipdUnsettledAmount()));
             out.add("लॅब: " + n(s.labPending(), true) + " रिपोर्ट बाकी" + (s.labUrgentPending() > 0 ? " (" + n(s.labUrgentPending(), true) + " तातडीचे)" : ""));
             out.add("औषध साठा: " + n(s.lowStock(), true) + " कमी, " + n(s.outOfStock(), true) + " संपलेले, "
                     + n(s.expiringSoon(), true) + " बॅच लवकर एक्सपायर");
@@ -185,9 +186,9 @@ public class DailySummaryService {
             out.add("IPD: " + s.admissions() + " admitted, " + s.discharges() + " discharged, " + s.bedsOccupied() + " of "
                     + s.bedsTotal() + " beds in use (" + s.occupancyPercent() + "%)");
             out.add("Collections: " + rs + " (OPD " + opd + " · IPD " + ipdIn + " · Pharmacy " + ph + ")");
-            out.add("Outstanding: OPD " + WhatsAppService.rupees(s.opdOutstanding()) + " on " + s.opdUnpaidBills() + " bills"
-                    + " · inpatients " + WhatsAppService.rupees(s.ipdRunningBalance())
-                    + " · " + s.ipdUnsettledCount() + " discharged unpaid " + WhatsAppService.rupees(s.ipdUnsettledAmount()));
+            out.add("Outstanding: OPD " + r.apply(s.opdOutstanding()) + " on " + s.opdUnpaidBills() + " bills"
+                    + " · inpatients " + r.apply(s.ipdRunningBalance())
+                    + " · " + s.ipdUnsettledCount() + " discharged unpaid " + r.apply(s.ipdUnsettledAmount()));
             out.add("Lab: " + s.labPending() + " reports pending" + (s.labUrgentPending() > 0 ? " (" + s.labUrgentPending() + " urgent)" : ""));
             out.add("Pharmacy: " + s.lowStock() + " medicines low, " + s.outOfStock() + " out of stock, "
                     + s.expiringSoon() + " batches expiring soon");

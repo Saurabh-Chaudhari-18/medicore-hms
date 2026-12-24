@@ -219,6 +219,8 @@ class PatientMessagingTests {
         call(post("/api/whatsapp/send"), cashier, Map.of("type", "APPOINTMENT_CONFIRMATION", "refId", visitMr.get("id").asText()),
                 status().isForbidden());
         call(post("/api/whatsapp/send"), reception, Map.of("type", "PRESCRIPTION", "refId", consultation), status().isForbidden());
+        call(get("/api/whatsapp/preview?type=PRESCRIPTION&refId=" + consultation), reception, null, status().isForbidden());
+        call(get("/api/whatsapp/preview?type=PRESCRIPTION&refId=" + consultation), cashier, null, status().isForbidden());
         call(get("/api/whatsapp/messages?patientId=" + marathi), cashier, null, status().isForbidden());
         call(get("/api/whatsapp/messages"), reception, null, status().isForbidden());
         assertThat(logCount(marathi)).isEqualTo(2);
@@ -280,13 +282,93 @@ class PatientMessagingTests {
         assertThat(reset.get("customised").asBoolean()).isFalse();
     }
 
+    // ------------------------------------------------------------------ 4. follow-up desk
+
+    @Test
+    void followUpDueTomorrowIsOnTheDeskAndReceptionMarksIt() throws Exception {
+        Cookie reception = login("reception@patilhospital.demo");
+        Cookie doctor = login("doctor@patilhospital.demo");
+        Cookie cashier = login("cashier@patilhospital.demo");
+        Cookie otherAdmin = login("admin@hospital-b.demo");
+        String patient = call(post("/api/patients"), reception, form(phone(), "mr", true), status().isCreated()).get("id").asText();
+        String consultation = finalizedVisit(reception, doctor, patient, 1);
+
+        JsonNode desk = call(get("/api/follow-up-desk"), reception, null, status().isOk());
+        JsonNode item = find(desk.get("followUps"), consultation);
+        assertThat(item).as("follow-up due tomorrow on the desk").isNotNull();
+        assertThat(item.get("overdueDays").asInt()).isEqualTo(-1);
+        assertThat(item.get("whatsappAllowed").asBoolean()).isTrue();
+        assertThat(item.get("messageType").asText()).isEqualTo("FOLLOW_UP_REMINDER");
+        assertThat(item.toString()).doesNotContain("Hypertension");   // no diagnosis for reception
+
+        JsonNode sent = call(post("/api/whatsapp/send"), reception, Map.of("type", "FOLLOW_UP_REMINDER", "refId", consultation), status().isOk());
+        assertThat(sent.get("text").asText()).contains("पुढील तपासणीची तारीख");
+        call(post("/api/follow-up-desk/marks"), reception,
+                Map.of("itemType", "FOLLOW_UP", "refId", consultation, "outcome", "NOT_REACHABLE", "note", "No answer"), status().isNoContent());
+        call(post("/api/follow-up-desk/marks"), reception,
+                Map.of("itemType", "FOLLOW_UP", "refId", consultation, "outcome", "COLLECTED"), status().isBadRequest());
+        call(post("/api/follow-up-desk/marks"), cashier,
+                Map.of("itemType", "FOLLOW_UP", "refId", consultation, "outcome", "CONTACTED"), status().isForbidden());
+        call(post("/api/follow-up-desk/marks"), otherAdmin,
+                Map.of("itemType", "FOLLOW_UP", "refId", consultation, "outcome", "CONTACTED"), status().isNotFound());
+        call(get("/api/follow-up-desk"), cashier, null, status().isForbidden());
+
+        item = find(call(get("/api/follow-up-desk"), reception, null, status().isOk()).get("followUps"), consultation);
+        assertThat(item.get("outcome").asText()).isEqualTo("NOT_REACHABLE");
+        assertThat(item.get("outcomeNote").asText()).isEqualTo("No answer");
+        assertThat(item.get("lastMessageAt").isNull()).isFalse();
+        assertThat(find(call(get("/api/follow-up-desk"), otherAdmin, null, status().isOk()).get("followUps"), consultation)).isNull();
+
+        // Once the patient is booked again, the follow-up leaves the desk by itself.
+        call(post("/api/appointments"), reception, Map.of("patientId", patient, "doctorId", doctorId(reception, "Dr. Sharad Patil"),
+                "walkIn", false, "date", com.medicore.hms.common.IndiaTime.today().plusDays(1).toString(), "time", "10:00"), status().isCreated());
+        assertThat(find(call(get("/api/follow-up-desk"), reception, null, status().isOk()).get("followUps"), consultation)).isNull();
+    }
+
+    // ------------------------------------------------------------------ 5. owner's daily summary
+
+    @Test
+    void dailySummaryGoesOnlyToTheOwnersNumberAndIsLogged() throws Exception {
+        Cookie admin = login("admin@patilhospital.demo");
+        Cookie reception = login("reception@patilhospital.demo");
+        call(get("/api/daily-summary"), reception, null, status().isForbidden());
+        call(post("/api/daily-summary/send"), reception, null, status().isForbidden());
+        call(put("/api/whatsapp/settings"), admin, Map.of("ownerPhone", "12345"), status().isBadRequest());
+        call(put("/api/whatsapp/settings"), admin, Map.of("hospitalNameMr", "पाटील हॉस्पिटल, चोपडा",
+                "ownerName", "Dr. Sharad Patil (owner)", "ownerPhone", "9800000090", "ownerLanguage", "en"), status().isOk());
+
+        JsonNode s = call(get("/api/daily-summary"), admin, null, status().isOk());
+        assertThat(s.get("bedsTotal").asInt()).isPositive();
+        assertThat(s.get("collections")).hasSize(3);
+        assertThat(s.get("ownerPhoneMasked").asText()).isEqualTo("XXXXXX0090");
+        assertThat(s.get("message").asText()).contains("OPD:").contains("Collections:").contains("Pharmacy:");
+        assertThat(s.toString()).doesNotContain("9800000090");
+
+        Integer before = jdbc.queryForObject("SELECT count(*) FROM whatsapp_messages WHERE message_type = 'DAILY_SUMMARY'", Integer.class);
+        JsonNode sent = call(post("/api/daily-summary/send"), admin, null, status().isOk());
+        assertThat(sent.get("url").asText()).startsWith("https://wa.me/919800000090?text=");
+        Integer after = jdbc.queryForObject("SELECT count(*) FROM whatsapp_messages WHERE message_type = 'DAILY_SUMMARY'", Integer.class);
+        assertThat(after).isEqualTo(before + 1);
+        // The daily summary cannot be pushed through the patient message route to some other number.
+        call(post("/api/whatsapp/send"), admin, Map.of("type", "DAILY_SUMMARY", "refId", UUID.randomUUID().toString()), status().isBadRequest());
+    }
+
+    private static JsonNode find(JsonNode list, String refId) {
+        for (JsonNode n : list) if (n.get("refId").asText().equals(refId)) return n;
+        return null;
+    }
+
     /** A walk-in seen by Dr. Sharad Patil, with one medicine and a follow-up in five days. */
     private String finalizedVisit(Cookie reception, Cookie doctor, String patientId) throws Exception {
+        return finalizedVisit(reception, doctor, patientId, 5);
+    }
+
+    private String finalizedVisit(Cookie reception, Cookie doctor, String patientId, int followUpInDays) throws Exception {
         String appointment = walkIn(reception, patientId).get("id").asText();
         String consultation = call(post("/api/consultations"), doctor, Map.of("appointmentId", appointment),
                 status().isOk()).get("id").asText();
         call(put("/api/consultations/" + consultation), doctor, Map.of("diagnosis", "Hypertension, follow-up",
-                "followUpDate", com.medicore.hms.common.IndiaTime.today().plusDays(5).toString(),
+                "followUpDate", com.medicore.hms.common.IndiaTime.today().plusDays(followUpInDays).toString(),
                 "prescription", List.of(Map.of("medicineName", "Amlodipine 5 mg Tablet", "dose", "1 tablet",
                         "frequency", "OD", "duration", "30 days", "instructions", "Same time daily"))), status().isOk());
         call(post("/api/consultations/" + consultation + "/finalize"), doctor, null, status().isOk());

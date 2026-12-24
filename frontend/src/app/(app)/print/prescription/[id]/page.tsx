@@ -102,7 +102,7 @@ export default function PrescriptionPrintPage() {
 
       {c.labTests.length > 0 && <p className="mb-3 text-sm"><span className="font-semibold">Investigations:</span> {c.labTests.join(", ")}</p>}
       {c.treatmentPlan && <p className="mb-3 whitespace-pre-line text-sm"><span className="font-semibold">Advice:</span> {c.treatmentPlan}</p>}
-      {c.followUpDate && <p className="mb-3 text-sm"><span className="font-semibold">{bi("Follow-up on", lang)}:</span> {lang === "both" && directions?.followUpMarathi ? directions.followUpMarathi : formatDate(c.followUpDate)}</p>}
+      {c.followUpDate && <p className="mb-3 text-sm"><span className="font-semibold">{bi("Follow-up on", lang)}:</span> {formatDate(c.followUpDate)}{lang === "both" && directions?.followUpMarathi && <span lang="mr"> · {directions.followUpMarathi}</span>}</p>}
       {c.prescription.length > 0 && <PrintSentence which="medicines" lang={lang} className="mb-3 text-sm" />}
 
       <div className="mt-16 flex justify-end">

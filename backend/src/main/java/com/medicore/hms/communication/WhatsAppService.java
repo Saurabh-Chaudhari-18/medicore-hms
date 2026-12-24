@@ -85,6 +85,10 @@ public class WhatsAppService {
     @Transactional(readOnly = true)
     public Preview preview(MessageType type, UUID refId) {
         CurrentUser me = CurrentUser.get();
+        // The text can hold clinical or money details: only those who send this kind of message see it.
+        if (!type.senders().contains(me.role())) {
+            throw new AccessDeniedException("Your role cannot send the " + type.label().toLowerCase() + " message");
+        }
         Draft d = draft(me, type, refId);
         String text = d.values() == null ? null : text(me.hospitalId(), d);
         String reason = reason(me, d);
@@ -427,7 +431,10 @@ public class WhatsAppService {
         v.put("date", MarathiDirections.date(IndiaTime.today(), lang));
         v.put("total", rupees(bill.total()));
         v.put("paid", rupees(bill.paid()));
-        v.put("balance", rupees(bill.balance()));
+        // More paid in advance than billed so far: say what is left, never a minus amount.
+        v.put("balance", bill.balance().signum() >= 0 ? rupees(bill.balance())
+                : "mr".equals(lang) ? "₹0 (" + rupees(bill.balance().negate()) + " आगाऊ रक्कम शिल्लक)"
+                : "₹0 (" + rupees(bill.balance().negate()) + " advance left)");
         return draft(MessageType.IPD_BILL, admissionId, r, v, null);
     }
 

@@ -3,7 +3,7 @@
 import { MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { formatDate, formatShortDateTime } from "@/lib/format";
+import { formatDateTime, formatShortDateTime } from "@/lib/format";
 import { messageTypeLabel } from "@/lib/whatsapp";
 import type { PatientDetail, WhatsAppLogEntry } from "@/lib/types";
 
@@ -28,7 +28,7 @@ export function PatientMessagesPanel({ patient }: { patient: PatientDetail }) {
           <dt className="text-[13px] text-slate-500">WhatsApp messages</dt>
           <dd className="mt-0.5">
             {patient.whatsappConsent
-              ? <>Agreed{patient.whatsappConsentAt ? ` on ${formatDate(patient.whatsappConsentAt.slice(0, 10))}` : ""}, to {patient.phone}</>
+              ? <>Agreed{patient.whatsappConsentAt ? ` on ${formatDateTime(patient.whatsappConsentAt).split(",")[0]}` : ""}, to {patient.phone}</>
               : <span className="text-slate-600">Not agreed. Messages cannot be sent until the patient says yes (Edit details).</span>}
           </dd>
         </div>
