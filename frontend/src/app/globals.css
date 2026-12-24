@@ -63,6 +63,10 @@
     @apply w-full rounded-md border border-[#A9BCBD] bg-white px-3 py-2 text-sm text-ink placeholder:text-[#7F8A9B]
       focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-paper disabled:text-slate-500;
   }
+  /* Selects and date/time pickers line up with text inputs (utilities such as h-11 still win). */
+  :where(select.input, input[type="date"].input, input[type="time"].input) {
+    height: 2.5rem;
+  }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white
       hover:bg-brand-700 active:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60;

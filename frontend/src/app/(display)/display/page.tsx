@@ -14,8 +14,10 @@ import type { QueueBoard } from "@/lib/types";
 const REFRESH_MS = 5000;
 
 function useClock() {
-  const [now, setNow] = useState(() => new Date());
+  // Starts empty and fills in after the page loads, so the server-rendered page and the browser agree.
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
@@ -103,9 +105,9 @@ export default function QueueDisplayPage() {
     );
   }
 
-  const time = now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-  const date = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
-  const dateMr = marathiDate(now);
+  const time = now ? now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "";
+  const date = now ? now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }) : "";
+  const dateMr = now ? marathiDate(now) : "";
   const doctors = board?.doctors ?? [];
   const cols = doctors.length <= 4 ? "lg:grid-cols-2" : "lg:grid-cols-2 2xl:grid-cols-3";
 

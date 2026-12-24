@@ -54,24 +54,24 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-brand-800 px-14 py-11 text-white lg:flex lg:flex-col">
+      <section className="relative hidden overflow-hidden bg-brand-800 px-14 py-11 text-white lg:flex lg:flex-col [@media(max-height:820px)]:py-8">
         <div className="flex items-center gap-2.5">
           <Mark size={34} />
           <span className="wordmark text-[22px] text-white">MediCore</span>
         </div>
 
-        <div className="my-auto max-w-[560px] py-10">
+        <div className="my-auto max-w-[560px] py-10 [@media(max-height:820px)]:py-6">
           <h1 className="font-display text-[44px] font-semibold leading-[1.08] tracking-[-0.01em] text-white">
             Every desk in your hospital, on one record.
           </h1>
           <p lang="mr" className="mt-3 text-xl text-brand-100">रुग्णालयाचा प्रत्येक विभाग, एकाच नोंदीवर.</p>
 
-          <ul className="mt-10 border-t border-white/15" aria-label="Desks MediCore runs">
+          <ul className="mt-10 border-t border-white/15 [@media(max-height:820px)]:mt-6" aria-label="Desks MediCore runs">
             {directory.map((d) => (
-              <li key={d.en} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-white/15 py-3">
+              <li key={d.en} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-white/15 py-3 [@media(max-height:820px)]:py-2">
                 <span>
                   <span className="block text-lg font-semibold leading-tight">{d.en}</span>
-                  <span className="block text-sm text-brand-100/80">{d.where}</span>
+                  <span className="block text-sm text-brand-100/80 [@media(max-height:820px)]:hidden">{d.where}</span>
                 </span>
                 <span lang="mr" className="font-display text-xl font-medium text-marigold-400">{d.mr}</span>
               </li>
