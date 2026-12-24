@@ -3,7 +3,9 @@
 import { Maximize, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Mark } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { marathiDate } from "@/lib/marathi";
 import type { QueueBoard } from "@/lib/types";
 
 // The waiting-room TV. It shows token numbers and doctor names only: the screen faces the public,
@@ -90,12 +92,12 @@ export default function QueueDisplayPage() {
 
   if (problem === "signin" || problem === "forbidden") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-ink p-8 text-center text-white">
+      <main className="flex min-h-screen items-center justify-center bg-brand-900 p-8 text-center text-white">
         <div>
-          <p className="text-2xl font-semibold">
+          <p className="font-display text-3xl font-semibold">
             {problem === "signin" ? "This screen needs a signed-in reception or admin account." : "Only reception and admin accounts can open the waiting-room screen."}
           </p>
-          <Link href="/login" className="mt-6 inline-block rounded-md bg-marigold-400 px-5 py-2.5 font-medium text-ink">Sign in</Link>
+          <Link href="/login" className="mt-6 inline-block rounded-md bg-marigold-400 px-5 py-2.5 font-semibold text-ink">Sign in</Link>
         </div>
       </main>
     );
@@ -103,28 +105,32 @@ export default function QueueDisplayPage() {
 
   const time = now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
   const date = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const dateMr = marathiDate(now);
   const doctors = board?.doctors ?? [];
-  const cols = doctors.length <= 2 ? "lg:grid-cols-2" : doctors.length <= 4 ? "lg:grid-cols-2 2xl:grid-cols-4" : "lg:grid-cols-3";
+  const cols = doctors.length <= 4 ? "lg:grid-cols-2" : "lg:grid-cols-2 2xl:grid-cols-3";
 
   return (
-    <main className="flex min-h-screen flex-col bg-ink-900 text-white">
-      <header className="flex items-center justify-between gap-6 border-b border-white/10 px-10 py-6">
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-marigold-400 font-condensed text-2xl font-bold text-ink" aria-hidden>M</span>
-          <div>
-            <p className="text-2xl font-semibold tracking-tight">{board?.hospitalName ?? "OPD"}</p>
-            <p className="text-base text-ink-300">OPD queue · {date}</p>
+    <main className="flex min-h-screen flex-col bg-brand-900 text-white">
+      <header className="flex items-center justify-between gap-6 border-b-4 border-marigold-400 bg-brand-800 px-10 py-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <Mark size={52} />
+          <div className="min-w-0">
+            <p className="truncate font-display text-[28px] font-semibold leading-tight">{board?.hospitalName ?? "OPD"}</p>
+            <p className="text-lg text-brand-100">
+              OPD queue <span lang="mr" className="ml-1">ओपीडी रांग</span>
+              <span className="ml-4 text-brand-100/80">{date}</span><span lang="mr" className="ml-3 text-brand-100/80">{dateMr}</span>
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-6">
-          <p className="font-condensed text-5xl font-semibold tabular-nums" aria-label="Time">{time}</p>
+          <p className="font-condensed text-[56px] font-semibold leading-none tabular-nums [font-stretch:80%]" aria-label="Time">{time}</p>
           <div className="flex gap-2 opacity-60 hover:opacity-100 focus-within:opacity-100">
-            <button onClick={toggleSound} className="rounded-md border border-white/15 p-2.5 hover:bg-white/10"
+            <button onClick={toggleSound} className="rounded-md border border-white/20 p-2.5 hover:bg-white/10"
                     aria-label={sound ? "Turn the chime off" : "Turn the chime on"} title={sound ? "Chime on" : "Chime off"}>
               {sound ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
             </button>
             <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => undefined)}
-                    className="rounded-md border border-white/15 p-2.5 hover:bg-white/10" aria-label="Full screen" title="Full screen">
+                    className="rounded-md border border-white/20 p-2.5 hover:bg-white/10" aria-label="Full screen" title="Full screen">
               <Maximize className="h-5 w-5" />
             </button>
           </div>
@@ -132,41 +138,45 @@ export default function QueueDisplayPage() {
       </header>
 
       {problem === "offline" && (
-        <p className="bg-red-900/60 px-10 py-2 text-sm">Connection lost. Showing the last known queue and retrying every few seconds.</p>
+        <p className="bg-red-800 px-10 py-2 text-base font-medium">Connection lost. Showing the last known queue and retrying every few seconds.</p>
       )}
 
-      <section className={`grid flex-1 content-start gap-6 p-10 ${cols}`} aria-live="polite">
+      <section className={`grid flex-1 content-start gap-5 px-10 py-7 ${cols}`} aria-live="polite">
         {board && doctors.length === 0 && (
-          <p className="col-span-full mt-20 text-center text-3xl text-ink-300">The OPD queue opens with the first token of the day.</p>
+          <p className="col-span-full mt-20 text-center text-3xl text-brand-100">
+            The OPD queue opens with the first token of the day.
+            <span lang="mr" className="mt-3 block text-2xl">दिवसाच्या पहिल्या टोकनपासून रांग सुरू होईल.</span>
+          </p>
         )}
         {doctors.map((d) => {
           const flashing = flash[d.doctorId] && Date.now() - flash[d.doctorId] < 8000;
           return (
             <article key={d.doctorId}
-                     className={`flex flex-col overflow-hidden rounded-2xl border bg-ink transition-colors duration-700 ${flashing ? "border-marigold-400" : "border-white/10"}`}>
-              <div className="border-b border-white/10 px-7 py-5">
-                <p className="text-2xl font-semibold">{d.doctorName}</p>
-                <p className="text-lg text-ink-300">{d.departmentName}</p>
+                     className={`flex flex-col overflow-hidden rounded-lg border-2 bg-brand-800 transition-colors duration-700 ${flashing ? "border-marigold-400" : "border-white/10"}`}>
+              <div className="border-b border-white/10 px-7 py-4">
+                <p className="font-display text-[30px] font-semibold leading-tight">{d.doctorName}</p>
+                <p className="text-lg text-brand-100">{d.departmentName}</p>
               </div>
-              <div className="flex flex-1 items-center gap-8 px-7 py-7">
+              <div className="flex flex-1 flex-wrap items-center gap-x-8 gap-y-5 px-7 py-6">
                 <div>
-                  <p className="text-lg text-ink-300">Now serving</p>
+                  <p className="text-lg text-brand-100">Now serving <span lang="mr" className="ml-1">आता तपासणी</span></p>
                   {d.nowServing !== null ? (
-                    <p className={`mt-2 inline-flex h-32 min-w-36 items-center justify-center rounded-2xl px-6 font-condensed text-[104px] font-bold leading-none tabular-nums ${
-                      flashing ? "animate-pulse bg-marigold-400 text-ink" : "bg-marigold-400 text-ink"}`}>{d.nowServing}</p>
+                    <p className={`token-lg mt-2 h-32 min-w-40 px-6 text-[108px] tabular-nums 2xl:h-40 2xl:min-w-48 2xl:text-[136px] ${flashing ? "animate-pulse" : ""}`}>{d.nowServing}</p>
                   ) : (
-                    <p className="mt-2 flex h-32 min-w-36 items-center justify-center rounded-2xl border border-dashed border-white/15 px-6 text-xl text-ink-400">Please wait</p>
+                    <p className="mt-2 flex h-32 min-w-40 flex-col items-center justify-center rounded-lg border-2 border-dashed border-white/20 px-6 text-xl text-brand-100">
+                      Please wait<span lang="mr" className="text-lg">कृपया थांबा</span>
+                    </p>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg text-ink-300">Next</p>
+                  <p className="text-lg text-brand-100">Next <span lang="mr" className="ml-1">पुढील</span></p>
                   <div className="mt-2 flex flex-wrap gap-3">
-                    {d.next.length === 0 && <span className="text-xl text-ink-400">No one waiting</span>}
+                    {d.next.length === 0 && <span className="text-xl text-brand-100">No one waiting</span>}
                     {d.next.map((n) => (
-                      <span key={n} className="inline-flex h-16 min-w-16 items-center justify-center rounded-xl bg-white/10 px-3 font-condensed text-5xl font-semibold tabular-nums">{n}</span>
+                      <span key={n} className="token h-16 min-w-[4.5rem] bg-white/15 px-3 text-[48px] text-white">{n}</span>
                     ))}
                   </div>
-                  {d.waiting > d.next.length && <p className="mt-3 text-base text-ink-300">and {d.waiting - d.next.length} more waiting</p>}
+                  {d.waiting > d.next.length && <p className="mt-3 text-lg text-brand-100">and {d.waiting - d.next.length} more waiting</p>}
                 </div>
               </div>
             </article>
@@ -174,7 +184,7 @@ export default function QueueDisplayPage() {
         })}
       </section>
 
-      <footer className="flex items-center justify-between gap-6 border-t border-white/10 px-10 py-5 text-xl text-ink-300">
+      <footer className="flex items-center justify-between gap-6 bg-brand-800 px-10 py-4 text-xl text-brand-100">
         <p>Please wait for your token number to be called.</p>
         <p lang="mr">कृपया आपला टोकन क्रमांक पुकारला जाईपर्यंत प्रतीक्षा करा.</p>
       </footer>
