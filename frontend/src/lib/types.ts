@@ -607,3 +607,18 @@ export interface IcuPatient {
   bpDiastolic: number | null; spo2: number | null; respRate: number | null; temperatureC: number | null; ventMode: string | null;
   flagCount: number; balance24h: number; runningInfusions: number;
 }
+
+// ---------------------------------------------------------------- Clinical: medication chart (MAR)
+
+export type DoseState = "GIVEN" | "HELD" | "REFUSED" | "DUE" | "OVERDUE" | "UPCOMING" | "NOT_CHARTED";
+export interface MarDose { scheduledAt: string | null; state: DoseState | null; administrationId: string | null; status: "GIVEN" | "HELD" | "REFUSED" | null; givenAt: string | null; note: string | null; recordedByName: string | null }
+export interface MarOrder {
+  id: string; medicineId: string | null; medicineName: string; dose: string; route: string; frequency: string; instructions: string | null;
+  startAt: string; stopAt: string | null; active: boolean; orderedByName: string | null; createdAt: string; stoppedAt: string | null;
+  stoppedByName: string | null; stopReason: string | null; doses: MarDose[]; asNeeded: MarDose[];
+}
+export interface Mar { admissionId: string; date: string; open: boolean; dueNow: number; overdue: number; orders: MarOrder[] }
+export interface DueDose {
+  admissionId: string; bedCode: string; wardName: string; patientName: string; uhid: string; orderId: string; medicineName: string;
+  dose: string; route: string; scheduledAt: string; state: "DUE" | "OVERDUE";
+}

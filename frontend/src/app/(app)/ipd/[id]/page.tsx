@@ -15,6 +15,7 @@ import { useSession } from "@/lib/session";
 import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
 import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
 import { IcuChartTab } from "@/components/clinical/IcuChartTab";
+import { MedicationChart } from "@/components/clinical/MedicationChart";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
@@ -93,7 +94,8 @@ export default function AdmissionPage() {
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
           {activeTab === "icu" && <IcuChartTab admissionId={s.id} />}
           {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}
-          {activeTab === "medicines" && <MedicinesTab admissionId={s.id} />}
+          {activeTab === "medicines" && <div className="space-y-5">{clinical && <MedicationChart admissionId={s.id} />}
+            {clinical && <h3 className="font-semibold">Issued from the pharmacy</h3>}<MedicinesTab admissionId={s.id} /></div>}
           {activeTab === "bill" && a.bill && <BillTab a={a} role={me.role} onSaved={load} />}
           {activeTab === "discharge" && <DischargeTab a={a} canDischarge={open && me.role === "DOCTOR"} onSaved={(d) => { setA(d); setNotice("Patient discharged. The bed is marked for cleaning."); }} />}
         </div>

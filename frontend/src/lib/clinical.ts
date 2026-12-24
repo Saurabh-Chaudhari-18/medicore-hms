@@ -124,3 +124,17 @@ export function ml(n: number, signed = false): string {
   const s = new Intl.NumberFormat("en-IN").format(Math.abs(n));
   return `${signed ? (n > 0 ? "+" : n < 0 ? "−" : "") : n < 0 ? "−" : ""}${s} ml`;
 }
+
+export const frequencyLabel: Record<string, string> = {
+  OD: "Once a day", BD: "Twice a day", TDS: "Three times a day", QID: "Four times a day", Q4H: "Every 4 hours", Q6H: "Every 6 hours",
+  Q8H: "Every 8 hours", Q12H: "Every 12 hours", HS: "At bedtime", STAT: "Once, now", SOS: "When needed",
+};
+export const routeLabel: Record<string, string> = {
+  PO: "By mouth", IV: "IV", IM: "IM", SC: "Subcutaneous", SL: "Under the tongue", PR: "Rectal", NEB: "Nebulised", INH: "Inhaled",
+  TOP: "On the skin", NG: "Through RT",
+};
+
+/** "14:00" in India time. */
+export function clock(instant: string): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date(instant));
+}
