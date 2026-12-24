@@ -20,6 +20,12 @@ export default function DayEndCashPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    // A link can open a given day: /cash?date=2026-12-24
+    const d = new URLSearchParams(window.location.search).get("date");
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) setDate(d);
+  }, []);
+
   const load = useCallback(() => {
     const params = new URLSearchParams({ date });
     if (userId) params.set("userId", userId);
@@ -114,7 +120,7 @@ export default function DayEndCashPage() {
                         <tr key={e.number + e.at}>
                           <td className="px-4 py-2 tabular-nums text-slate-500">{formatTime(new Date(e.at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" }))}</td>
                           <td className="whitespace-nowrap px-4 py-2">{e.number}</td>
-                          <td className="px-4 py-2">{cashKindLabel[e.kind] ?? e.kind}</td>
+                          <td className="whitespace-nowrap px-4 py-2">{cashKindLabel[e.kind] ?? e.kind}</td>
                           <td className="px-4 py-2">{e.patientName ?? "—"}</td>
                           <td className="px-4 py-2">{e.mode === "CASH" ? "Cash" : e.mode === "UPI" ? "UPI" : "Card"}{e.reference ? <span className="block text-xs text-slate-500">{e.reference}</span> : null}</td>
                           <td className={`px-4 py-2 text-right tabular-nums ${Number(e.amount) < 0 ? "text-marigold-700" : ""}`}>{Number(e.amount) < 0 ? "− " : ""}{money(Math.abs(Number(e.amount)))}</td>
@@ -151,7 +157,7 @@ export default function DayEndCashPage() {
 }
 
 function ClosePanel({ report, onClosed }: { report: CashDayReport; onClosed: (r: CashDayReport) => void }) {
-  const [opening, setOpening] = useState("2000");
+  const [opening, setOpening] = useState(String(report.history[0]?.openingFloat ?? 2000));
   const [counted, setCounted] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);

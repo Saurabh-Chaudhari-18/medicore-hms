@@ -53,7 +53,7 @@ export default function IpdBillPrint() {
           ))}
         </tbody>
       </table>
-      <div className="ml-auto w-72 space-y-1">
+      <div className="ml-auto w-96 space-y-1">
         {Object.entries(b.byCategory).filter(([, v]) => Number(v) > 0).map(([k, v]) => (
           <p key={k} className="flex justify-between text-slate-600"><span>{chargeCategoryLabel[k] ?? k}</span><span>{formatINR(v)}</span></p>
         ))}

@@ -62,7 +62,7 @@ export function PayerFields({ value, onChange, errors = {}, narrow = false }: {
       </Field>
       {t !== "SELF" && (
         <>
-          <Field label={cardLabel[t]} error={errors["payer.cardNumber"]}>
+          <Field label={cardLabel[t]} error={errors["payer.cardNumber"]} className={isScheme(t) && !narrow ? "sm:col-span-2 sm:max-w-sm" : ""}>
             <input className="input" required maxLength={40} value={value.cardNumber} onChange={(e) => set("cardNumber", e.target.value)} />
           </Field>
           {t === "INSURANCE" && (
@@ -81,12 +81,14 @@ export function PayerFields({ value, onChange, errors = {}, narrow = false }: {
               <input className="input" maxLength={150} value={value.tpaName} onChange={(e) => set("tpaName", e.target.value)} placeholder="For example: Medi Assist TPA" />
             </Field>
           )}
-          <Field label="Claim contact" hint={isScheme(t) ? "Usually the Arogyamitra at the scheme desk" : "TPA desk or HR person who follows up"}>
-            <input className="input" maxLength={150} value={value.contactName} onChange={(e) => set("contactName", e.target.value)} />
-          </Field>
-          <Field label="Contact's phone" error={errors["payer.contactPhone"]}>
-            <input className="input" inputMode="numeric" maxLength={12} value={value.contactPhone} onChange={(e) => set("contactPhone", e.target.value.replace(/\D/g, ""))} />
-          </Field>
+          <div className={`grid gap-4 sm:col-span-2 ${narrow ? "" : "sm:grid-cols-2"}`}>
+            <Field label="Claim contact" hint={isScheme(t) ? "Usually the Arogyamitra at the scheme desk" : "TPA desk or HR person who follows up"}>
+              <input className="input" maxLength={150} value={value.contactName} onChange={(e) => set("contactName", e.target.value)} />
+            </Field>
+            <Field label="Contact's phone" error={errors["payer.contactPhone"]}>
+              <input className="input" inputMode="numeric" maxLength={12} value={value.contactPhone} onChange={(e) => set("contactPhone", e.target.value.replace(/\D/g, ""))} />
+            </Field>
+          </div>
           <Field label="Note" className="sm:col-span-2">
             <input className="input" maxLength={300} value={value.notes} onChange={(e) => set("notes", e.target.value)}
                    placeholder={isScheme(t) ? "For example: card verified on the portal" : "For example: cashless, ₹3 lakh sum insured"} />

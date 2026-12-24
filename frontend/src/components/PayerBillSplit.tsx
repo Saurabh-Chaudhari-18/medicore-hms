@@ -64,8 +64,8 @@ export function PayerBillPrintLines({ bill }: { bill: IpdBill }) {
   if (!p || p.payerType === "SELF") return null;
   return (
     <>
-      <p className="flex justify-between"><span>Covered by {p.payerLabel}{p.payerName ? ` (${p.payerName})` : ""}{p.amountFinal ? "" : ", expected"}</span><span>− {formatINR(p.covered)}</span></p>
-      {Number(p.notRecoverable) > 0 && <p className="flex justify-between text-slate-600"><span>Above the package, borne by the hospital</span><span>− {formatINR(p.notRecoverable)}</span></p>}
+      <p className="flex justify-between"><span>Covered by {p.payerLabel}{p.payerName ? ` (${p.payerName})` : ""}{p.amountFinal ? "" : ", expected"}</span><span className="whitespace-nowrap pl-3">− {formatINR(p.covered)}</span></p>
+      {Number(p.notRecoverable) > 0 && <p className="flex justify-between text-slate-600"><span>Above the package, borne by the hospital</span><span className="whitespace-nowrap pl-3">− {formatINR(p.notRecoverable)}</span></p>}
       <p className="flex justify-between border-t border-slate-300 pt-1 font-semibold"><span>Patient&apos;s share</span><span>{formatINR(p.patientShare)}</span></p>
     </>
   );

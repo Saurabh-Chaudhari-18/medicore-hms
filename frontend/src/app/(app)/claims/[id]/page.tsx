@@ -173,7 +173,7 @@ function NextStep({ c, onDone }: { c: ClaimDetail; onDone: (d: ClaimDetail, msg:
           {c.actions.map((a) => (
             <button key={a} type="button" role="radio" aria-checked={action === a} onClick={() => choose(a)}
                     className={`rounded-full border px-3 py-1 text-sm ${action === a ? "border-brand-600 bg-brand-600 text-white" : "border-rule bg-white hover:border-brand-500"}`}>
-              {claimActionLabel[a].replace(/^Record /, "")}
+              {(() => { const t = claimActionLabel[a].replace(/^Record /, ""); return t.charAt(0).toUpperCase() + t.slice(1); })()}
             </button>
           ))}
         </div>
