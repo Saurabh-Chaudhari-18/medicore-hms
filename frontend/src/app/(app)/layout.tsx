@@ -108,7 +108,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       aria-label="Main menu"
     >
       {/* The counter board: which hospital, which desk. */}
-      <div className="relative bg-brand-800 px-5 pb-4 pt-4 text-white">
+      <div className="relative bg-brand-800 px-5 pb-3 pt-3.5 text-white">
         <div className="flex items-center gap-2">
           <Mark size={26} />
           <span className="wordmark text-[15px] text-brand-100">MediCore</span>
@@ -116,21 +116,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="mt-3 font-display text-[17px] font-semibold leading-[1.2]" title={me.hospitalName}>{me.hospitalName}</p>
-        <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-white/15 pt-2.5">
+        <p className="mt-2.5 font-display text-[17px] font-semibold leading-[1.2]" title={me.hospitalName}>{me.hospitalName}</p>
+        <div className="mt-2.5 flex items-baseline justify-between gap-2 border-t border-white/15 pt-2">
           <span className="text-sm font-semibold text-marigold-400">{desk.en}</span>
           <span lang="mr" className="text-sm text-brand-100">{desk.mr}</span>
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-3">
+      <nav className="flex-1 overflow-y-auto px-3 py-2.5">
         {sections.map((section, i) => {
           const name = section.title ? sectionNames[section.title] ?? { en: section.title, mr: "" } : null;
           const folds = !!section.title && FOLDING.has(section.title);
           const hasActive = section.items.some(isActive);
           const open = !folds || hasActive || !!unfolded[section.title!];
           return (
-            <div key={section.title ?? `main-${i}`} className={i > 0 ? "mt-3 border-t border-[#CCD8D8] pt-3" : ""}>
+            <div key={section.title ?? `main-${i}`} className={i > 0 ? "mt-2 border-t border-[#CCD8D8] pt-2" : ""}>
               {name && (
                 folds ? (
                   <button onClick={() => toggle(section.title!, !open)} aria-expanded={open} disabled={hasActive}
@@ -156,20 +156,33 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
-      <div className="border-t border-[#CCD8D8] px-3 py-3">
-        <div className="flex items-center gap-3 px-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white" aria-hidden>{initials(me.fullName)}</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-ink">{me.fullName}</p>
-            <p className="truncate text-xs text-slate-600">{roleLabel[me.role]}</p>
-          </div>
+      <div className="border-t border-[#CCD8D8] px-3 py-2.5">
+        <div className="flex items-center gap-1">
+          {(() => {
+            // The signed-in person; their name opens their own page (the first "You" item, My account).
+            const own = personal[0];
+            const active = own ? isActive(own) : false;
+            const inner = (
+              <>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white" aria-hidden>{initials(me.fullName)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold leading-tight text-ink">{me.fullName}</span>
+                  <span className="block truncate text-xs text-slate-600">{roleLabel[me.role]}</span>
+                </span>
+              </>
+            );
+            return own ? (
+              <Link href={own.href} aria-current={active ? "page" : undefined} title={own.label}
+                    className={`flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-1.5 ${active ? "bg-white ring-2 ring-brand-600" : "hover:bg-white"}`}>{inner}</Link>
+            ) : <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1.5">{inner}</div>;
+          })()}
           <button onClick={logout} className="rounded-md p-2 text-slate-600 hover:bg-white hover:text-ink" title="Sign out" aria-label="Sign out">
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         </div>
-        {personal.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1 px-1">
-            {personal.map((item) => {
+        {personal.length > 1 && (
+          <div className="mt-1.5 flex flex-wrap gap-1 px-1">
+            {personal.slice(1).map((item) => {
               const Icon = item.icon;
               const active = isActive(item);
               return (
@@ -225,7 +238,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   const mr = navMarathi[item.href];
-  const className = `group flex items-center gap-3 rounded-md px-3 py-[7px] transition-colors ${
+  const className = `group flex items-center gap-3 rounded-md px-3 py-[5px] transition-colors ${
     active ? "bg-brand-600 text-white" : "text-ink-700 hover:bg-white hover:text-ink"
   }`;
   const body = (
