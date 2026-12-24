@@ -278,6 +278,11 @@ export interface TodaySummary {
   collectionsByMode: Record<PaymentMode, number>;
   outstanding: number;
   pendingDiscounts: number;
+  /** Every counter together (OPD, inpatient, pharmacy); scheme and insurer money is not included. */
+  ipdCollections: number;
+  pharmacyCollections: number;
+  allCollections: number;
+  allCollectionsByMode: Record<PaymentMode, number>;
 }
 
 export interface ReportTotals {

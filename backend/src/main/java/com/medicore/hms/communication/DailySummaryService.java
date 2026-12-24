@@ -76,14 +76,9 @@ public class DailySummaryService {
         Instant from = IndiaTime.startOf(date);
         Instant to = IndiaTime.startOf(date.plusDays(1));
 
-        BigDecimal ipdIn = jdbc.queryForObject("""
-                SELECT coalesce(sum(CASE WHEN kind = 'REFUND' THEN -amount ELSE amount END), 0) FROM ipd_payments
-                WHERE hospital_id = ? AND received_at >= ? AND received_at < ?
-                """, BigDecimal.class, h, Db.ts(from), Db.ts(to));
-        BigDecimal pharmacyIn = jdbc.queryForObject("""
-                SELECT coalesce(sum(total), 0) FROM pharmacy_sales
-                WHERE hospital_id = ? AND payment_mode IS NOT NULL AND created_at >= ? AND created_at < ?
-                """, BigDecimal.class, h, Db.ts(from), Db.ts(to));
+        // Same figures as the dashboard's "Collected today" (scheme and insurer money arrives by bank, not at a desk).
+        BigDecimal ipdIn = opd.ipdCollections();
+        BigDecimal pharmacyIn = opd.pharmacyCollections();
         List<DeskCollection> collections = List.of(
                 new DeskCollection("OPD billing", money(opd.collections())),
                 new DeskCollection("IPD billing", money(ipdIn)),

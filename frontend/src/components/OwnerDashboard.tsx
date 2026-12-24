@@ -202,9 +202,9 @@ export function OwnerDashboard() {
               <div className="mt-1 grid grid-cols-2">
                 <BoardFigure label="OPD visits" value={today.appointments - today.cancelled} hint={`${today.registrations} new registrations`} href="/appointments" />
                 <BoardFigure label="Waiting right now" value={today.waiting} hint={`${today.inConsultation} with a doctor`} href="/appointments" />
-                <BoardFigure label="Collected today" value={wholeINR.format(Number(today.collections))}
-                             hint={MODE_ORDER.filter((m) => Number(today.collectionsByMode[m] ?? 0) > 0)
-                               .map((m) => `${paymentModeLabel[m]} ${wholeINR.format(Number(today.collectionsByMode[m]))}`).join(", ") || "No payments yet"} />
+                <BoardFigure label="Collected today, all desks" value={wholeINR.format(Number(today.allCollections))}
+                             hint={MODE_ORDER.filter((m) => Number(today.allCollectionsByMode[m] ?? 0) > 0)
+                               .map((m) => `${paymentModeLabel[m]} ${wholeINR.format(Number(today.allCollectionsByMode[m]))}`).join(", ") || "No payments yet"} />
                 <BoardFigure label="Outstanding, all days" value={wholeINR.format(Number(today.outstanding))} hint={`${today.invoicesRaised} bills raised today`} href="/billing" />
                 {beds && <BoardFigure label="Admitted today" value={beds.admittedToday} hint={`${beds.dischargedToday} discharged today`} href="/ipd" />}
                 {beds && <BoardFigure label="Free beds" value={beds.free} hint={`${beds.cleaning} being cleaned, ${beds.blocked} held`} href="/ipd" />}
