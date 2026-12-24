@@ -580,3 +580,30 @@ export interface BirthReport {
   baby: Newborn; delivery: Delivery; hospitalName: string; hospitalAddress: string | null; motherAddress: string | null;
   motherCity: string | null; liveChildrenIncludingThis: number; gaWeeks: number | null;
 }
+
+// ---------------------------------------------------------------- Clinical: ICU chart
+
+export interface IcuHour {
+  hour: string; label: string; heartRate: number | null; bpSystolic: number | null; bpDiastolic: number | null; map: number | null;
+  spo2: number | null; respRate: number | null; temperatureC: number | null; gcs: number | null; painScore: number | null;
+  ventMode: string | null; fio2: number | null; peep: number | null; tidalVolume: number | null; setRate: number | null;
+  note: string | null; recordedByName: string | null; amendmentCount: number; flags: Record<string, "HIGH" | "LOW">;
+  intake: Record<string, number>; output: Record<string, number>; inTotal: number; outTotal: number; runningBalance: number; lowUrine: boolean;
+}
+export interface IcuInfusion {
+  id: string; drug: string; concentration: string | null; unit: string; startedAt: string; stoppedAt: string | null;
+  rates: { rate: number; fromAt: string; recordedByName: string | null }[]; rateByHour: (number | null)[];
+}
+export interface IcuFluid { id: string; at: string; direction: "IN" | "OUT"; kind: string; volumeMl: number; note: string | null; recordedByName: string | null; voided: boolean; voidReason: string | null }
+export interface IcuChart {
+  admissionId: string; patientName: string; uhid: string; age: number; gender: Gender; bedCode: string; wardName: string;
+  inIcu: boolean; canRecord: boolean; chartDate: string; dayStart: string; dayEnd: string; hours: IcuHour[];
+  infusions: IcuInfusion[]; fluids: IcuFluid[]; totalIn: number; totalOut: number; balance: number;
+  inByKind: Record<string, number>; outByKind: Record<string, number>;
+}
+export interface IcuPatient {
+  admissionId: string; patientName: string; uhid: string; age: number; gender: Gender; bedCode: string; wardName: string;
+  doctorName: string; diagnosis: string | null; lastObservedAt: string | null; heartRate: number | null; bpSystolic: number | null;
+  bpDiastolic: number | null; spo2: number | null; respRate: number | null; temperatureC: number | null; ventMode: string | null;
+  flagCount: number; balance24h: number; runningInfusions: number;
+}

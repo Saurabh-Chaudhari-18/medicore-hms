@@ -109,3 +109,18 @@ export function gaText(days: number): string {
 export const CHART = {
   line: "#257de0", second: "#94a3b8", third: "#d97706", grid: "#E2E6EE", tick: "#64748b", alert: "#dc2626", good: "#059669",
 };
+
+export const fluidKindLabel: Record<string, string> = {
+  ORAL: "Oral", IV: "IV fluids", FEED: "Feeds (RT)", BLOOD: "Blood products", URINE: "Urine", DRAIN: "Drain",
+  NG_ASPIRATE: "RT aspirate", VOMIT: "Vomit", STOOL: "Stool",
+};
+export const INTAKE_KINDS = ["ORAL", "IV", "FEED", "BLOOD"];
+export const OUTPUT_KINDS = ["URINE", "DRAIN", "NG_ASPIRATE", "VOMIT", "STOOL"];
+export const VENT_MODES = ["VC-AC", "PC-AC", "SIMV", "PSV", "CPAP", "BiPAP", "NIV", "HFNC", "T-piece"];
+export const INFUSION_UNITS = ["ml/hr", "mcg/kg/min", "mcg/min", "mg/hr", "units/hr", "mg/kg/hr"];
+
+/** "+1,250 ml" / "−300 ml" */
+export function ml(n: number, signed = false): string {
+  const s = new Intl.NumberFormat("en-IN").format(Math.abs(n));
+  return `${signed ? (n > 0 ? "+" : n < 0 ? "−" : "") : n < 0 ? "−" : ""}${s} ml`;
+}

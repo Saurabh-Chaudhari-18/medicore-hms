@@ -14,11 +14,12 @@ import {
 import { useSession } from "@/lib/session";
 import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
 import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
+import { IcuChartTab } from "@/components/clinical/IcuChartTab";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
 
-type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery";
+type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu";
 
 export default function AdmissionPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +39,7 @@ export default function AdmissionPage() {
   useEffect(() => {
     load();
     if (typeof window !== "undefined" && window.location.search.includes("admitted=1")) setNotice("Patient admitted. The bed board is updated.");
+    if (typeof window !== "undefined") { const t = new URLSearchParams(window.location.search).get("tab"); if (t) setTab(t as Tab); }
   }, [load]);
 
   if (!a) return error ? <ErrorBanner message={error} /> : <Loading />;
@@ -47,6 +49,7 @@ export default function AdmissionPage() {
 
   const tabs: [Tab, string][] = [];
   if (a.canSeeNotes) tabs.push(["rounds", "Rounds & vitals"]);
+  if (clinical && a.stays.some((st) => /ICU/i.test(st.wardName))) tabs.push(["icu", "ICU chart"]);
   if (clinical) tabs.push(["lab", "Lab"]);
   if (clinical) tabs.push(["surgery", "Surgery"]);
   if (clinical && s.gender === "FEMALE" && s.age >= 12) tabs.push(["delivery", "Delivery"]);
@@ -88,6 +91,7 @@ export default function AdmissionPage() {
           {activeTab === "rounds" && <Rounds a={a} canWrite={open && clinical} onSaved={load} />}
           {activeTab === "lab" && <LabTab a={a} canOrder={open && me.role === "DOCTOR"} />}
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
+          {activeTab === "icu" && <IcuChartTab admissionId={s.id} />}
           {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}
           {activeTab === "medicines" && <MedicinesTab admissionId={s.id} />}
           {activeTab === "bill" && a.bill && <BillTab a={a} role={me.role} onSaved={load} />}
