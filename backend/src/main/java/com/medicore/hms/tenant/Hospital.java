@@ -34,6 +34,10 @@ public class Hospital {
     @Column(length = 20)
     private String phone;
 
+    /** GST registration number, printed on pharmacy bills. */
+    @Column(length = 15)
+    private String gstin;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -52,8 +56,10 @@ public class Hospital {
     public String getCity() { return city; }
     public String getAddress() { return address; }
     public String getPhone() { return phone; }
+    public String getGstin() { return gstin; }
     public Instant getCreatedAt() { return createdAt; }
 
     public void setAddress(String address) { this.address = address; }
     public void setPhone(String phone) { this.phone = phone; }
+    public void setGstin(String gstin) { this.gstin = gstin; }
 }
