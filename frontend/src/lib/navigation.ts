@@ -1,5 +1,5 @@
 import {
-  BedDouble, Building2, Globe, BriefcaseMedical, CalendarClock, CircleUser, ClipboardList, FlaskConical, LayoutDashboard,
+  Baby, BedDouble, Building2, BookUser, Scissors, Syringe, Globe, BriefcaseMedical, CalendarClock, CircleUser, ClipboardList, FlaskConical, LayoutDashboard,
   MonitorPlay, Pill, Receipt, ShieldCheck, Tags, UserCog, Users, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "./api";
@@ -27,8 +27,13 @@ export const navItems: NavItem[] = [
   { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
+  { href: "/ot", label: "Operation theatre", icon: Scissors, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
+  { href: "/maternity", label: "Maternity", icon: Baby, roles: ["DOCTOR", "NURSE"], section: "Clinical" },
+  { href: "/maternity/births", label: "Birth register", icon: BookUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
+  { href: "/ipd/medicine-round", label: "Medicine round", icon: Syringe, roles: ["NURSE", "DOCTOR"], section: "Clinical" },
   { href: "/settings/doctors", label: "Doctors", icon: BriefcaseMedical, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/services", label: "Services & fees", icon: Tags, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/ot", label: "Theatres & procedures", icon: Scissors, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/departments", label: "Departments", icon: Building2, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/staff", label: "Staff accounts", icon: UserCog, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/audit", label: "Audit log", icon: ShieldCheck, roles: ["ADMIN"], section: "Hospital setup" },

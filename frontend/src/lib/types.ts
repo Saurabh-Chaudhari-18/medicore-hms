@@ -498,3 +498,40 @@ export interface PharmacySale {
   paymentMode: PaymentMode | null; paymentReference: string | null; total: number; createdByName: string | null;
   lines: { medicineName: string; batchNumber: string; expiryDate: string; quantity: number; unitPrice: number; amount: number }[];
 }
+
+// ---------------------------------------------------------------- Clinical: operation theatre
+
+export type SurgeryStatus = "SCHEDULED" | "IN_THEATRE" | "COMPLETED" | "CANCELLED";
+export interface OtRoom { id: string; name: string; description: string | null; active: boolean }
+export interface OtProcedure { id: string; name: string; speciality: string; typicalMinutes: number; defaultCharge: number; active: boolean }
+export interface SurgerySummary {
+  id: string; surgeryNumber: string; status: SurgeryStatus; priority: "ELECTIVE" | "EMERGENCY";
+  scheduledDate: string; startTime: string; endTime: string; expectedMinutes: number; otRoomId: string; otRoomName: string;
+  patientId: string; patientName: string; uhid: string; age: number; gender: Gender; admissionId: string | null; bedCode: string | null;
+  procedureId: string; procedureName: string; plannedProcedure: string; surgeonId: string; surgeonName: string;
+  assistantName: string | null; anaesthetistName: string | null; anaesthesiaType: string; consentRecorded: boolean;
+  checklistDone: number; chargeAmount: number; startedAt: string | null; completedAt: string | null; cancelReason: string | null;
+}
+export interface OtSchedule {
+  date: string; scheduled: number; inTheatre: number; completed: number; cancelled: number;
+  rooms: { room: OtRoom; surgeries: SurgerySummary[] }[];
+}
+export interface ChecklistItem { key: string; label: string; options: string[] }
+export interface ChecklistPhase {
+  phase: "SIGN_IN" | "TIME_OUT" | "SIGN_OUT"; title: string; items: ChecklistItem[]; answers: Record<string, string>;
+  remarks: string | null; completedByName: string | null; completedAt: string | null;
+}
+export interface OperationNote {
+  status: "DRAFT" | "SIGNED"; procedureDone: string | null; incision: string | null; findings: string | null; steps: string | null;
+  implants: string | null; bloodLossMl: number | null; drains: string | null; specimens: string | null; complications: string | null;
+  postOpInstructions: string | null; writtenByName: string | null; signedByName: string | null; signedAt: string | null;
+  amendmentCount: number; updatedAt: string;
+}
+export interface SurgeryDetail {
+  surgery: SurgerySummary; preOpDiagnosis: string | null; allergies: string | null; bloodGroup: string | null;
+  surgeonQualification: string | null; surgeonRegistration: string | null;
+  consent: { givenBy: string; relationship: string; consentAt: string; witness: string; recordedByName: string | null } | null;
+  checklist: ChecklistPhase[]; note: OperationNote | null; chargePosted: boolean; chargePostedAt: string | null;
+  completedByName: string | null; cancelledByName: string | null; canWriteNote: boolean;
+}
+export interface ClinicalAmendment { id: string; amendedByName: string; reason: string; createdAt: string; previous: Record<string, unknown> }
