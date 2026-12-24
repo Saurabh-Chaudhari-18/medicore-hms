@@ -10,7 +10,26 @@ on synthetic data.
 | `frontend/` | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | `docker-compose.yml` | Local PostgreSQL 16 |
 
-## What the MVP does
+## What it does
+
+Since the MVP was approved, four more parts have been added (December 2026):
+
+- **New look ("Ward board")**: theatre teal and turmeric, Mukta and Anek fonts that read Marathi and
+  English alike, Marathi names under every menu item, a bed map on the owner's dashboard and a home
+  page for each desk. The design direction is in `DESIGN.md`.
+- **Money**: PM-JAY, MJPJAY, insurance and corporate claims from pre-authorisation to payment; what the
+  payer covers and what the patient pays on the inpatient bill; GST on pharmacy counter bills; day-end
+  cash closing for each person who takes money; CSV and Tally files for the accountant. Details below.
+- **Clinical**: operation theatre (schedule, consent, the WHO surgical safety checklist, operation
+  notes, the theatre charge on the bill), maternity (antenatal card with the due date worked out and
+  danger signs, delivery and newborn record, birth register and birth report), the ICU hourly chart with
+  fluid balance, and the nurses' medication chart with a medicine round.
+- **Patients**: preferred language and WhatsApp consent on the record; WhatsApp buttons in the patient's
+  language for appointments, prescriptions, reports ready, bills, discharge and follow-ups (staff press
+  send; every message is logged); Marathi dose directions on the prescription and bilingual discharge
+  and lab prints; a follow-ups and reminders desk; the owner's daily summary.
+
+Marathi wording throughout should be read once by a native speaker at the hospital before real use.
 
 The OPD visit end to end, plus the hospital side (wards, lab, pharmacy), for seven roles:
 
@@ -134,18 +153,18 @@ one below works only on your own computer.
 - [Maven 3.9](https://maven.apache.org/download.cgi): unzip it and add its `bin` folder to your PATH.
   IntelliJ IDEA also includes Maven if you prefer to use that.
 - [Node.js 22 LTS](https://nodejs.org/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- [PostgreSQL 16](https://www.postgresql.org/download/windows/) on port 5432, with a `medicore` user
+  (password `medicore`) and two databases owned by it, `medicore` and `medicore_test`:
+  `CREATE USER medicore WITH PASSWORD 'medicore'; CREATE DATABASE medicore OWNER medicore; CREATE DATABASE medicore_test OWNER medicore;`
+  (Docker is optional; `docker compose up -d postgres` gives the same on port 5433.)
 
-Check: `java -version`, `mvn -v`, `node -v` and `docker -v` should all print versions.
+Check: `java -version`, `mvn -v` and `node -v` should all print versions.
 
-### 2. Start the database
+### 2. Point the backend at the database
 
-```bash
-docker compose up -d
-```
-
-This starts PostgreSQL on port 5433 (not the usual 5432, so it can run beside other projects' databases) with a `medicore` database (for the app) and a
-`medicore_test` database (for the tests).
+With PostgreSQL on 5432, set `DB_URL=jdbc:postgresql://localhost:5432/medicore` for the backend and
+`TEST_DB_URL=jdbc:postgresql://localhost:5432/medicore_test` for the tests (in IntelliJ: the run
+configuration's environment variables; the scripts in `scripts\` already do this).
 
 ### 3. Start the backend (terminal 1)
 
@@ -231,6 +250,9 @@ With the database running:
 cd backend
 mvn test
 ```
+
+or double-click `scripts\run-tests.cmd` (results in `logs\tests.log`). In IntelliJ, right-click
+`backend/src/test/java` and choose Run 'All Tests'.
 
 GitHub Actions runs the same tests, plus a frontend build, on every push (`.github/workflows/ci.yml`).
 
