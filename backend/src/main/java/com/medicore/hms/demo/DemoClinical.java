@@ -468,7 +468,7 @@ public class DemoClinical {
         for (int i = 0, k = 0; i < weeks.length && k < women.size() * 3; k++) {
             UUID w = (UUID) women.get(r.nextInt(women.size())).get("id");
             if (!used.add(w)) continue;
-            String risk = i == 3 ? "Hypertension in last pregnancy" : i == 6 ? "Previous LSCS" : i == 8 ? "Twins on scan" : null;
+            String risk = i == 6 ? "Hypertension in last pregnancy" : i == 3 ? "Previous LSCS" : i == 8 ? "Twins on scan" : null;
             pregnancy(h, r, w, doctorId, nurse, today.minusDays(weeks[i] * 7L + r.nextInt(6)), today.minusDays(r.nextInt(12)), false, risk);
             pregnancies++;
             i++;
@@ -652,6 +652,22 @@ public class DemoClinical {
         Instant now = Instant.now();
         Instant currentHour = com.medicore.hms.icu.IcuService.hourOf(now);
         int patients = 0, n = 0;
+        List<Map<String, Object>> icuPatients = jdbc.queryForList("""
+                SELECT a.id, a.admitted_at, a.provisional_diagnosis, p.date_of_birth FROM admissions a
+                JOIN beds b ON b.id = a.bed_id JOIN wards w ON w.id = b.ward_id JOIN patients p ON p.id = a.patient_id
+                WHERE a.hospital_id = ? AND a.status = 'ADMITTED' AND w.ward_type = 'ICU' ORDER BY b.code
+                """, h);
+        // One adult on the ventilator: a pneumonia if there is one charted long enough, otherwise the longest-stay adult.
+        UUID ventId = null;
+        long best = -1;
+        for (Map<String, Object> a : icuPatients) {
+            int age = Db.ageOn(((java.sql.Date) a.get("date_of_birth")).toLocalDate(), IndiaTime.today());
+            long hrs = Duration.between(((java.sql.Timestamp) a.get("admitted_at")).toInstant(), now).toHours();
+            String dx = String.valueOf(a.get("provisional_diagnosis")).toLowerCase();
+            if (age < 13 || hrs < 1 || dx.contains("hypertensive")) continue;
+            long score = hrs + (dx.contains("pneumonia") ? 10000 : 0);
+            if (score > best) { best = score; ventId = (UUID) a.get("id"); }
+        }
         for (Map<String, Object> a : jdbc.queryForList("""
                 SELECT a.id, a.admitted_at, a.provisional_diagnosis, p.date_of_birth FROM admissions a
                 JOIN beds b ON b.id = a.bed_id JOIN wards w ON w.id = b.ward_id JOIN patients p ON p.id = a.patient_id
@@ -666,8 +682,7 @@ public class DemoClinical {
             Instant from = com.medicore.hms.icu.IcuService.hourOf(admitted);
             if (from.isBefore(currentHour.minus(Duration.ofHours(36)))) from = currentHour.minus(Duration.ofHours(36));
             int hours = (int) Duration.between(from, currentHour).toHours();
-            boolean ventilated = !child && dx.contains("pneumonia") && hours >= 2 && n == 0;
-            if (ventilated) n++;
+            boolean ventilated = adm.equals(ventId);
             for (int k = 0; k <= hours; k++) {
                 Instant hour = from.plus(Duration.ofHours(k));
                 double better = Math.min(1.0, k / (double) Math.max(12, hours));
@@ -679,6 +694,10 @@ public class DemoClinical {
                 double temp = (k < 8 && (ventilated || child) ? 38.4 : 37.0) + r.nextInt(6) / 10.0 - (k < 8 ? 0 : 0.2);
                 Integer gcs = ventilated ? null : child ? null : 15;
                 Integer pain = ventilated || child ? null : r.nextInt(4);
+                String event = null;
+                if (hypertensive && k == hours - 4) { sys = 188; dia = 114; hr = 104; event = "Headache again. BP 188/114, Dr. Patil informed, labetalol increased."; }
+                if (child && k == hours - 7) { spo2 = 89; rr = 52; event = "Desaturated to 89% while feeding. Suctioned, flow increased."; }
+                if (ventilated && k == 2) { sys = 86; dia = 52; event = "BP low after sedation. Noradrenaline started as advised."; }
                 boolean ventRow = ventilated;
                 jdbc.update("""
                         INSERT INTO icu_hourly (id, hospital_id, admission_id, chart_hour, heart_rate, bp_systolic, bp_diastolic, spo2, resp_rate,
@@ -690,7 +709,7 @@ public class DemoClinical {
                         ventRow ? Integer.valueOf(k < 10 ? 60 : k < 20 ? 50 : 40) : child ? Integer.valueOf(40) : null,
                         ventRow ? BigDecimal.valueOf(k < 10 ? 10 : 8) : null, ventRow ? 450 : null,
                         ventRow ? (k < hours - 6 ? 14 : null) : null,
-                        k == 0 ? "Received in ICU. Monitors attached." : k % 6 == 0 ? (ventilated ? "ET suction done, secretions thick. Position changed." : "Position changed. Back care given.") : null,
+                        event != null ? event : k == 0 ? "Received in ICU. Monitors attached." : k % 6 == 0 ? (ventilated ? "ET suction done, secretions thick. Position changed." : "Position changed. Back care given.") : null,
                         nurse, Db.ts(hour.plus(Duration.ofMinutes(5))));
                 // Intake and output every hour.
                 int iv = child ? 30 : 80;

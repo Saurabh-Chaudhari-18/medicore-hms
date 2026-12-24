@@ -14,6 +14,7 @@ import { useSession } from "@/lib/session";
 import type { AntenatalVisit, ClinicalAmendment, PregnancyDetail } from "@/lib/types";
 
 const URINE = ["NIL", "TRACE", "1+", "2+", "3+", "4+"];
+const urine = (u: string | null) => (u === null ? "—" : u === "NIL" ? "Nil" : u === "TRACE" ? "Trace" : u);
 
 export default function PregnancyPage() {
   const { id } = useParams<{ id: string }>();
@@ -117,7 +118,7 @@ export default function PregnancyPage() {
                     <td className={`px-3 py-2 text-right tabular-nums ${has("FUNDAL") ? bad : ""}`}>{v.fundalHeightCm ?? "—"}</td>
                     <td className={`px-3 py-2 text-right tabular-nums ${has("FHR") ? bad : ""}`}>{v.fetalHeartRate ?? "—"}</td>
                     <td className={`px-3 py-2 text-right tabular-nums ${has("ANAEMIA") ? bad : ""}`}>{v.haemoglobin ?? "—"}</td>
-                    <td className={`px-3 py-2 ${has("PROTEIN") || has("GLYCO") || has("PRE") ? bad : ""}`}>{v.urineAlbumin ?? "—"} / {v.urineSugar ?? "—"}</td>
+                    <td className={`px-3 py-2 ${has("PROTEIN") || has("GLYCO") || has("PRE") ? bad : ""}`}>{urine(v.urineAlbumin)} / {urine(v.urineSugar)}</td>
                     <td className="max-w-xs px-3 py-2">
                       {v.flags.length > 0 && <ul className="mb-1 space-y-0.5">{v.flags.map((f) => <li key={f.code} className={`text-xs ${f.severe ? "font-semibold text-red-700" : "text-red-700"}`}>{f.label}</li>)}</ul>}
                       <span className="text-slate-600">{v.notes}</span>
