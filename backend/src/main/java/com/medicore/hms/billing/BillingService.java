@@ -118,6 +118,40 @@ public class BillingService {
         this.cashDesk = cashDesk;
     }
 
+    /**
+     * Lab tests ordered after the visit's bill was made (the cashier often bills while the patient waits) go on
+     * that same bill, so no ordered test is left unbilled. Only tests not already on it are added.
+     */
+    @Transactional
+    public void addOrderedLabTests(UUID hospitalId, UUID userId, UUID appointmentId) {
+        var found = invoices.findByAppointmentIdAndHospitalId(appointmentId, hospitalId);
+        if (found.isEmpty()) {
+            return;
+        }
+        Invoice invoice = found.get();
+        Map<String, Integer> onBill = new java.util.HashMap<>();
+        for (InvoiceLine l : lines.findAllByInvoiceIdOrderByCreatedAtAsc(invoice.getId())) {
+            if (l.getLineType() == LineType.LAB) {
+                onBill.merge(l.getDescription(), 1, Integer::sum);
+            }
+        }
+        List<String> added = new java.util.ArrayList<>();
+        for (Map<String, Object> test : lab.billableForAppointment(hospitalId, appointmentId)) {
+            String description = "Lab: " + test.get("test_name");
+            if (onBill.getOrDefault(description, 0) > 0) {
+                onBill.merge(description, -1, Integer::sum);
+                continue;
+            }
+            lines.save(new InvoiceLine(hospitalId, invoice.getId(), LineType.LAB, null, description, 1, (BigDecimal) test.get("price")));
+            added.add(String.valueOf(test.get("test_name")));
+        }
+        if (!added.isEmpty()) {
+            invoice.recalculate(subtotal(invoice.getId()));
+            audit.record(hospitalId, userId, "INVOICE_LAB_ADDED", "INVOICE", invoice.getId(),
+                    invoice.getInvoiceNumber() + ": " + String.join(", ", added));
+        }
+    }
+
     /** Creates the visit's invoice with the doctor's consultation fee, or returns the existing one. */
     @Transactional
     public InvoiceDetail createForAppointment(UUID appointmentId) {
@@ -251,6 +285,12 @@ public class BillingService {
         if (earlier.isPresent()) {
             if (!earlier.get().getInvoiceId().equals(invoice.getId())) {
                 throw new ConflictException("This payment was already recorded on another bill");
+            }
+            // A retry must be the same payment; a different amount or mode under the same key is not recorded.
+            if (earlier.get().getAmount().compareTo(Invoice.money(request.amount())) != 0
+                    || !String.valueOf(earlier.get().getMode()).equals(String.valueOf(request.mode()))) {
+                throw new ConflictException("This payment request was already used for a different amount or mode. "
+                        + "Reload the bill and enter the payment again.");
             }
             return detail(invoice);
         }

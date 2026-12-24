@@ -111,7 +111,9 @@ public class PharmacyService {
 
     public record TaxRateRequest(@Pattern(regexp = "^$|[0-9]{4}|[0-9]{6}|[0-9]{8}", message = "HSN code is 4, 6 or 8 digits")
                                  String hsnCode,
-                                 @NotNull BigDecimal gstRate) {
+                                 @NotNull @jakarta.validation.constraints.DecimalMin("0")
+                                 @jakarta.validation.constraints.DecimalMax("40")
+                                 @jakarta.validation.constraints.Digits(integer = 2, fraction = 2) BigDecimal gstRate) {
     }
 
     private final JdbcTemplate jdbc;
@@ -362,6 +364,33 @@ public class PharmacyService {
 
     // ------------------------------------------------------------------ sales
 
+    /** A retried sale must be the same sale: same customer, admission, payment mode and medicines. */
+    private void assertSameSale(UUID h, UUID saleId, SaleRequest r) {
+        Map<String, Object> s = jdbc.queryForMap(
+                "SELECT patient_id, customer_name, consultation_id, admission_id, payment_mode FROM pharmacy_sales WHERE id = ? AND hospital_id = ?",
+                saleId, h);
+        Map<UUID, Integer> sold = new java.util.HashMap<>();
+        jdbc.query("SELECT medicine_id, quantity FROM pharmacy_sale_lines WHERE sale_id = ? AND hospital_id = ?",
+                rs -> { sold.merge((UUID) rs.getObject("medicine_id"), rs.getInt("quantity"), Integer::sum); }, saleId, h);
+        Map<UUID, Integer> asked = new java.util.HashMap<>();
+        for (SaleLineRequest l : r.lines()) {
+            asked.merge(l.medicineId(), l.quantity(), Integer::sum);
+        }
+        boolean same = java.util.Objects.equals(s.get("patient_id"), r.patientId())
+                && java.util.Objects.equals(s.get("consultation_id"), r.consultationId())
+                && java.util.Objects.equals(s.get("admission_id"), r.admissionId())
+                && (r.admissionId() != null || java.util.Objects.equals(s.get("payment_mode"), r.paymentMode()))
+                && java.util.Objects.equals(blank(s.get("customer_name")), blank(r.customerName()))
+                && sold.equals(asked);
+        if (!same) {
+            throw new ConflictException("This sale request was already used for a different sale. Reload and enter the sale again.");
+        }
+    }
+
+    private static String blank(Object o) {
+        return o == null || o.toString().isBlank() ? null : o.toString().trim();
+    }
+
     @Transactional
     public SaleView sell(SaleRequest r) {
         CurrentUser me = CurrentUser.get();
@@ -369,6 +398,7 @@ public class PharmacyService {
         List<UUID> existing = jdbc.queryForList(
                 "SELECT id FROM pharmacy_sales WHERE hospital_id = ? AND idempotency_key = ?", UUID.class, h, r.idempotencyKey());
         if (!existing.isEmpty()) {
+            assertSameSale(h, existing.get(0), r);
             return sale(existing.get(0));
         }
         UUID patientId = r.patientId();

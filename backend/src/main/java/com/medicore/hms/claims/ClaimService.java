@@ -195,8 +195,9 @@ public class ClaimService {
             args.add(status);
         }
         if (q != null && !q.isBlank()) {
-            sql.append(" AND (lower(p.first_name || ' ' || p.last_name) LIKE ? OR lower(p.uhid) LIKE ? OR lower(c.claim_number) LIKE ? OR lower(ap.card_number) LIKE ?)");
-            String like = "%" + q.trim().toLowerCase() + "%";
+            sql.append(" AND (lower(p.first_name || ' ' || p.last_name) LIKE ? ESCAPE '\\' OR lower(p.uhid) LIKE ? ESCAPE '\\'"
+                    + " OR lower(c.claim_number) LIKE ? ESCAPE '\\' OR lower(ap.card_number) LIKE ? ESCAPE '\\')");
+            String like = com.medicore.hms.common.Like.contains(q.trim().toLowerCase());
             args.addAll(List.of(like, like, like, like));
         }
         sql.append("""
@@ -419,6 +420,9 @@ public class ClaimService {
                 ON CONFLICT (claim_id, doc_key) DO UPDATE SET received = EXCLUDED.received, updated_by = EXCLUDED.updated_by,
                     updated_at = EXCLUDED.updated_at
                 """, id, key, h, r.received(), me.userId(), Db.ts(Instant.now()));
+        // The ticks decide when a claim may be sent, so each one is on the audit log.
+        audit.record(h, me.userId(), r.received() ? "CLAIM_DOCUMENT_MARKED" : "CLAIM_DOCUMENT_UNMARKED", "CLAIM", id,
+                c.get("claim_number") + ": " + key);
         return detail(id);
     }
 

@@ -30,8 +30,8 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             select p from Patient p
             where p.hospitalId = :hospitalId
               and (upper(p.uhid) = :uhid
-                   or p.phone like :phone
-                   or lower(concat(p.firstName, ' ', p.lastName)) like :name)
+                   or p.phone like :phone escape '\\'
+                   or lower(concat(p.firstName, ' ', p.lastName)) like :name escape '\\')
             order by p.createdAt desc
             """)
     List<Patient> search(@Param("hospitalId") UUID hospitalId, @Param("uhid") String uhid,

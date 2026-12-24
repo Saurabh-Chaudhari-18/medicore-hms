@@ -100,14 +100,23 @@ public class ClaimCoverage {
     }
 
     /**
-     * A refund to the patient waits until the insurer's figure is final: refunding against an estimate could
-     * leave the patient owing money after going home. Schemes are cashless, so their deposits can always go back.
+     * A refund to the patient waits until the payer's figure is firm: refunding against an estimate could leave
+     * the patient owing money after going home. For an insurer or company that is when the claim is approved or
+     * rejected; for a scheme (cashless) it is once the pre-authorisation is approved.
      */
     public String refundBlockedReason(UUID h, UUID admissionId) {
         List<String> type = jdbc.queryForList("SELECT payer_type FROM admission_payers WHERE admission_id = ? AND hospital_id = ?",
                 String.class, admissionId, h);
-        if (type.isEmpty() || Payers.SELF.equals(type.get(0)) || Payers.isScheme(type.get(0))) {
+        if (type.isEmpty() || Payers.SELF.equals(type.get(0))) {
             return null;
+        }
+        if (Payers.isScheme(type.get(0))) {
+            List<String> early = jdbc.queryForList("""
+                    SELECT status FROM claims WHERE admission_id = ? AND hospital_id = ? AND status IN ('DRAFT', 'PREAUTH_SUBMITTED')
+                    """, String.class, admissionId, h);
+            return early.isEmpty() ? null
+                    : "The " + Payers.label(type.get(0)) + " pre-authorisation is not approved yet, so the patient's share may still change. "
+                    + "Refund the deposit after the pre-authorisation is approved or rejected.";
         }
         List<String> open = jdbc.queryForList("""
                 SELECT status FROM claims WHERE admission_id = ? AND hospital_id = ?

@@ -8,6 +8,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/medicore}
     username: ${DB_USERNAME:medicore}
     password: ${DB_PASSWORD:medicore}
+  jackson:
+    deserialization:
+      # 100.005 for a whole-number field (a quantity) is an error, not quietly 100.
+      accept-float-as-int: false
   jpa:
     open-in-view: false
     hibernate:

@@ -49,7 +49,7 @@ public class IpdService {
 
     // ------------------------------------------------------------------ requests
 
-    public record DepositRequest(@NotNull @DecimalMin("1") @Digits(integer = 10, fraction = 2) BigDecimal amount,
+    public record DepositRequest(@NotNull @DecimalMin("1") @jakarta.validation.constraints.DecimalMax("9999999.99") @Digits(integer = 7, fraction = 2) BigDecimal amount,
                                  @NotBlank @Pattern(regexp = "CASH|UPI|CARD") String mode,
                                  @Size(max = 100) String reference,
                                  @NotBlank @Size(max = 64) String idempotencyKey) {
@@ -83,7 +83,7 @@ public class IpdService {
     }
 
     public record PaymentRequest(@NotBlank @Pattern(regexp = "DEPOSIT|PAYMENT|REFUND") String kind,
-                                 @NotNull @DecimalMin("1") @Digits(integer = 10, fraction = 2) BigDecimal amount,
+                                 @NotNull @DecimalMin("1") @jakarta.validation.constraints.DecimalMax("9999999.99") @Digits(integer = 7, fraction = 2) BigDecimal amount,
                                  @NotBlank @Pattern(regexp = "CASH|UPI|CARD") String mode,
                                  @Size(max = 100) String reference,
                                  @NotBlank @Size(max = 64) String idempotencyKey) {
@@ -272,6 +272,12 @@ public class IpdService {
     public AdmissionDetail admit(AdmitRequest r) {
         CurrentUser me = CurrentUser.get();
         UUID h = me.hospitalId();
+        // Doctors may admit, but money and payer details belong to the desks that close a cash day.
+        boolean desk = me.role() == Role.ADMIN || me.role() == Role.RECEPTIONIST || me.role() == Role.CASHIER;
+        if (!desk && (r.deposit() != null || (r.payer() != null && !"SELF".equals(r.payer().payerType())))) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Deposits and who pays are recorded by reception or the cash counter");
+        }
         Integer patientOk = jdbc.queryForObject("SELECT count(*) FROM patients WHERE id = ? AND hospital_id = ?",
                 Integer.class, r.patientId(), h);
         if (patientOk == null || patientOk == 0) {
@@ -427,7 +433,8 @@ public class IpdService {
     public AdmissionDetail addCharge(UUID id, ChargeRequest r) {
         CurrentUser me = CurrentUser.get();
         UUID h = me.hospitalId();
-        lockAdmission(h, id);
+        // The final bill (and any claim sent on it) must not change after the patient has gone home.
+        lockOpenAdmission(h, id);
         String description;
         BigDecimal price;
         String category;
@@ -474,12 +481,19 @@ public class IpdService {
 
     private AdmissionDetail recordPayment(CurrentUser me, UUID id, PaymentRequest r) {
         UUID h = me.hospitalId();
-        List<UUID> existing = jdbc.queryForList(
-                "SELECT admission_id FROM ipd_payments WHERE hospital_id = ? AND idempotency_key = ?",
-                UUID.class, h, r.idempotencyKey());
+        List<Map<String, Object>> existing = jdbc.queryForList(
+                "SELECT admission_id, kind, amount, mode FROM ipd_payments WHERE hospital_id = ? AND idempotency_key = ?",
+                h, r.idempotencyKey());
         if (!existing.isEmpty()) {
-            if (!existing.get(0).equals(id)) {
+            Map<String, Object> e = existing.get(0);
+            if (!e.get("admission_id").equals(id)) {
                 throw new ConflictException("This payment was already recorded on another admission");
+            }
+            // A retry must be the same payment; a different kind, amount or mode under the same key is not recorded.
+            if (!r.kind().equals(e.get("kind")) || !String.valueOf(r.mode()).equals(String.valueOf(e.get("mode")))
+                    || ((BigDecimal) e.get("amount")).compareTo(r.amount().setScale(2, java.math.RoundingMode.HALF_UP)) != 0) {
+                throw new ConflictException("This payment request was already used for a different payment. "
+                        + "Reload the admission and enter it again.");
             }
             return detail(id);
         }

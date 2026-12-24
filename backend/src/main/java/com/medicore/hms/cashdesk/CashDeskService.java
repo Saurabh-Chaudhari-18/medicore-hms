@@ -176,6 +176,10 @@ public class CashDeskService {
         if (r.date().isAfter(IndiaTime.today())) {
             throw new BadRequestException("You cannot close a day that has not started yet");
         }
+        // A forgotten day can be closed later, but only recent ones: closing far-past days would block corrections.
+        if (r.date().isBefore(IndiaTime.today().minusDays(31))) {
+            throw new BadRequestException("Only the last 31 days can be closed here. Ask the admin about older days.");
+        }
         counters.lock(lockKey(h, me.userId(), r.date()));
         Integer already = jdbc.queryForObject("""
                 SELECT count(*) FROM cash_day_closes WHERE hospital_id = ? AND user_id = ? AND business_date = ? AND status = 'CLOSED'

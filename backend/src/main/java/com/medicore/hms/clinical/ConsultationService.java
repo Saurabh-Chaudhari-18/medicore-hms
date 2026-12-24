@@ -122,11 +122,13 @@ public class ConsultationService {
     private final AuditService audit;
     private final ObjectMapper json;
     private final LabService lab;
+    private final com.medicore.hms.billing.BillingService billing;
 
     public ConsultationService(ConsultationRepository consultations, PrescriptionItemRepository items,
                                ConsultationAmendmentRepository amendments, AppointmentRepository appointments,
                                PatientRepository patients, DoctorRepository doctors, DepartmentRepository departments,
-                               AuditService audit, ObjectMapper json, LabService lab) {
+                               AuditService audit, ObjectMapper json, LabService lab,
+                               com.medicore.hms.billing.BillingService billing) {
         this.consultations = consultations;
         this.items = items;
         this.amendments = amendments;
@@ -137,6 +139,7 @@ public class ConsultationService {
         this.audit = audit;
         this.json = json;
         this.lab = lab;
+        this.billing = billing;
     }
 
     /**
@@ -227,6 +230,8 @@ public class ConsultationService {
         audit.record(me.hospitalId(), me.userId(), "CONSULTATION_FINALIZED", "CONSULTATION", c.getId(), c.getDiagnosis());
         // Tests written in the consultation go straight to the lab worklist.
         lab.orderFromConsultation(me.hospitalId(), c.getId(), c.getPatientId(), c.getDoctorId(), labTests(c), me.userId());
+        // If the visit was billed already, the tests go on that bill too.
+        billing.addOrderedLabTests(me.hospitalId(), me.userId(), c.getAppointmentId());
         return detail(c, doctor);
     }
 

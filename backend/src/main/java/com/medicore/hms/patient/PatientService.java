@@ -165,7 +165,8 @@ public class PatientService {
         String q = query == null ? "" : query.trim();
         List<Patient> found = q.isEmpty()
                 ? patients.findAllByHospitalIdOrderByCreatedAtDesc(hospitalId, PageRequest.of(0, 20))
-                : patients.search(hospitalId, q.toUpperCase(), "%" + q + "%", "%" + q.toLowerCase() + "%", page);
+                : patients.search(hospitalId, q.toUpperCase(), com.medicore.hms.common.Like.contains(q),
+                        com.medicore.hms.common.Like.contains(q.toLowerCase()), page);
         return found.stream().map(PatientSummary::of).toList();
     }
 

@@ -64,6 +64,7 @@ public class PayerService {
     @Transactional
     public PayerView set(UUID admissionId, PayerRequest r) {
         CurrentUser me = CurrentUser.get();
+        guardChange(me, admissionId, r.payerType());
         apply(me.hospitalId(), me.userId(), admissionId, r, Instant.now());
         return view(me.hospitalId(), admissionId, true);
     }
@@ -128,6 +129,31 @@ public class PayerService {
             audit.record(h, userId, "ADMISSION_PAYER_SET", "ADMISSION", admissionId,
                     Payers.label(type) + (card == null ? "" : ", card/policy " + card)
                             + (previous.equals(type) ? "" : " (was " + Payers.label(previous) + ")"));
+        }
+    }
+
+    /**
+     * Who pays decides how much of the deposit can go back to the patient, so it cannot be switched to free up
+     * a refund: once money has been refunded on the stay it stays as it is, and after discharge only the admin
+     * may change it.
+     */
+    private void guardChange(CurrentUser me, UUID admissionId, String newType) {
+        UUID h = me.hospitalId();
+        List<String> status = jdbc.queryForList("SELECT status FROM admissions WHERE id = ? AND hospital_id = ?",
+                String.class, admissionId, h);
+        if (status.isEmpty()) {
+            throw new NotFoundException("Admission not found");
+        }
+        if (newType.equals(currentType(h, admissionId))) {
+            return;
+        }
+        Integer refunds = jdbc.queryForObject("SELECT count(*) FROM ipd_payments WHERE admission_id = ? AND hospital_id = ? AND kind = 'REFUND'",
+                Integer.class, admissionId, h);
+        if (refunds != null && refunds > 0) {
+            throw new ConflictException("Money has already been refunded on this stay, so who pays cannot be changed now.");
+        }
+        if ("DISCHARGED".equals(status.get(0)) && me.role() != Role.ADMIN) {
+            throw new ConflictException("The patient has gone home. Only the hospital admin can change who pays now.");
         }
     }
 
