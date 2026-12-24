@@ -7,6 +7,8 @@ import com.medicore.hms.pharmacy.PharmacyService.ReceiveRequest;
 import com.medicore.hms.pharmacy.PharmacyService.SaleRequest;
 import com.medicore.hms.pharmacy.PharmacyService.SaleView;
 import com.medicore.hms.pharmacy.PharmacyService.StockItem;
+import com.medicore.hms.pharmacy.PharmacyService.TaxRateRequest;
+import com.medicore.hms.pharmacy.PharmacyService.TaxRateView;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -84,5 +87,16 @@ public class PharmacyController {
     @PreAuthorize("hasAnyRole('PHARMACIST', 'ADMIN', 'CASHIER')")
     public SaleView sale(@PathVariable UUID id) {
         return service.sale(id);
+    }
+
+    /** HSN code and GST rate of each medicine, used on counter bills. */
+    @GetMapping("/tax-rates")
+    public List<TaxRateView> taxRates() {
+        return service.taxRates();
+    }
+
+    @PutMapping("/tax-rates/{medicineId}")
+    public TaxRateView setTaxRate(@PathVariable UUID medicineId, @Valid @RequestBody TaxRateRequest request) {
+        return service.setTaxRate(medicineId, request);
     }
 }

@@ -1,6 +1,7 @@
 package com.medicore.hms.pharmacy;
 
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.cashdesk.CashDeskService;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.ConflictException;
 import com.medicore.hms.common.CounterService;
@@ -92,26 +93,40 @@ public class PharmacyService {
                            String allergies, List<ProposalLine> lines, UUID existingSaleId) {
     }
 
+    /** Tax figures are worked back from the MRP; they are empty for medicines issued to an inpatient's bill. */
     public record SaleLineView(String medicineName, String batchNumber, LocalDate expiryDate, int quantity,
-                               BigDecimal unitPrice, BigDecimal amount) {
+                               BigDecimal unitPrice, BigDecimal amount, String hsnCode, BigDecimal gstRate,
+                               BigDecimal taxableValue, BigDecimal cgst, BigDecimal sgst) {
     }
 
     public record SaleView(UUID id, String saleNumber, Instant createdAt, UUID patientId, String patientName,
                            String uhid, String doctorName, UUID consultationId, UUID admissionId,
                            boolean chargedToAdmission, String paymentMode, String paymentReference, BigDecimal total,
-                           String createdByName, List<SaleLineView> lines) {
+                           String createdByName, List<SaleLineView> lines, BigDecimal taxableValue, BigDecimal cgst,
+                           BigDecimal sgst) {
+    }
+
+    public record TaxRateView(UUID medicineId, String name, String form, String hsnCode, BigDecimal gstRate, boolean sample) {
+    }
+
+    public record TaxRateRequest(@Pattern(regexp = "^$|[0-9]{4}|[0-9]{6}|[0-9]{8}", message = "HSN code is 4, 6 or 8 digits")
+                                 String hsnCode,
+                                 @NotNull BigDecimal gstRate) {
     }
 
     private final JdbcTemplate jdbc;
     private final CounterService counters;
     private final AuditService audit;
     private final IpdService ipd;
+    private final CashDeskService cashDesk;
 
-    public PharmacyService(JdbcTemplate jdbc, CounterService counters, AuditService audit, IpdService ipd) {
+    public PharmacyService(JdbcTemplate jdbc, CounterService counters, AuditService audit, IpdService ipd,
+                           CashDeskService cashDesk) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.audit = audit;
         this.ipd = ipd;
+        this.cashDesk = cashDesk;
     }
 
     // ------------------------------------------------------------------ stock
@@ -377,6 +392,8 @@ public class PharmacyService {
             patientId = p.get(0);
         } else if (r.paymentMode() == null) {
             throw new BadRequestException("Choose how the customer is paying");
+        } else {
+            cashDesk.assertOpen(h, me.userId());
         }
         if (patientId != null) {
             Integer ok = jdbc.queryForObject("SELECT count(*) FROM patients WHERE id = ? AND hospital_id = ?",
@@ -414,11 +431,13 @@ public class PharmacyService {
         }
         for (Map.Entry<UUID, Integer> want : merged.entrySet()) {
             List<Map<String, Object>> med = jdbc.queryForList(
-                    "SELECT name, strength, form FROM medicines WHERE id = ? AND hospital_id = ?", want.getKey(), h);
+                    "SELECT name, strength, form, hsn_code, gst_rate FROM medicines WHERE id = ? AND hospital_id = ?", want.getKey(), h);
             if (med.isEmpty()) {
                 throw new NotFoundException("Medicine not found");
             }
             String name = display((String) med.get(0).get("name"), (String) med.get(0).get("strength"), (String) med.get(0).get("form"));
+            String hsn = (String) med.get(0).get("hsn_code");
+            BigDecimal rate = ((BigDecimal) med.get(0).get("gst_rate")).setScale(2, RoundingMode.HALF_UP);
             List<Map<String, Object>> batches = jdbc.queryForList("""
                     SELECT id, batch_number, expiry_date, quantity, mrp FROM medicine_batches
                     WHERE hospital_id = ? AND medicine_id = ? AND quantity > 0 AND expiry_date > ?
@@ -435,7 +454,10 @@ public class PharmacyService {
                 BigDecimal unit = ((BigDecimal) b.get("mrp")).setScale(2, RoundingMode.HALF_UP);
                 BigDecimal amount = unit.multiply(BigDecimal.valueOf(take));
                 total = total.add(amount);
-                lines.add(new Object[]{want.getKey(), name, b.get("id"), b.get("batch_number"), b.get("expiry_date"), take, unit, amount});
+                // Medicines charged to an inpatient's bill are part of the treatment: no separate tax lines.
+                Gst.Split tax = admissionId == null ? Gst.fromInclusive(amount, rate) : null;
+                lines.add(new Object[]{want.getKey(), name, b.get("id"), b.get("batch_number"), b.get("expiry_date"), take, unit, amount,
+                        hsn, rate, tax == null ? null : tax.taxableValue(), tax == null ? null : tax.cgst(), tax == null ? null : tax.sgst()});
                 stillNeeded -= take;
             }
         }
@@ -453,9 +475,10 @@ public class PharmacyService {
         for (Object[] l : lines) {
             jdbc.update("""
                     INSERT INTO pharmacy_sale_lines (id, hospital_id, sale_id, medicine_id, medicine_name, batch_id,
-                        batch_number, expiry_date, quantity, unit_price, amount)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID(), h, saleId, l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7]);
+                        batch_number, expiry_date, quantity, unit_price, amount, hsn_code, gst_rate, taxable_value, cgst, sgst)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), h, saleId, l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10],
+                    l[11], l[12]);
             jdbc.update("UPDATE medicine_batches SET quantity = quantity - ?, version = version + 1 WHERE id = ?", l[5], l[2]);
             movement(h, (UUID) l[2], -((Integer) l[5]), "SALE", saleId, number, userId, at);
         }
@@ -471,13 +494,22 @@ public class PharmacyService {
         }
         SaleView s = list.get(0);
         List<SaleLineView> lines = jdbc.query("""
-                SELECT medicine_name, batch_number, expiry_date, quantity, unit_price, amount FROM pharmacy_sale_lines
-                WHERE sale_id = ? ORDER BY medicine_name, expiry_date
+                SELECT medicine_name, batch_number, expiry_date, quantity, unit_price, amount, hsn_code, gst_rate,
+                       taxable_value, cgst, sgst FROM pharmacy_sale_lines
+                WHERE sale_id = ? AND hospital_id = ? ORDER BY medicine_name, expiry_date
                 """, (rs, i) -> new SaleLineView(rs.getString("medicine_name"), rs.getString("batch_number"),
-                Db.date(rs, "expiry_date"), rs.getInt("quantity"), Db.money(rs, "unit_price"), Db.money(rs, "amount")), id);
+                Db.date(rs, "expiry_date"), rs.getInt("quantity"), Db.money(rs, "unit_price"), Db.money(rs, "amount"),
+                rs.getString("hsn_code"), rs.getBigDecimal("gst_rate"), rs.getBigDecimal("taxable_value"),
+                rs.getBigDecimal("cgst"), rs.getBigDecimal("sgst")), id, h);
+        BigDecimal taxable = null, cgst = null, sgst = null;
+        if (!s.chargedToAdmission()) {
+            taxable = lines.stream().map(l -> l.taxableValue() == null ? l.amount() : l.taxableValue()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            cgst = lines.stream().map(l -> l.cgst() == null ? BigDecimal.ZERO : l.cgst()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            sgst = lines.stream().map(l -> l.sgst() == null ? BigDecimal.ZERO : l.sgst()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
         return new SaleView(s.id(), s.saleNumber(), s.createdAt(), s.patientId(), s.patientName(), s.uhid(), s.doctorName(),
                 s.consultationId(), s.admissionId(), s.chargedToAdmission(), s.paymentMode(), s.paymentReference(),
-                s.total(), s.createdByName(), lines);
+                s.total(), s.createdByName(), lines, taxable, cgst, sgst);
     }
 
     @Transactional(readOnly = true)
@@ -509,7 +541,38 @@ public class PharmacyService {
                 Db.uuid(rs, "patient_id"), rs.getString("patient_name"), rs.getString("uhid"), rs.getString("doctor_name"),
                 Db.uuid(rs, "consultation_id"), Db.uuid(rs, "admission_id"), rs.getBoolean("charged_to_admission"),
                 rs.getString("payment_mode"), rs.getString("payment_reference"), Db.money(rs, "total"),
-                rs.getString("created_by_name"), List.of());
+                rs.getString("created_by_name"), List.of(), null, null, null);
+    }
+
+    // ------------------------------------------------------------------ GST rates
+
+    @Transactional(readOnly = true)
+    public List<TaxRateView> taxRates() {
+        UUID h = CurrentUser.get().hospitalId();
+        return jdbc.query("""
+                SELECT id, name, strength, form, hsn_code, gst_rate, gst_sample FROM medicines WHERE hospital_id = ? AND active
+                ORDER BY name, strength
+                """, (rs, i) -> new TaxRateView(Db.uuid(rs, "id"), display(rs.getString("name"), rs.getString("strength"),
+                rs.getString("form")), rs.getString("form"), rs.getString("hsn_code"), Db.money(rs, "gst_rate"),
+                rs.getBoolean("gst_sample")), h);
+    }
+
+    /** Changes the HSN code and GST rate for future sales; bills already made keep the rate they were made with. */
+    @Transactional
+    public TaxRateView setTaxRate(UUID medicineId, TaxRateRequest r) {
+        CurrentUser me = CurrentUser.get();
+        UUID h = me.hospitalId();
+        if (!Gst.allowedRate(r.gstRate())) {
+            throw new BadRequestException("GST rate must be 0, 5, 12 or 18 per cent");
+        }
+        String hsn = r.hsnCode() == null || r.hsnCode().isBlank() ? null : r.hsnCode().trim();
+        int n = jdbc.update("UPDATE medicines SET hsn_code = ?, gst_rate = ?, gst_sample = FALSE WHERE id = ? AND hospital_id = ?",
+                hsn, r.gstRate().setScale(2, RoundingMode.HALF_UP), medicineId, h);
+        if (n == 0) {
+            throw new NotFoundException("Medicine not found");
+        }
+        audit.record(h, me.userId(), "MEDICINE_GST_CHANGED", "MEDICINE", medicineId, "HSN " + hsn + ", GST " + r.gstRate() + "%");
+        return taxRates().stream().filter(t -> t.medicineId().equals(medicineId)).findFirst().orElseThrow();
     }
 
     // ------------------------------------------------------------------ helpers

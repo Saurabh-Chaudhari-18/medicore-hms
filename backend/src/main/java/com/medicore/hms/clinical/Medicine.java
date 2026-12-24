@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /** Starter medicine catalogue used when writing prescriptions. Stock and dispensing come with Pharmacy. */
@@ -33,6 +34,16 @@ public class Medicine {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** HSN code and GST rate for pharmacy bills; set from the pharmacy's tax rates screen. */
+    @Column(name = "hsn_code", length = 8)
+    private String hsnCode;
+
+    @Column(name = "gst_rate", nullable = false, precision = 4, scale = 2)
+    private BigDecimal gstRate = new BigDecimal("5.00");
+
+    @Column(name = "gst_sample", nullable = false)
+    private boolean gstSample;
+
     protected Medicine() {
     }
 
@@ -49,6 +60,8 @@ public class Medicine {
     public String getForm() { return form; }
     public String getStrength() { return strength; }
     public boolean isActive() { return active; }
+    public String getHsnCode() { return hsnCode; }
+    public BigDecimal getGstRate() { return gstRate; }
 
     /** How the medicine appears on a prescription, such as "Paracetamol 500 mg Tablet". */
     public String displayName() {

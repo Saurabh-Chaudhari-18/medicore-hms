@@ -57,7 +57,7 @@ export const invoiceStatusLabel: Record<string, string> = {
   PAID: "Paid",
 };
 
-export const paymentModeLabel: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card" };
+export const paymentModeLabel: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", BANK: "Bank transfer" };
 
 /** A fresh key for one payment attempt, so a retried request is recorded only once. */
 export function newIdempotencyKey(): string {

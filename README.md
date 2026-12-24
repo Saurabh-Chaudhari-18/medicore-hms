@@ -44,7 +44,59 @@ to share and a printable QR poster for reception.
 
 Prescriptions and receipts print from the browser ("Print or save as PDF").
 
-Not in the MVP (later phases): OT, ICU charting, insurance/TPA, purchase orders and suppliers,
+### Money: schemes and claims, GST, day-end cash, accountant export
+
+- **Who pays** for a stay is set on the admit screen and can be changed on the admission by reception, cashier
+  or admin: self pay, Ayushman Bharat (PM-JAY), MJPJAY (Maharashtra), private insurance / TPA, or corporate,
+  with card or policy number, insurer, TPA and the claim contact. A scheme, insurer or company payer opens a
+  draft claim at once. The payer cannot change while a claim is with the payer.
+- **Claims** (menu: Claims & schemes) move only in order: Draft → Pre-auth submitted → Pre-auth approved or
+  rejected (a rejected pre-auth can be sent again) → Claim submitted (after discharge, with every document
+  ticked) → Approved (deductions need a reason) or Rejected → Paid (amount, bank date, UTR). Corporate claims
+  may go straight from draft to claim submitted. Each step is on the claim's timeline with who and when.
+  Amounts: a scheme claim cannot exceed its package total; an insurer's final claim cannot exceed the bill;
+  approvals cannot exceed the claim; payment cannot exceed the approval (a short payment needs a reason, such as TDS).
+- **The IPD bill** splits the total between the payer and the patient. What the payer covers is the amount
+  claimed while a claim is a draft, the pre-authorised amount once approved, and the approved amount at the end.
+  PM-JAY and MJPJAY are cashless: the patient pays nothing and any part of the bill above the package is shown as
+  borne by the hospital. For insurance and corporate payers the patient pays what the payer does not cover.
+  A rejected claim leaves the whole bill with the patient. The payer's money is recorded on the admission
+  (payment kind `INSURER`, mode bank transfer, its own receipt number) and never mixes with the patient's
+  deposits. A refund to an insurance patient waits until the insurer's figure is final. Discharge never waits
+  for a claim.
+- **Package list** (Hospital setup → Scheme packages): the hospital's own codes and amounts per scheme. The demo
+  rows are marked *sample rate*: they are made-up figures, not official PM-JAY or MJPJAY rates.
+- **GST on pharmacy counter bills.** Each medicine has an HSN code and a GST rate (0, 5, 12 or 18%) on
+  Hospital setup → Medicine GST rates. MRP includes GST, so the tax is worked back from the price:
+  CGST = SGST = price × rate ÷ (100 + rate) ÷ 2, rounded to the paisa, and the taxable value is the rest, so
+  taxable + CGST + SGST equals the price exactly. The bill prints HSN, rate, taxable value, CGST and SGST per line,
+  a summary by rate, and the hospital's GSTIN (Hospital setup → Hospital profile & GSTIN). The rate is stored on
+  each bill line, so a later change of rate does not alter old bills. The demo's HSN codes and rates are
+  **sample values** (most medicines at 5%, the rate for most medicines since 22-09-2025; a few supplements at 12%
+  to show a mixed bill), flagged "sample" until someone confirms them, and the demo GSTIN is made up.
+- **Medicines issued to an inpatient's bill** are treated as part of the treatment and carry no separate GST lines
+  (they show HSN and rate only). **The hospital's accountant must confirm this tax treatment**, and the HSN codes and
+  rates, before real use.
+- **Day-end cash** (Money → Day-end cash): everyone who takes money (cashier, reception, pharmacist, admin) sees
+  their collections of the day by counter (OPD bills, inpatient deposits, payments and refunds, pharmacy counter)
+  and mode (cash, UPI, card), enters the opening float and the counted cash, and closes the day; a difference needs
+  a reason. **Once a person closes their day, the system refuses any further payment or refund taken by that person
+  on that date** (it is not moved to the next day), so the closed figures always equal the cash handed over and
+  every receipt keeps the date it was really taken. If money must still be taken, the admin reopens the day with a
+  reason (audited), the payment is taken, and the day is closed again. Claim settlements arrive in the bank and are
+  not part of a cashier's drawer. The admin sees everyone's day; the report prints with signature lines.
+- **Accountant export** (Money → Accountant export, admin and cashier): CSV files that open in Excel (UTF-8 with
+  BOM, DD-MM-YYYY dates) for any range up to a year: sales and receipts register, refunds, pharmacy GST summary by
+  rate and HSN, and claims; and the day's receipts as Tally XML (Import Data → Vouchers: a Receipt voucher per
+  payment, a Payment voucher per refund). Create these ledgers in Tally once, or rename them in
+  `accounts/TallyXml.java`: Cash, UPI collections (bank), Card collections (bank), Bank account, OPD fees and services,
+  Inpatient deposits (advance), Inpatient bills, Pharmacy sales, Output CGST, Output SGST, PM-JAY claims receivable,
+  MJPJAY claims receivable, Insurance / TPA claims receivable, Corporate receivable.
+- The owner's dashboard can show `components/ClaimsSummaryCard.tsx` (money with payers, approved and unpaid, paid
+  this month, claims older than 30 days), from `GET /api/claims/summary`. The dashboard's own revenue figures count
+  money from patients only; scheme and insurer settlements are on that card.
+
+Not in the MVP (later phases): OT, ICU charting, online claim submission to scheme or TPA portals, purchase orders and suppliers,
 mobile apps, payment gateway, SMS/WhatsApp messages (so no OTP on online booking yet), ABDM and FHIR.
 
 ## Run everything with Docker (one command)
@@ -204,6 +256,9 @@ backend/src/main/java/com/medicore/hms/
   scheduling/  appointments, walk-ins, tokens, queue
   clinical/    consultations, prescriptions, corrections, medicine catalogue
   billing/     invoices, discounts, payments, receipts
+  claims/      payer on an admission, scheme packages, claims and their timeline, payer share of the IPD bill
+  cashdesk/    day-end cash report and closing
+  accounts/    CSV and Tally exports for the accountant
   reporting/   today's summary
   audit/       append-only audit log
   common/      errors, IST dates, counters and locks

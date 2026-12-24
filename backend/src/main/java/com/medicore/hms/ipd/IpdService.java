@@ -1,6 +1,11 @@
 package com.medicore.hms.ipd;
 
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.cashdesk.CashDeskService;
+import com.medicore.hms.claims.ClaimCoverage;
+import com.medicore.hms.claims.ClaimCoverage.PayerShare;
+import com.medicore.hms.claims.PayerService;
+import com.medicore.hms.claims.PayerService.PayerRequest;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.ConflictException;
 import com.medicore.hms.common.CounterService;
@@ -55,7 +60,8 @@ public class IpdService {
                                @Size(max = 300) String provisionalDiagnosis,
                                @Size(max = 150) String attendantName,
                                @Pattern(regexp = "^$|[6-9][0-9]{9}") String attendantPhone,
-                               @Valid DepositRequest deposit) {
+                               @Valid DepositRequest deposit,
+                               @Valid PayerRequest payer) {
     }
 
     public record TransferRequest(@NotNull UUID bedId) {
@@ -130,9 +136,13 @@ public class IpdService {
                               String reference, String receivedByName, Instant receivedAt) {
     }
 
+    /**
+     * paid and balance are the patient's: deposits and payments less refunds, against the patient's share.
+     * payer splits the total between the scheme, insurer or company and the patient (all of it for self pay).
+     */
     public record Bill(List<StayView> stays, List<ChargeView> charges, List<PaymentView> payments,
                        BigDecimal bedTotal, Map<String, BigDecimal> byCategory, BigDecimal total,
-                       BigDecimal paid, BigDecimal balance) {
+                       BigDecimal paid, BigDecimal balance, PayerShare payer) {
     }
 
     public record Discharge(String finalDiagnosis, String courseInHospital, String dischargeAdvice,
@@ -152,11 +162,18 @@ public class IpdService {
     private final JdbcTemplate jdbc;
     private final CounterService counters;
     private final AuditService audit;
+    private final ClaimCoverage coverage;
+    private final CashDeskService cashDesk;
+    private final PayerService payers;
 
-    public IpdService(JdbcTemplate jdbc, CounterService counters, AuditService audit) {
+    public IpdService(JdbcTemplate jdbc, CounterService counters, AuditService audit, ClaimCoverage coverage,
+                      CashDeskService cashDesk, PayerService payers) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.audit = audit;
+        this.coverage = coverage;
+        this.cashDesk = cashDesk;
+        this.payers = payers;
     }
 
     // ------------------------------------------------------------------ board
@@ -292,6 +309,9 @@ public class IpdService {
         jdbc.update("UPDATE beds SET status = 'OCCUPIED', current_admission_id = ? WHERE id = ? AND hospital_id = ?",
                 id, r.bedId(), h);
         audit.record(h, me.userId(), "PATIENT_ADMITTED", "ADMISSION", id, number + " to bed " + bed.get("code"));
+        if (r.payer() != null && !"SELF".equals(r.payer().payerType())) {
+            payers.apply(h, me.userId(), id, r.payer(), now);
+        }
         if (r.deposit() != null) {
             DepositRequest d = r.deposit();
             recordPayment(me, id, new PaymentRequest("DEPOSIT", d.amount(), d.mode(), d.reference(), d.idempotencyKey()));
@@ -464,6 +484,7 @@ public class IpdService {
             return detail(id);
         }
         lockAdmission(h, id);
+        cashDesk.assertOpen(h, me.userId());
         if ("PAYMENT".equals(r.kind())) {
             Bill bill = bill(h, id);
             if (bill.balance().signum() <= 0) {
@@ -477,6 +498,10 @@ public class IpdService {
             Map<String, Object> adm = jdbc.queryForMap("SELECT status FROM admissions WHERE id = ?", id);
             if (!"DISCHARGED".equals(adm.get("status"))) {
                 throw new BadRequestException("Refund the extra deposit after the patient is discharged");
+            }
+            String wait = coverage.refundBlockedReason(h, id);
+            if (wait != null) {
+                throw new BadRequestException(wait);
             }
             BigDecimal owed = bill(h, id).balance().negate();
             if (owed.signum() <= 0) {
@@ -502,6 +527,27 @@ public class IpdService {
                 },
                 "ADMISSION", id, receipt + " " + r.mode() + " " + r.amount());
         return detail(id);
+    }
+
+    /**
+     * Money from the scheme, insurer or company against an approved claim, received by bank transfer. Recorded
+     * from the claim screen with its own receipt; it does not go through a cashier's drawer.
+     */
+    @Transactional
+    public UUID recordInsurerPayment(UUID h, UUID userId, UUID admissionId, UUID claimId, BigDecimal amount,
+                                     String reference, Instant receivedAt) {
+        lockAdmission(h, admissionId);
+        String fy = IndiaTime.financialYear(IndiaTime.dateOf(receivedAt));
+        String receipt = "RCP/" + fy + "/" + String.format("%06d", counters.next(h, "RCP:" + fy));
+        UUID paymentId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO ipd_payments (id, hospital_id, admission_id, receipt_number, kind, amount, mode, reference,
+                    idempotency_key, received_by, received_at, claim_id)
+                VALUES (?, ?, ?, ?, 'INSURER', ?, 'BANK', ?, ?, ?, ?, ?)
+                """, paymentId, h, admissionId, receipt, amount.setScale(2, RoundingMode.HALF_UP), blankToNull(reference),
+                "claim-" + claimId, userId, Db.ts(receivedAt), claimId);
+        audit.record(h, userId, "IPD_INSURER_PAYMENT_RECORDED", "ADMISSION", admissionId, receipt + " BANK " + amount);
+        return paymentId;
     }
 
     @Transactional
@@ -553,12 +599,15 @@ public class IpdService {
             byCategory.merge(c.category(), c.amount(), BigDecimal::add);
         }
         BigDecimal total = byCategory.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
-        // Net money held against the stay: deposits and payments in, refunds out.
+        // The patient's net money held against the stay: deposits and payments in, refunds out.
+        // Insurer and scheme settlements are counted against the payer's share, not the patient's.
         BigDecimal paid = payments.stream()
+                .filter(p -> !"INSURER".equals(p.kind()))
                 .map(p -> "REFUND".equals(p.kind()) ? p.amount().negate() : p.amount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        PayerShare payer = coverage.share(hospitalId, admissionId, total);
         return new Bill(stays, charges, payments, bedTotal.setScale(2, RoundingMode.HALF_UP), byCategory, total, paid,
-                total.subtract(paid));
+                payer.patientShare().subtract(paid), payer);
     }
 
     private List<StayView> stays(UUID h, UUID admissionId) {

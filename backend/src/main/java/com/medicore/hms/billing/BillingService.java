@@ -1,6 +1,7 @@
 package com.medicore.hms.billing;
 
 import com.medicore.hms.audit.AuditService;
+import com.medicore.hms.cashdesk.CashDeskService;
 import com.medicore.hms.lab.LabService;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.ConflictException;
@@ -97,11 +98,12 @@ public class BillingService {
     private final CounterService counters;
     private final AuditService audit;
     private final LabService lab;
+    private final CashDeskService cashDesk;
 
     public BillingService(InvoiceRepository invoices, InvoiceLineRepository lines, PaymentRepository payments,
                           AppointmentRepository appointments, PatientRepository patients, DoctorRepository doctors,
                           ServiceItemRepository services, UserAccountRepository users, CounterService counters,
-                          AuditService audit, LabService lab) {
+                          AuditService audit, LabService lab, CashDeskService cashDesk) {
         this.invoices = invoices;
         this.lines = lines;
         this.payments = payments;
@@ -113,6 +115,7 @@ public class BillingService {
         this.counters = counters;
         this.audit = audit;
         this.lab = lab;
+        this.cashDesk = cashDesk;
     }
 
     /** Creates the visit's invoice with the doctor's consultation fee, or returns the existing one. */
@@ -254,6 +257,7 @@ public class BillingService {
         if (invoice.getDiscountStatus() == DiscountStatus.PENDING) {
             throw new BadRequestException("A discount on this bill is waiting for admin approval");
         }
+        cashDesk.assertOpen(me.hospitalId(), me.userId());
         BigDecimal amount = Invoice.money(request.amount());
         BigDecimal balance = invoice.balance();
         if (balance.signum() <= 0) {

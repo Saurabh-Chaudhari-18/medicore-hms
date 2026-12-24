@@ -14,6 +14,7 @@ export interface Hospital {
   city: string | null;
   address: string | null;
   phone: string | null;
+  gstin?: string | null;
 }
 
 export interface PatientSummary {
@@ -421,10 +422,12 @@ export interface IpdNote {
   createdAt: string;
 }
 export interface IpdCharge { id: string; category: string; description: string; quantity: number; unitPrice: number; amount: number; createdAt: string }
-export interface IpdPayment { id: string; receiptNumber: string; kind: "DEPOSIT" | "PAYMENT" | "REFUND"; amount: number; mode: PaymentMode; reference: string | null; receivedByName: string; receivedAt: string }
+export interface IpdPayment { id: string; receiptNumber: string; kind: "DEPOSIT" | "PAYMENT" | "REFUND" | "INSURER"; amount: number; mode: PaymentMode | "BANK"; reference: string | null; receivedByName: string; receivedAt: string }
 export interface IpdBill {
   stays: IpdStay[]; charges: IpdCharge[]; payments: IpdPayment[]; bedTotal: number;
   byCategory: Record<string, number>; total: number; paid: number; balance: number;
+  /** How the total splits between the scheme or insurer and the patient. paid and balance are the patient's. */
+  payer?: PayerShare;
 }
 
 export interface AdmissionDetail {
@@ -496,7 +499,86 @@ export interface PharmacySale {
   id: string; saleNumber: string; createdAt: string; patientId: string | null; patientName: string | null; uhid: string | null;
   doctorName: string | null; consultationId: string | null; admissionId: string | null; chargedToAdmission: boolean;
   paymentMode: PaymentMode | null; paymentReference: string | null; total: number; createdByName: string | null;
-  lines: { medicineName: string; batchNumber: string; expiryDate: string; quantity: number; unitPrice: number; amount: number }[];
+  lines: { medicineName: string; batchNumber: string; expiryDate: string; quantity: number; unitPrice: number; amount: number;
+    hsnCode?: string | null; gstRate?: number | null; taxableValue?: number | null; cgst?: number | null; sgst?: number | null }[];
+  taxableValue?: number | null; cgst?: number | null; sgst?: number | null;
+}
+
+// ---------------------------------------------------------------- Money (claims, GST, day-end cash, exports)
+
+export type PayerType = "SELF" | "PMJAY" | "MJPJAY" | "INSURANCE" | "CORPORATE";
+export type ClaimStatus = "DRAFT" | "PREAUTH_SUBMITTED" | "PREAUTH_APPROVED" | "PREAUTH_REJECTED" | "CLAIM_SUBMITTED" | "APPROVED" | "PAID" | "REJECTED";
+export type ClaimAction = "SUBMIT_PREAUTH" | "APPROVE_PREAUTH" | "REJECT_PREAUTH" | "RESUBMIT_PREAUTH" | "SUBMIT_CLAIM" | "APPROVE_CLAIM" | "REJECT_CLAIM" | "RECORD_PAYMENT";
+
+export interface PayerShare {
+  payerType: PayerType; payerLabel: string; payerName: string | null; claimId: string | null; claimNumber: string | null;
+  claimStatus: ClaimStatus | null; basis: "NONE" | "ESTIMATE" | "PREAUTH" | "APPROVED" | "PAID"; amountFinal: boolean;
+  expected: number; covered: number; notRecoverable: number; patientShare: number; payerPaid: number; payerBalance: number; shortPaid: number;
+}
+
+export interface AdmissionPayer {
+  admissionId: string; payerType: PayerType; payerLabel: string; cardNumber: string | null; insurerName: string | null;
+  tpaName: string | null; contactName: string | null; contactPhone: string | null; notes: string | null;
+  updatedByName: string | null; updatedAt: string | null;
+  claim: { id: string; claimNumber: string; status: ClaimStatus } | null; canEdit: boolean;
+}
+
+export interface SchemePackage {
+  id: string; scheme: Exclude<PayerType, "SELF">; schemeLabel: string; code: string; name: string; speciality: string | null;
+  amount: number; sample: boolean; active: boolean;
+}
+
+export interface ClaimRow {
+  id: string; claimNumber: string; admissionId: string; admissionNumber: string; admissionStatus: "ADMITTED" | "DISCHARGED";
+  patientId: string; patientName: string; uhid: string; payerType: PayerType; payerLabel: string; payerName: string | null;
+  cardNumber: string | null; status: ClaimStatus; claimedAmount: number; preauthAmount: number | null; approvedAmount: number | null;
+  paidAmount: number | null; expectedAmount: number; admittedAt: string; dischargedAt: string | null; submittedAt: string | null;
+  ageDays: number | null; documentsReceived: number; documentsTotal: number; packages: string | null; updatedAt: string;
+}
+
+export interface ClaimBoard {
+  totals: { count: number; draft: number; pendingCount: number; pendingAmount: number; approvedCount: number; approvedAmount: number;
+    paidCount: number; paidAmount: number; rejectedCount: number; over30: number };
+  claims: ClaimRow[];
+}
+
+export interface ClaimDetail {
+  claim: ClaimRow; preauthReference: string | null; deductionAmount: number | null; deductionReason: string | null;
+  paidOn: string | null; paymentReference: string | null; paymentReceipt: string | null; rejectionReason: string | null;
+  preauthSubmittedAt: string | null; claimSubmittedAt: string | null; doctorName: string; diagnosis: string | null;
+  payer: AdmissionPayer; packages: { id: string; packageId: string | null; code: string; name: string; amount: number }[];
+  packageTotal: number;
+  events: { id: string; fromStatus: ClaimStatus | null; toStatus: ClaimStatus; amount: number | null; note: string | null; byName: string | null; at: string }[];
+  documents: { key: string; label: string; received: boolean; updatedByName: string | null; updatedAt: string | null }[];
+  billTotal: number; share: PayerShare | null; actions: ClaimAction[]; packagesEditable: boolean; amountEditable: boolean;
+}
+
+export interface ClaimsSummary {
+  draft: number; pendingCount: number; pendingAmount: number; approvedCount: number; approvedAmount: number;
+  paidThisMonthCount: number; paidThisMonth: number; over30: number; oldestDays: number | null;
+  byPayer: { payerType: PayerType; label: string; open: number; outstanding: number }[];
+}
+
+export interface MedicineTaxRate { medicineId: string; name: string; form: string; hsnCode: string | null; gstRate: number; sample: boolean }
+
+export interface CashEntry {
+  stream: "OPD" | "IPD" | "PHARMACY"; kind: string; number: string; patientName: string | null; uhid: string | null;
+  mode: "CASH" | "UPI" | "CARD"; reference: string | null; amount: number; at: string;
+}
+export interface CashClose {
+  id: string; status: "CLOSED" | "REOPENED"; openingFloat: number; cashIn: number; cashOut: number; upiTotal: number; cardTotal: number;
+  expectedCash: number; countedCash: number; difference: number; differenceReason: string | null; entries: number;
+  closedByName: string | null; closedAt: string; reopenedByName: string | null; reopenedAt: string | null; reopenReason: string | null;
+}
+export interface CashDayReport {
+  date: string; userId: string; userName: string; role: string;
+  streams: { stream: "OPD" | "IPD" | "PHARMACY"; cash: number; upi: number; card: number; total: number }[];
+  cashIn: number; cashOut: number; netCash: number; upiTotal: number; cardTotal: number; netTotal: number;
+  entries: CashEntry[]; closed: CashClose | null; history: CashClose[]; canClose: boolean; canReopen: boolean;
+}
+export interface CashStaffDay {
+  userId: string; name: string; role: string; entries: number; cash: number; upi: number; card: number; total: number;
+  status: "OPEN" | "CLOSED" | "REOPENED"; difference: number | null; closeId: string | null;
 }
 
 // ---------------------------------------------------------------- Patients: language, WhatsApp, follow-ups (patients agent)

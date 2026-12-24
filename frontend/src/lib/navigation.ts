@@ -3,6 +3,7 @@ import {
   MonitorPlay, Pill, Receipt, ShieldCheck, Tags, UserCog, Users, type LucideIcon,
 } from "lucide-react";
 import { ClipboardCheck, MessageCircle, PhoneCall } from "lucide-react";
+import { FileSpreadsheet, Hospital, Landmark, Package, Percent, Wallet } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -30,12 +31,19 @@ export const navItems: NavItem[] = [
   { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
+  // Money: claims, the cash desk and the accountant's files.
+  { href: "/claims", label: "Claims & schemes", icon: Landmark, roles: ["ADMIN", "CASHIER", "RECEPTIONIST"], section: "Money" },
+  { href: "/cash", label: "Day-end cash", icon: Wallet, roles: ["ADMIN", "CASHIER", "RECEPTIONIST", "PHARMACIST"], section: "Money" },
+  { href: "/accounts/export", label: "Accountant export", icon: FileSpreadsheet, roles: ["ADMIN", "CASHIER"], section: "Money" },
   { href: "/settings/doctors", label: "Doctors", icon: BriefcaseMedical, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/services", label: "Services & fees", icon: Tags, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/whatsapp", label: "WhatsApp messages", icon: MessageCircle, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/departments", label: "Departments", icon: Building2, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/staff", label: "Staff accounts", icon: UserCog, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/audit", label: "Audit log", icon: ShieldCheck, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/hospital", label: "Hospital profile & GSTIN", icon: Hospital, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/packages", label: "Scheme packages", icon: Package, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/pharmacy/gst", label: "Medicine GST rates", icon: Percent, roles: ["ADMIN", "PHARMACIST"], section: "Hospital setup" },
   { href: "/account", label: "My account", icon: CircleUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"], section: "You" },
 ];
 

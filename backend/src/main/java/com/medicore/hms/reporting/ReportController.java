@@ -151,14 +151,17 @@ public class ReportController {
                 streams.entrySet().stream().map(e -> new StreamShare(e.getKey(), e.getValue())).toList());
     }
 
-    /** Inpatient payments and paid pharmacy sales per IST day: {date, stream, mode, amount}. */
+    /**
+     * Inpatient payments and paid pharmacy sales per IST day: {date, stream, mode, amount}. Money from patients
+     * only; scheme and insurer settlements arrive by bank and are shown on the claims card instead.
+     */
     private List<Object[]> otherCollections(UUID h, LocalDate from, LocalDate to) {
         java.time.OffsetDateTime fromTs = IndiaTime.startOf(from).atOffset(java.time.ZoneOffset.UTC);
         java.time.OffsetDateTime toTs = IndiaTime.startOf(to.plusDays(1)).atOffset(java.time.ZoneOffset.UTC);
         return jdbc.query("""
                 SELECT (received_at AT TIME ZONE 'Asia/Kolkata')::date AS day, 'IPD' AS stream, mode,
                        sum(CASE WHEN kind = 'REFUND' THEN -amount ELSE amount END) AS amount
-                FROM ipd_payments WHERE hospital_id = ? AND received_at >= ? AND received_at < ? GROUP BY 1, 3
+                FROM ipd_payments WHERE hospital_id = ? AND kind <> 'INSURER' AND received_at >= ? AND received_at < ? GROUP BY 1, 3
                 UNION ALL
                 SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date, 'PHARMACY', payment_mode, sum(total)
                 FROM pharmacy_sales WHERE hospital_id = ? AND payment_mode IS NOT NULL AND created_at >= ? AND created_at < ?
