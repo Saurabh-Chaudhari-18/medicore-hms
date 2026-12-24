@@ -179,7 +179,7 @@ export function OwnerDashboard() {
     <div className="space-y-8">
       {/* The counter board: the whole hospital, now. */}
       <section className="overflow-hidden rounded-sheet bg-brand-800 text-white">
-        <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="border-b border-white/10 px-6 py-5 lg:border-b-0 lg:border-r">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-xl font-semibold text-white">Beds right now <span lang="mr" className="ml-2 text-base font-normal text-brand-100">खाटा</span></h2>

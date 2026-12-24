@@ -31,7 +31,7 @@ export function BedMap({ board, tone = "light" }: { board: BedBoard; tone?: "dar
           return (
             <li key={w.wardId} className="grid grid-cols-[minmax(0,10.5rem)_1fr_auto] items-center gap-3">
               <span className={`truncate text-sm ${strong}`} title={w.name}>{w.name}</span>
-              <span className="flex flex-wrap gap-1" role="img"
+              <span className="flex flex-wrap gap-[3px]" role="img"
                     aria-label={`${w.name}: ${used} of ${w.beds.length} beds occupied`}>
                 {w.beds.map((b) => (
                   <span key={b.bedId} title={`${b.code}: ${STATUS_WORD[b.status]}${b.patientName ? `, ${b.patientName}` : ""}`}
