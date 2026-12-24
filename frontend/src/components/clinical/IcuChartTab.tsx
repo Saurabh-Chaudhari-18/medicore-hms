@@ -119,8 +119,9 @@ function Trends({ c }: { c: IcuChart }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Trend title="Heart rate and SpO₂" data={data} lines={[["hr", "Heart rate", CHART.line], ["spo2", "SpO₂", CHART.good]]} domain={[40, 180]} refs={[92]} />
       <Trend title="Blood pressure and MAP (mmHg)" data={data} lines={[["sys", "Systolic", CHART.line], ["dia", "Diastolic", CHART.second], ["map", "MAP", CHART.third]]} domain={[30, 220]} refs={[65]} />
-      <Trend title="Temperature (°C) and respiratory rate" data={data} lines={[["temp", "Temp", CHART.alert], ["rr", "Resp. rate", CHART.line]]} domain={[10, 45]} refs={[38.3]} />
-      <div className="card p-4">
+      <Trend title="Temperature (°C)" data={data} lines={[["temp", "Temp", CHART.alert]]} domain={[35, 41]} refs={[38.3]} />
+      <Trend title="Respiratory rate (per minute)" data={data} lines={[["rr", "Resp. rate", CHART.line]]} domain={[0, 60]} refs={[30]} />
+      <div className="card p-4 lg:col-span-2">
         <p className="mb-2 text-sm font-medium">Fluid balance (ml): hourly in and out, running total</p>
         <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
@@ -193,7 +194,7 @@ function Grid({ c }: { c: IcuChart }) {
           </tr>
         </thead>
         <tbody>
-          {["Observations", "Ventilator"].map((g) => (
+          {["Observations", "Ventilator"].filter((g) => g === "Observations" || c.hours.some((h) => h.ventMode || h.fio2 || h.peep)).map((g) => (
             <GroupRows key={g} label={g} group={group}>
               {ROWS.filter((r) => r.group === g).map((r) => (
                 <tr key={r.key} className="border-b border-rule/60">
@@ -337,7 +338,7 @@ function HourForm({ c, onSave }: { c: IcuChart; onSave: (body: object, msg: stri
         </Field>
         {input("fio2", "FiO₂ %")}
         {input("peep", "PEEP", "decimal")}
-        {input("tidalVolume", "Tidal vol. ml")}
+        {input("tidalVolume", "Tidal vol.")}
         {input("setRate", "Set rate")}
       </div>
       <Field label="Note"><input className="input" maxLength={500} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Suction, position change, events" /></Field>

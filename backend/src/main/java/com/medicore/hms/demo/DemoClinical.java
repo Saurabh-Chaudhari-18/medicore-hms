@@ -77,6 +77,7 @@ public class DemoClinical {
         surgeries(h, r);
         maternity(h, hospital.getCode(), r);
         icu(h, r);
+        medicationCharts(h, r);
     }
 
     // ------------------------------------------------------------------ theatres and procedures
@@ -661,11 +662,12 @@ public class DemoClinical {
             int age = Db.ageOn(((java.sql.Date) a.get("date_of_birth")).toLocalDate(), IndiaTime.today());
             boolean child = age < 13;
             String dx = String.valueOf(a.get("provisional_diagnosis")).toLowerCase();
-            boolean ventilated = !child && dx.contains("pneumonia") && n++ == 0;
             boolean hypertensive = dx.contains("hypertensive");
-            Instant from = com.medicore.hms.icu.IcuService.hourOf(admitted.plus(Duration.ofHours(1)));
+            Instant from = com.medicore.hms.icu.IcuService.hourOf(admitted);
             if (from.isBefore(currentHour.minus(Duration.ofHours(36)))) from = currentHour.minus(Duration.ofHours(36));
             int hours = (int) Duration.between(from, currentHour).toHours();
+            boolean ventilated = !child && dx.contains("pneumonia") && hours >= 2 && n == 0;
+            if (ventilated) n++;
             for (int k = 0; k <= hours; k++) {
                 Instant hour = from.plus(Duration.ofHours(k));
                 double better = Math.min(1.0, k / (double) Math.max(12, hours));
@@ -737,6 +739,81 @@ public class DemoClinical {
             jdbc.update("INSERT INTO icu_infusion_rates (id, hospital_id, infusion_id, rate, from_at, recorded_by) VALUES (?, ?, ?, ?, ?, ?)",
                     UUID.randomUUID(), h, id, BigDecimal.valueOf(rates[i]), Db.ts(at), nurse);
         }
+    }
+
+    // ------------------------------------------------------------------ medication chart
+
+    /** medicine name prefix | strength | dose | route | frequency, by the kind of case. */
+    private static final Map<String, List<String[]>> REGIMENS = Map.of(
+            "fever", List.of(new String[]{"Paracetamol", "650 mg", "650 mg", "PO", "TDS"}, new String[]{"Amoxicillin + Clavulanic acid", "625 mg", "625 mg", "PO", "BD"},
+                    new String[]{"Pantoprazole", "40 mg", "40 mg", "PO", "OD"}, new String[]{"Ondansetron", "4 mg", "4 mg", "PO", "SOS"}),
+            "surgery", List.of(new String[]{"Amoxicillin + Clavulanic acid", "625 mg", "625 mg", "PO", "BD"}, new String[]{"Diclofenac", "50 mg", "50 mg", "PO", "TDS"},
+                    new String[]{"Pantoprazole", "40 mg", "40 mg", "PO", "OD"}, new String[]{"Paracetamol", "650 mg", "650 mg", "PO", "SOS"}),
+            "child", List.of(new String[]{"Paracetamol", "120 mg/5 ml", "5 ml", "PO", "Q6H"}, new String[]{"Amoxicillin", "250 mg/5 ml", "5 ml", "PO", "TDS"},
+                    new String[]{"Salbutamol", "2 mg/5 ml", "2.5 ml", "PO", "TDS"}),
+            "mother", List.of(new String[]{"Iron + Folic acid", "100 mg/0.5 mg", "1 tablet", "PO", "OD"}, new String[]{"Calcium + Vitamin D3", "500 mg/250 IU", "1 tablet", "PO", "BD"},
+                    new String[]{"Paracetamol", "500 mg", "500 mg", "PO", "TDS"}),
+            "medical", List.of(new String[]{"Metformin", "500 mg", "500 mg", "PO", "BD"}, new String[]{"Amlodipine", "5 mg", "5 mg", "PO", "OD"},
+                    new String[]{"Pantoprazole", "40 mg", "40 mg", "PO", "OD"}, new String[]{"Atorvastatin", "10 mg", "10 mg", "PO", "HS"}));
+
+    private void medicationCharts(UUID h, Random r) {
+        if (count("SELECT count(*) FROM medication_orders WHERE hospital_id = ?", h) > 0) return;
+        UUID nurse = jdbc.queryForList("SELECT id FROM user_accounts WHERE hospital_id = ? AND role = 'NURSE' ORDER BY created_at", UUID.class, h)
+                .stream().findFirst().orElse(null);
+        if (nurse == null) return;
+        List<Map<String, Object>> meds = jdbc.queryForList("SELECT id, name, strength FROM medicines WHERE hospital_id = ? AND active ORDER BY name", h);
+        Instant now = Instant.now();
+        int orders = 0;
+        for (Map<String, Object> a : jdbc.queryForList("""
+                SELECT a.id, a.admitted_at, a.provisional_diagnosis, d.user_id AS doctor_user, dep.name AS department, p.date_of_birth
+                FROM admissions a JOIN doctors d ON d.id = a.doctor_id JOIN departments dep ON dep.id = d.department_id
+                JOIN patients p ON p.id = a.patient_id WHERE a.hospital_id = ? AND a.status = 'ADMITTED' ORDER BY a.admitted_at
+                """, h)) {
+            String dept = (String) a.get("department");
+            String dx = String.valueOf(a.get("provisional_diagnosis")).toLowerCase();
+            int age = Db.ageOn(((java.sql.Date) a.get("date_of_birth")).toLocalDate(), IndiaTime.today());
+            String kind = age < 13 ? "child" : dept.startsWith("Obstetrics") ? "mother"
+                    : dept.equals("General Surgery") || dept.equals("Orthopaedics") ? "surgery"
+                    : dx.contains("fever") || dx.contains("pneumonia") || dx.contains("dengue") || dx.contains("gastro") ? "fever" : "medical";
+            Instant start = ((java.sql.Timestamp) a.get("admitted_at")).toInstant().plus(Duration.ofMinutes(45));
+            if (start.isAfter(now)) start = now.minus(Duration.ofMinutes(10));
+            for (String[] reg : REGIMENS.get(kind)) {
+                Map<String, Object> med = meds.stream().filter(m -> reg[0].equals(m.get("name")) && reg[1].equals(m.get("strength"))).findFirst().orElse(null);
+                if (med == null) continue;
+                UUID id = UUID.randomUUID();
+                String name = med.get("name") + (med.get("strength") == null ? "" : " " + med.get("strength"));
+                jdbc.update("""
+                        INSERT INTO medication_orders (id, hospital_id, admission_id, medicine_id, medicine_name, dose, route, frequency,
+                            instructions, start_at, stop_at, ordered_by, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, id, h, a.get("id"), med.get("id"), name, reg[2], reg[3], reg[4],
+                        reg[4].equals("SOS") ? "If temperature above 100 °F or vomiting" : reg[3].equals("PO") ? "After food" : null,
+                        Db.ts(start), Db.ts(start.plus(Duration.ofDays(5))), a.get("doctor_user"), Db.ts(start));
+                orders++;
+                // Past doses charted by the nurses, except the last one or two on some wards: those show as overdue.
+                boolean leaveGap = r.nextInt(4) == 0;
+                for (Instant dose : com.medicore.hms.medication.MedicationSchedule.doses(reg[4], start, null, start, now.minus(Duration.ofMinutes(45)))) {
+                    if (leaveGap && dose.isAfter(now.minus(Duration.ofHours(5)))) continue;
+                    boolean held = r.nextInt(40) == 0;
+                    jdbc.update("""
+                            INSERT INTO medication_administrations (id, hospital_id, order_id, scheduled_at, status, given_at, note, recorded_by, created_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """, UUID.randomUUID(), h, id, Db.ts(dose), held ? "HELD" : "GIVEN",
+                            Db.ts(dose.plus(Duration.ofMinutes(r.nextInt(35)))), held ? "Patient nil by mouth for a scan" : null, nurse,
+                            Db.ts(dose.plus(Duration.ofMinutes(40))));
+                }
+                if (reg[4].equals("SOS") && r.nextBoolean()) {
+                    Instant given = now.minus(Duration.ofHours(2 + r.nextInt(8)));
+                    if (given.isAfter(start)) {
+                        jdbc.update("""
+                                INSERT INTO medication_administrations (id, hospital_id, order_id, status, given_at, note, recorded_by, created_at)
+                                VALUES (?, ?, ?, 'GIVEN', ?, ?, ?, ?)
+                                """, UUID.randomUUID(), h, id, Db.ts(given), "Temperature 101 °F", nurse, Db.ts(given));
+                    }
+                }
+            }
+        }
+        log.info("Demo medication chart: {} orders", orders);
     }
 
     private static UUID pick(List<Map<String, Object>> patients, Set<UUID> busy, String gender, Random r) {
