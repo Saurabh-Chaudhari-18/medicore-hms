@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Badge, Empty, ErrorBanner, Loading, PageHeader, StatStrip } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { formatRupees } from "@/lib/format";
-import { claimBadge, claimStatusLabel, dateIST, money, payerShort } from "@/lib/money";
+import { claimBadge, claimStatusLabel, dateIST, payerShort } from "@/lib/money";
 import { useSession } from "@/lib/session";
 import type { ClaimBoard, ClaimStatus, PayerType } from "@/lib/types";
 
@@ -76,32 +76,31 @@ export default function ClaimsBoardPage() {
           <table className="w-full text-left text-sm">
             <thead className="register-head">
               <tr>
-                <th className="px-4">Claim</th>
-                <th className="px-4">Patient</th>
-                <th className="px-4">Payer</th>
-                <th className="px-4">Status</th>
-                <th className="px-4 text-right">Claimed</th>
-                <th className="px-4 text-right">Expected / approved</th>
-                <th className="px-4 text-right">Paid</th>
-                <th className="px-4">Sent on</th>
-                <th className="px-4 text-right">Days</th>
-                <th className="px-4 text-right">Papers</th>
+                <th className="px-3">Claim</th>
+                <th className="px-3">Patient</th>
+                <th className="px-3">Payer</th>
+                <th className="px-3">Status</th>
+                <th className="px-3 text-right">Claimed</th>
+                <th className="px-3 text-right">Expected</th>
+                <th className="px-3">Sent on</th>
+                <th className="px-3 text-right">Days</th>
+                <th className="px-3 text-right">Papers</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
               {board.claims.map((c) => (
                 <tr key={c.id}>
-                  <td className="whitespace-nowrap px-4 py-2.5"><Link href={`/claims/${c.id}`} className="font-medium text-brand-600 hover:underline">{c.claimNumber}</Link>
+                  <td className="whitespace-nowrap px-3 py-2.5"><Link href={`/claims/${c.id}`} className="font-medium text-brand-600 hover:underline">{c.claimNumber}</Link>
                     {c.packages && <p className="text-xs text-slate-500">{c.packages}</p>}</td>
-                  <td className="px-4 py-2.5"><span className="whitespace-nowrap">{c.patientName}</span><p className="whitespace-nowrap text-xs text-slate-500">{c.uhid} · {c.admissionStatus === "ADMITTED" ? "in the ward" : `went home ${dateIST(c.dischargedAt)}`}</p></td>
-                  <td className="px-4 py-2.5">{payerShort[c.payerType]}{c.payerName && <p className="max-w-48 truncate text-xs text-slate-500">{c.payerName}</p>}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5"><Badge value={claimBadge[c.status as ClaimStatus]} label={claimStatusLabel[c.status]} /></td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{money(c.claimedAmount)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{c.status === "REJECTED" || c.status === "PREAUTH_REJECTED" ? "—" : money(c.approvedAmount ?? c.expectedAmount)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{money(c.paidAmount)}</td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">{dateIST(c.submittedAt)}</td>
-                  <td className={`px-4 py-2.5 text-right tabular-nums ${c.ageDays !== null && c.ageDays > 30 ? "font-semibold text-red-700" : ""}`}>{c.ageDays ?? "—"}</td>
-                  <td className={`px-4 py-2.5 text-right tabular-nums ${c.documentsReceived < c.documentsTotal ? "text-marigold-700" : "text-slate-500"}`}>{c.documentsReceived}/{c.documentsTotal}</td>
+                  <td className="px-3 py-2.5"><span className="whitespace-nowrap">{c.patientName}</span><p className="text-xs text-slate-500">{c.uhid} · {c.admissionStatus === "ADMITTED" ? "in the ward" : `went home ${dateIST(c.dischargedAt)}`}</p></td>
+                  <td className="px-3 py-2.5">{payerShort[c.payerType]}{c.payerName && <p className="max-w-40 truncate text-xs text-slate-500">{c.payerName}</p>}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5"><Badge value={claimBadge[c.status as ClaimStatus]} label={claimStatusLabel[c.status]} /></td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{formatRupees(c.claimedAmount)}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{c.status === "REJECTED" || c.status === "PREAUTH_REJECTED" ? "—" : formatRupees(c.approvedAmount ?? c.expectedAmount)}
+                    {c.paidAmount !== null && <p className="text-xs text-emerald-700">paid {formatRupees(c.paidAmount)}</p>}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">{dateIST(c.submittedAt)}</td>
+                  <td className={`px-3 py-2.5 text-right tabular-nums ${c.ageDays !== null && c.ageDays > 30 ? "font-semibold text-red-700" : ""}`}>{c.ageDays ?? "—"}</td>
+                  <td className={`px-3 py-2.5 text-right tabular-nums ${c.documentsReceived < c.documentsTotal ? "text-marigold-700" : "text-slate-500"}`}>{c.documentsReceived}/{c.documentsTotal}</td>
                 </tr>
               ))}
             </tbody>
