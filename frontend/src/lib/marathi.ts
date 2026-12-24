@@ -22,6 +22,12 @@ export const navMarathi: Record<string, string> = {
   "/audit": "बदलांची नोंद",
   "/account": "माझे खाते",
   "/follow-ups": "पुढील तपासणी आणि आठवण",
+  "/ot": "शस्त्रक्रिया विभाग (ओटी)",
+  "/icu": "आयसीयू आणि पीआयसीयू",
+  "/maternity": "प्रसूती विभाग",
+  "/maternity/births": "जन्म नोंदवही",
+  "/ipd/medicine-round": "औषधांची फेरी",
+  "/settings/ot": "ओटी आणि शस्त्रक्रिया यादी",
   "/daily-summary": "दिवसाचा सारांश",
   "/claims": "योजना आणि विमा दावे",
   "/cash": "दिवसअखेर रोख",
@@ -36,6 +42,7 @@ export const navMarathi: Record<string, string> = {
 export const sectionNames: Record<string, { en: string; mr: string }> = {
   Hospital: { en: "Hospital", mr: "रुग्णालय" },
   "Hospital setup": { en: "Hospital setup", mr: "व्यवस्था" },
+  Clinical: { en: "Clinical", mr: "उपचार विभाग" },
   Money: { en: "Money", mr: "पैसे आणि हिशोब" },
 };
 

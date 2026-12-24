@@ -1,5 +1,6 @@
 "use client";
 
+import { OverdueDosesCard } from "@/components/OverdueDosesCard";
 import { BedDouble, CalendarClock, FlaskConical, MonitorPlay, PackagePlus, Pill, Receipt, TriangleAlert, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -246,6 +247,7 @@ function NurseHome() {
         { label: "Beds to clean", value: board ? board.cleaning : "…" },
         { label: "Free beds", value: board ? board.free : "…" },
       ]} />
+      <OverdueDosesCard />
       <Sheet title={<>Ward round list <span lang="mr" className="ml-1.5 font-normal text-slate-600">राउंड यादी</span></>}
              aside={<Link href="/ipd" className="link inline-flex items-center gap-1.5"><BedDouble className="h-4 w-4" aria-hidden />Bed board</Link>}>
         {board && wards.length === 0 && <Empty>No patients admitted right now.</Empty>}

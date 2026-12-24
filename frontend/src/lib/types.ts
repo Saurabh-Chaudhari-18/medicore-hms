@@ -659,3 +659,127 @@ export interface DailySummary {
   ownerConfigured: boolean; ownerName: string | null; ownerPhoneMasked: string | null; ownerLanguage: PatientLanguage;
   message: string; lastSentAt: string | null;
 }
+
+// ---------------------------------------------------------------- Clinical: operation theatre
+
+export type SurgeryStatus = "SCHEDULED" | "IN_THEATRE" | "COMPLETED" | "CANCELLED";
+export interface OtRoom { id: string; name: string; description: string | null; active: boolean }
+export interface OtProcedure { id: string; name: string; speciality: string; typicalMinutes: number; defaultCharge: number; active: boolean }
+export interface SurgerySummary {
+  id: string; surgeryNumber: string; status: SurgeryStatus; priority: "ELECTIVE" | "EMERGENCY";
+  scheduledDate: string; startTime: string; endTime: string; expectedMinutes: number; otRoomId: string; otRoomName: string;
+  patientId: string; patientName: string; uhid: string; age: number; gender: Gender; admissionId: string | null; bedCode: string | null;
+  procedureId: string; procedureName: string; plannedProcedure: string; surgeonId: string; surgeonName: string;
+  assistantName: string | null; anaesthetistName: string | null; anaesthesiaType: string; consentRecorded: boolean;
+  checklistDone: number; chargeAmount: number; startedAt: string | null; completedAt: string | null; cancelReason: string | null;
+}
+export interface OtSchedule {
+  date: string; scheduled: number; inTheatre: number; completed: number; cancelled: number;
+  rooms: { room: OtRoom; surgeries: SurgerySummary[] }[];
+}
+export interface ChecklistItem { key: string; label: string; options: string[] }
+export interface ChecklistPhase {
+  phase: "SIGN_IN" | "TIME_OUT" | "SIGN_OUT"; title: string; items: ChecklistItem[]; answers: Record<string, string>;
+  remarks: string | null; completedByName: string | null; completedAt: string | null;
+}
+export interface OperationNote {
+  status: "DRAFT" | "SIGNED"; procedureDone: string | null; incision: string | null; findings: string | null; steps: string | null;
+  implants: string | null; bloodLossMl: number | null; drains: string | null; specimens: string | null; complications: string | null;
+  postOpInstructions: string | null; writtenByName: string | null; signedByName: string | null; signedAt: string | null;
+  amendmentCount: number; updatedAt: string;
+}
+export interface SurgeryDetail {
+  surgery: SurgerySummary; preOpDiagnosis: string | null; allergies: string | null; bloodGroup: string | null;
+  surgeonQualification: string | null; surgeonRegistration: string | null;
+  consent: { givenBy: string; relationship: string; consentAt: string; witness: string; recordedByName: string | null } | null;
+  checklist: ChecklistPhase[]; note: OperationNote | null; chargePosted: boolean; chargePostedAt: string | null;
+  completedByName: string | null; cancelledByName: string | null; canWriteNote: boolean;
+}
+export interface ClinicalAmendment { id: string; amendedByName: string; reason: string; createdAt: string; previous: Record<string, unknown> }
+
+// ---------------------------------------------------------------- Clinical: maternity
+
+export interface AncFlag { code: string; label: string; severe: boolean }
+export interface AntenatalVisit {
+  id: string; visitDate: string; gaDays: number; gaLabel: string; weightKg: number | null; bpSystolic: number | null;
+  bpDiastolic: number | null; fundalHeightCm: number | null; fetalHeartRate: number | null; haemoglobin: number | null;
+  urineAlbumin: string | null; urineSugar: string | null; oedema: boolean | null; presentation: string | null; notes: string | null;
+  nextVisitDate: string | null; recordedByName: string | null; createdAt: string; amendmentCount: number; flags: AncFlag[];
+}
+export interface PregnancySummary {
+  id: string; status: "ONGOING" | "DELIVERED" | "ENDED"; patientId: string; patientName: string; uhid: string; age: number;
+  phone: string; lmp: string; eddByLmp: string; eddByUsg: string | null; edd: string; gaDays: number; gaLabel: string;
+  obstetricScore: string; doctorName: string | null; highRisk: boolean; riskReasons: string[]; lastVisitDate: string | null;
+  nextVisitDate: string | null; visitCount: number; deliveryId: string | null;
+}
+export interface PregnancyDetail {
+  pregnancy: PregnancySummary; doctorId: string | null; gravida: number; para: number; abortions: number; living: number;
+  bloodGroup: string | null; riskFactors: string | null; usgDate: string | null; endReason: string | null; allergies: string | null;
+  visits: AntenatalVisit[];
+}
+export interface Newborn {
+  id: string; birthOrder: number; registerNumber: string; sex: "MALE" | "FEMALE" | "AMBIGUOUS"; weightGrams: number;
+  apgar1: number | null; apgar5: number | null; birthStatus: "LIVE" | "STILLBIRTH"; resuscitation: string; notes: string | null;
+  babyPatientId: string | null; babyUhid: string | null;
+}
+export interface Delivery {
+  id: string; admissionId: string; admissionNumber: string; patientId: string; motherName: string; uhid: string; motherAge: number;
+  pregnancyId: string | null; surgeryId: string | null; surgeryNumber: string | null; labourOnset: string; labourOnsetAt: string | null;
+  deliveredAt: string; mode: string; lscsIndication: string | null; gaWeeks: number | null; perineum: string | null; placenta: string | null;
+  bloodLossMl: number | null; pph: boolean; complications: string | null; motherCondition: string | null; attendantDoctorId: string | null;
+  attendantName: string; attendantType: string; fatherName: string | null; permanentAddress: string | null; religion: string | null;
+  fatherEducation: string | null; motherEducation: string | null; fatherOccupation: string | null; motherOccupation: string | null;
+  motherAgeAtMarriage: number | null; informantName: string | null; recordedByName: string | null; createdAt: string;
+  amendmentCount: number; babies: Newborn[];
+}
+export interface BirthRow {
+  newbornId: string; registerNumber: string; deliveredAt: string; sex: string; weightGrams: number; birthStatus: string; mode: string;
+  motherName: string; motherUhid: string; fatherName: string | null; attendantName: string; deliveryId: string;
+  babyPatientId: string | null; babyUhid: string | null;
+}
+export interface BirthReport {
+  baby: Newborn; delivery: Delivery; hospitalName: string; hospitalAddress: string | null; motherAddress: string | null;
+  motherCity: string | null; liveChildrenIncludingThis: number; gaWeeks: number | null;
+}
+
+// ---------------------------------------------------------------- Clinical: ICU chart
+
+export interface IcuHour {
+  hour: string; label: string; heartRate: number | null; bpSystolic: number | null; bpDiastolic: number | null; map: number | null;
+  spo2: number | null; respRate: number | null; temperatureC: number | null; gcs: number | null; painScore: number | null;
+  ventMode: string | null; fio2: number | null; peep: number | null; tidalVolume: number | null; setRate: number | null;
+  note: string | null; recordedByName: string | null; amendmentCount: number; flags: Record<string, "HIGH" | "LOW">;
+  intake: Record<string, number>; output: Record<string, number>; inTotal: number; outTotal: number; runningBalance: number; lowUrine: boolean;
+}
+export interface IcuInfusion {
+  id: string; drug: string; concentration: string | null; unit: string; startedAt: string; stoppedAt: string | null;
+  rates: { rate: number; fromAt: string; recordedByName: string | null }[]; rateByHour: (number | null)[];
+}
+export interface IcuFluid { id: string; at: string; direction: "IN" | "OUT"; kind: string; volumeMl: number; note: string | null; recordedByName: string | null; voided: boolean; voidReason: string | null }
+export interface IcuChart {
+  admissionId: string; patientName: string; uhid: string; age: number; gender: Gender; bedCode: string; wardName: string;
+  inIcu: boolean; canRecord: boolean; chartDate: string; dayStart: string; dayEnd: string; hours: IcuHour[];
+  infusions: IcuInfusion[]; fluids: IcuFluid[]; totalIn: number; totalOut: number; balance: number;
+  inByKind: Record<string, number>; outByKind: Record<string, number>;
+}
+export interface IcuPatient {
+  admissionId: string; patientName: string; uhid: string; age: number; gender: Gender; bedCode: string; wardName: string;
+  doctorName: string; diagnosis: string | null; lastObservedAt: string | null; heartRate: number | null; bpSystolic: number | null;
+  bpDiastolic: number | null; spo2: number | null; respRate: number | null; temperatureC: number | null; ventMode: string | null;
+  flagCount: number; balance24h: number; runningInfusions: number;
+}
+
+// ---------------------------------------------------------------- Clinical: medication chart (MAR)
+
+export type DoseState = "GIVEN" | "HELD" | "REFUSED" | "DUE" | "OVERDUE" | "UPCOMING" | "NOT_CHARTED";
+export interface MarDose { scheduledAt: string | null; state: DoseState | null; administrationId: string | null; status: "GIVEN" | "HELD" | "REFUSED" | null; givenAt: string | null; note: string | null; recordedByName: string | null }
+export interface MarOrder {
+  id: string; medicineId: string | null; medicineName: string; dose: string; route: string; frequency: string; instructions: string | null;
+  startAt: string; stopAt: string | null; active: boolean; orderedByName: string | null; createdAt: string; stoppedAt: string | null;
+  stoppedByName: string | null; stopReason: string | null; doses: MarDose[]; asNeeded: MarDose[];
+}
+export interface Mar { admissionId: string; date: string; open: boolean; dueNow: number; overdue: number; orders: MarOrder[] }
+export interface DueDose {
+  admissionId: string; bedCode: string; wardName: string; patientName: string; uhid: string; orderId: string; medicineName: string;
+  dose: string; route: string; scheduledAt: string; state: "DUE" | "OVERDUE";
+}
