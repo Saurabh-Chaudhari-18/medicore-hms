@@ -150,7 +150,10 @@ class OnlineBookingTests {
     void receptionChecksInAnOnlineBooking() throws Exception {
         Cookie reception = login("reception@patilhospital.demo");
         String phone = phone();
-        JsonNode patient = call(post("/api/patients"), reception, Map.of("firstName", "Online", "lastName", "Arrival",
+        // A new name each run, so the duplicate-patient check does not stop a second run on the same database.
+        String lastName = "Arrival" + (char) ('a' + ThreadLocalRandom.current().nextInt(26))
+                + (char) ('a' + ThreadLocalRandom.current().nextInt(26)) + (char) ('a' + ThreadLocalRandom.current().nextInt(26));
+        JsonNode patient = call(post("/api/patients"), reception, Map.of("firstName", "Online", "lastName", lastName,
                 "gender", "MALE", "dateOfBirth", "1980-02-02", "phone", phone), status().isCreated());
         UUID doctor = jdbc.queryForObject("SELECT d.id FROM doctors d JOIN hospitals h ON h.id = d.hospital_id "
                 + "WHERE h.code = 'PHC' AND d.full_name = 'Dr. Bharat Patil'", UUID.class);
