@@ -2,6 +2,7 @@ import {
   BedDouble, Building2, Globe, BriefcaseMedical, CalendarClock, CircleUser, ClipboardList, FlaskConical, LayoutDashboard,
   MonitorPlay, Pill, Receipt, ShieldCheck, Tags, UserCog, Users, type LucideIcon,
 } from "lucide-react";
+import { ClipboardCheck, MessageCircle, PhoneCall } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -20,8 +21,10 @@ export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"] },
   { href: "/patients", label: "Patients", icon: Users, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"] },
   { href: "/appointments", label: "Appointments & queue", icon: CalendarClock, roles: ["ADMIN", "RECEPTIONIST"] },
+  { href: "/follow-ups", label: "Follow-ups & reminders", icon: PhoneCall, roles: ["ADMIN", "RECEPTIONIST"] },
   { href: "/worklist", label: "My worklist", icon: ClipboardList, roles: ["DOCTOR"] },
   { href: "/billing", label: "OPD billing", icon: Receipt, roles: ["ADMIN", "CASHIER"] },
+  { href: "/daily-summary", label: "Daily summary", icon: ClipboardCheck, roles: ["ADMIN"] },
   { href: "/ipd", label: "Beds & inpatients", icon: BedDouble, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "CASHIER"], section: "Hospital" },
   { href: "/lab", label: "Laboratory", icon: FlaskConical, roles: ["ADMIN", "LAB_TECH"], section: "Hospital" },
   { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
@@ -29,6 +32,7 @@ export const navItems: NavItem[] = [
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
   { href: "/settings/doctors", label: "Doctors", icon: BriefcaseMedical, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/services", label: "Services & fees", icon: Tags, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/whatsapp", label: "WhatsApp messages", icon: MessageCircle, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/departments", label: "Departments", icon: Building2, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/staff", label: "Staff accounts", icon: UserCog, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/audit", label: "Audit log", icon: ShieldCheck, roles: ["ADMIN"], section: "Hospital setup" },

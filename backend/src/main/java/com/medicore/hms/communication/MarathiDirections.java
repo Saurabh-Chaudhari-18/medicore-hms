@@ -85,7 +85,12 @@ public final class MarathiDirections {
         String freq = blank(frequency) ? null : frequency.trim();
         String doseText = blank(dose) ? null : dose.trim();
 
-        if (freq != null || doseText != null) {
+        // "0-0-1" with "At bedtime" reads best as one phrase: "रात्री झोपताना १ गोळी".
+        String merged = timedDose(medicineName, doseText, freq, instructions);
+        if (merged != null) {
+            parts.add(merged);
+            instructions = null;
+        } else if (freq != null || doseText != null) {
             String when = doseAndFrequency(medicineName, doseText, freq);
             if (when == null) {
                 complete = false;
@@ -292,6 +297,39 @@ public final class MarathiDirections {
         if (n == 1.5) return "दीड";
         if (n == Math.rint(n)) return digits(String.valueOf((long) n));
         return digits(String.valueOf(n));
+    }
+
+    /** Instructions that name one time of day: 0 morning, 1 afternoon, 2 night (in a three-part pattern). */
+    private static final Map<String, Integer> TIMED = Map.of(
+            "at bedtime", 2, "bedtime", 2, "before breakfast", 0, "after breakfast", 0,
+            "before lunch", 1, "after lunch", 1, "before dinner", 2, "after dinner", 2);
+
+    private static String timedDose(String medicineName, String dose, String frequency, String instructions) {
+        if (frequency == null || blank(instructions)) return null;
+        Integer slot = TIMED.get(instructions.trim().toLowerCase(Locale.ROOT).replaceAll("[.]+$", ""));
+        if (slot == null) return null;
+        String f = frequency.toLowerCase(Locale.ROOT).replace(" ", "");
+        double n;
+        if (f.equals("hs") && slot == 2) {
+            n = 1;
+        } else if (SLOTS.matcher(f).matches()) {
+            String[] parts = f.split("-");
+            if (parts.length != 3) return null;
+            int active = -1;
+            for (int i = 0; i < 3; i++) {
+                if (!parts[i].equals("0")) {
+                    if (active >= 0) return null;
+                    active = i;
+                }
+            }
+            if (active != slot) return null;
+            n = parts[active].equals("½") || parts[active].equals("1/2") ? 0.5 : Double.parseDouble(parts[active]);
+        } else {
+            return null;
+        }
+        Dose d = parseDose(medicineName, dose);
+        if (d == null || d.action() != null) return null;
+        return instructions(instructions) + " " + slotText(d, n);
     }
 
     // ------------------------------------------------------------------ instructions

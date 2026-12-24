@@ -3,6 +3,8 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PrintActions, PrintHeader } from "@/components/PrintHeader";
+import { PrintLanguageToggle, PrintSentence, usePrintLanguage } from "@/components/PrintLanguage";
+import { bi } from "@/lib/patientText";
 import { ErrorBanner, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, formatDate, formatDateTime } from "@/lib/format";
@@ -14,6 +16,7 @@ export default function DischargeSummaryPrint() {
   const [hospital, setHospital] = useState<Hospital | null>(null);
   const [labs, setLabs] = useState<LabOrderDetail[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [lang, setLang] = usePrintLanguage(a?.admission.patientId);
 
   useEffect(() => {
     api<AdmissionDetail>(`/ipd/admissions/${id}`).then((d) => {
@@ -35,7 +38,8 @@ export default function DischargeSummaryPrint() {
   return (
     <div className="mx-auto max-w-3xl bg-white p-8 text-[14px] text-slate-900 print:p-0">
       <PrintActions backHref={`/ipd/${s.id}`} backLabel="Back to admission" />
-      <PrintHeader hospital={hospital} title="Discharge summary" />
+      <PrintLanguageToggle lang={lang} onChange={setLang} />
+      <PrintHeader hospital={hospital} title={bi("Discharge summary", lang)} />
       <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1">
         <p><b>Patient:</b> {s.patientName}</p>
         <p className="text-right"><b>UHID:</b> {s.uhid}</p>
@@ -47,11 +51,11 @@ export default function DischargeSummaryPrint() {
         <p className="text-right"><b>Consultant:</b> {s.doctorName}</p>
       </div>
       {a.allergies && <p className="mb-4 rounded border border-slate-400 px-3 py-2"><b>Allergies:</b> {a.allergies}</p>}
-      <Section title="Reason for admission">{s.reason}</Section>
-      <Section title="Final diagnosis"><b>{d.finalDiagnosis}</b></Section>
-      <Section title="Course in hospital">{d.courseInHospital}</Section>
+      <Section title={bi("Reason for admission", lang)}>{s.reason}</Section>
+      <Section title={bi("Final diagnosis", lang)}><b>{d.finalDiagnosis}</b></Section>
+      <Section title={bi("Course in hospital", lang)}>{d.courseInHospital}</Section>
       {labs.length > 0 && (
-        <Section title="Key investigations">
+        <Section title={bi("Key investigations", lang)}>
           <ul className="list-disc pl-5">
             {labs.flatMap((o) => o.items.map((it) => (
               <li key={it.id}>
@@ -61,12 +65,12 @@ export default function DischargeSummaryPrint() {
           </ul>
         </Section>
       )}
-      <Section title="Advice on discharge">{d.dischargeAdvice}</Section>
+      <Section title={bi("Advice on discharge", lang)}>{d.dischargeAdvice}</Section>
       <div className="mb-8 grid grid-cols-2 gap-6">
-        <p><b>Condition at discharge:</b> {d.conditionAtDischarge}</p>
-        <p className="text-right"><b>Follow-up:</b> {d.followUpDate ? formatDate(d.followUpDate) : "As needed"}</p>
+        <p><b>{bi("Condition at discharge", lang)}:</b> {d.conditionAtDischarge}</p>
+        <p className="text-right"><b>{bi("Follow-up", lang)}:</b> {d.followUpDate ? formatDate(d.followUpDate) : bi("As needed", lang)}</p>
       </div>
-      <p className="mb-1 text-sm">Return to the hospital at once if there is high fever, bleeding, breathlessness, severe pain or drowsiness.</p>
+      <PrintSentence which="warning" lang={lang} className="mb-1 text-sm" />
       <div className="mt-14 flex justify-end">
         <div className="text-right">
           <p className="border-t border-slate-500 pt-1 font-semibold">{s.doctorName}</p>

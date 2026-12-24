@@ -529,7 +529,8 @@ export interface WhatsAppPreview {
 }
 export interface WhatsAppSendResult { messageId: string; url: string; phone: string; language: PatientLanguage; text: string }
 export interface WhatsAppLogEntry {
-  id: string; type: MessageType; label: string; referenceId: string | null; phone: string; language: PatientLanguage;
+  id: string; type: MessageType; label: string; referenceId: string | null; patientId: string | null; patientName: string | null;
+  phone: string; language: PatientLanguage;
   sentByName: string | null; sentAt: string; body: string | null;
 }
 export interface MessageTemplate {

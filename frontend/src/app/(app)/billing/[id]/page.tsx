@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatINR, invoiceStatusLabel, newIdempotencyKey, paymentModeLabel } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -184,7 +185,10 @@ export default function InvoicePage() {
                       {p.reference && <> (ref. {p.reference})</>}
                       <span className="text-slate-500"> · {formatDateTime(p.receivedAt)} · {p.receivedByName}</span>
                     </span>
-                    <Link href={`/print/receipt/${invoice.id}/${p.id}`} className="btn-secondary">Print receipt</Link>
+                    <span className="flex items-start gap-2">
+                      <WhatsAppButton type="OPD_RECEIPT" refId={p.id} patientId={invoice.patientId} label="Send receipt" />
+                      <Link href={`/print/receipt/${invoice.id}/${p.id}`} className="btn-secondary">Print receipt</Link>
+                    </span>
                   </li>
                 ))}
               </ul>

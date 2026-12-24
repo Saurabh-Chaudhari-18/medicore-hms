@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { OnlineBookingsPanel } from "@/components/OnlineBookingsPanel";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, appointmentStatusLabel, formatDate, formatTime, todayIST } from "@/lib/format";
@@ -153,6 +154,9 @@ export default function AppointmentsPage() {
                         )}
                         {(a.status === "BOOKED" || a.status === "WAITING") && (
                           <button className="btn-secondary" onClick={() => { setRescheduling(null); setCancelling({ id: a.id, reason: "" }); }}>Cancel</button>
+                        )}
+                        {(a.status === "BOOKED" || a.status === "WAITING") && (
+                          <WhatsAppButton type="APPOINTMENT_CONFIRMATION" refId={a.id} patientId={a.patientId} label="Send confirmation" />
                         )}
                       </div>
                     )}

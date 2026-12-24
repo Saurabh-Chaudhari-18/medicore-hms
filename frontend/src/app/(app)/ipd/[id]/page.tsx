@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Empty, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { IpdWhatsAppActions } from "@/components/IpdWhatsAppActions";
 import { api, ApiError } from "@/lib/api";
 import {
   ageGender, chargeCategoryLabel, formatDate, formatINR, formatRupees, formatShortDateTime, labStatusLabel,
@@ -60,6 +61,7 @@ export default function AdmissionPage() {
           {canTransfer && <button className="btn-secondary" onClick={() => setTransferring((t) => !t)}><ArrowRightLeft className="h-4 w-4" aria-hidden />Transfer bed</button>}
           {a.canSeeBill && <Link href={`/print/ipd-bill/${s.id}`} className="btn-secondary"><Printer className="h-4 w-4" aria-hidden />Print bill</Link>}
           {a.discharge && <Link href={`/print/discharge/${s.id}`} className="btn-primary"><FileText className="h-4 w-4" aria-hidden />Discharge summary</Link>}
+          <IpdWhatsAppActions admission={a} />
         </>}
       />
       <SuccessBanner message={notice} />

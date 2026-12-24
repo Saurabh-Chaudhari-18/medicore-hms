@@ -3,6 +3,9 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PrintActions, PrintHeader } from "@/components/PrintHeader";
+import { PrintLanguageToggle, PrintSentence, usePrintLanguage } from "@/components/PrintLanguage";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { bi } from "@/lib/patientText";
 import { ErrorBanner, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, formatDateTime } from "@/lib/format";
@@ -15,6 +18,7 @@ export default function LabReportPrint() {
   const [order, setOrder] = useState<LabOrderDetail | null>(null);
   const [hospital, setHospital] = useState<Hospital | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lang, setLang] = usePrintLanguage(order?.order.patientId);
   useEffect(() => {
     api<LabOrderDetail>(`/lab/orders/${id}`).then(setOrder).catch((err) => setError(err instanceof ApiError ? err.message : "Could not load the report"));
     api<Hospital>("/hospital").then(setHospital).catch(() => undefined);
@@ -26,7 +30,11 @@ export default function LabReportPrint() {
   return (
     <div className="mx-auto max-w-3xl bg-white p-8 text-sm text-slate-900 print:p-0">
       <PrintActions backHref={back} backLabel="Back" />
-      <PrintHeader hospital={hospital} title="Laboratory report" />
+      <PrintLanguageToggle lang={lang} onChange={setLang} />
+      {o.status === "COMPLETED" && o.source === "OPD" && (
+        <div className="-mt-3 mb-6 print:hidden"><WhatsAppButton type="LAB_REPORT_READY" refId={o.id} patientId={o.patientId} label="Tell the patient the report is ready" /></div>
+      )}
+      <PrintHeader hospital={hospital} title={bi("Laboratory report", lang)} />
       <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1">
         <p><b>Patient:</b> {o.patientName}</p>
         <p className="text-right"><b>UHID:</b> {o.uhid}</p>
@@ -42,7 +50,7 @@ export default function LabReportPrint() {
         <section key={it.id} className="mb-5">
           <h2 className="mb-1 border-b-2 border-slate-700 pb-0.5 font-semibold">{it.testName}</h2>
           <table className="w-full border-collapse text-left">
-            <thead><tr className="border-b border-slate-400 text-xs text-slate-600"><th className="py-1">Test</th><th className="py-1">Result</th><th className="py-1">Unit</th><th className="py-1">Reference range</th></tr></thead>
+            <thead><tr className="border-b border-slate-400 text-xs text-slate-600"><th className="py-1">{bi("Test", lang)}</th><th className="py-1">{bi("Result", lang)}</th><th className="py-1">{bi("Unit", lang)}</th><th className="py-1">{bi("Reference range", lang)}</th></tr></thead>
             <tbody>
               {it.results.map((r, i) => (
                 <tr key={i} className="border-b border-slate-200">
@@ -54,10 +62,10 @@ export default function LabReportPrint() {
               ))}
             </tbody>
           </table>
-          {it.remarks && <p className="mt-1"><b>Remarks:</b> {it.remarks}</p>}
+          {it.remarks && <p className="mt-1"><b>{bi("Remarks", lang)}:</b> {it.remarks}</p>}
         </section>
       ))}
-      <p className="text-xs text-slate-600">H = above, L = below the reference range; * = differs from the expected result. Interpret with clinical findings.</p>
+      <PrintSentence which="labLegend" lang={lang} className="text-xs text-slate-600" />
       <div className="mt-12 flex justify-between">
         <p>Checked by: {order.completedByName ?? "—"}</p>
         <p className="border-t border-slate-500 pt-1">Pathologist</p>

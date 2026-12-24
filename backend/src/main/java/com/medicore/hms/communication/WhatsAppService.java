@@ -52,8 +52,8 @@ public class WhatsAppService {
     public record ConsentView(UUID patientId, boolean allowed, String reason, String language) {
     }
 
-    public record LogEntry(UUID id, String type, String label, UUID referenceId, String phone, String language,
-                           String sentByName, Instant sentAt, String body) {
+    public record LogEntry(UUID id, String type, String label, UUID referenceId, UUID patientId, String patientName,
+                           String phone, String language, String sentByName, Instant sentAt, String body) {
     }
 
     /** One message as it would be sent. {@code problem} says why it cannot go, if it cannot. */
@@ -110,6 +110,12 @@ public class WhatsAppService {
         return new SendResult(id, link(d.phone(), text), d.phone(), d.language(), text);
     }
 
+    /** The text of a message as it would be sent now, or null if it could not be sent. Used by the demo data. */
+    public String compose(CurrentUser as, MessageType type, UUID refId) {
+        Draft d = draft(as, type, refId);
+        return d.problem() != null || d.values() == null ? null : text(as.hospitalId(), d);
+    }
+
     /** Records one message and returns its id. Also used for the owner's daily summary. */
     UUID log(CurrentUser me, UUID patientId, MessageType type, UUID refId, String phone, String language, String text) {
         UUID id = UUID.randomUUID();
@@ -145,8 +151,10 @@ public class WhatsAppService {
     public List<LogEntry> messages(UUID patientId) {
         CurrentUser me = CurrentUser.get();
         String sql = """
-                SELECT m.id, m.message_type, m.reference_id, m.phone, m.language, m.sent_at, m.body, u.full_name
+                SELECT m.id, m.message_type, m.reference_id, m.patient_id, p.first_name, p.last_name, m.phone, m.language,
+                       m.sent_at, m.body, u.full_name
                 FROM whatsapp_messages m LEFT JOIN user_accounts u ON u.id = m.sent_by
+                LEFT JOIN patients p ON p.id = m.patient_id AND p.hospital_id = m.hospital_id
                 WHERE m.hospital_id = ?
                 """;
         List<Object> args = new ArrayList<>(List.of(me.hospitalId()));
@@ -161,7 +169,9 @@ public class WhatsAppService {
             MessageType type = MessageType.valueOf(rs.getString("message_type"));
             // The text itself only for those who may see what it says: the admin, doctors, and those who send that kind.
             boolean showBody = me.role() == Role.ADMIN || me.role() == Role.DOCTOR || type.senders().contains(me.role());
+            String first = rs.getString("first_name");
             return new LogEntry(Db.uuid(rs, "id"), type.name(), type.label(), Db.uuid(rs, "reference_id"),
+                    Db.uuid(rs, "patient_id"), first == null ? null : first + " " + rs.getString("last_name"),
                     rs.getString("phone"), rs.getString("language"), rs.getString("full_name"),
                     Db.instant(rs, "sent_at"), showBody ? rs.getString("body") : null);
         }, args.toArray());

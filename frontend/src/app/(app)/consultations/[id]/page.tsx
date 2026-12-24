@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, genderLabel } from "@/lib/format";
 import type { Amendment, Consultation, ConsultationSummary, LabTest, Medicine, PrescriptionItem } from "@/lib/types";
@@ -184,6 +185,7 @@ export default function ConsultationPage() {
         actions={<>
           <Badge value={c.status} label={finalized ? "Finalized" : "Draft"} />
           {finalized && <Link href={`/print/prescription/${c.id}`} className="btn-primary">Print prescription</Link>}
+          {finalized && <WhatsAppButton type="PRESCRIPTION" refId={c.id} patientId={c.patient.id} label="Send prescription" />}
           {c.canEdit && finalized && !amending && <button className="btn-secondary" onClick={() => setAmending(true)}>Correct this record</button>}
           <Link href="/worklist" className="btn-secondary">Back to worklist</Link>
         </>}

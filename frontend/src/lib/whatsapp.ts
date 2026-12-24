@@ -1,7 +1,7 @@
 // WhatsApp messages through ordinary wa.me links: the backend writes the message, logs it and returns the link;
 // the browser opens WhatsApp with the message ready, and a staff member presses send there.
 
-import { api } from "./api";
+import { api, type Role } from "./api";
 import type { MessageType, WhatsAppConsent, WhatsAppSendResult } from "./types";
 
 export const messageTypeLabel: Record<MessageType, string> = {
@@ -14,6 +14,19 @@ export const messageTypeLabel: Record<MessageType, string> = {
   DISCHARGE: "Discharge advice",
   FOLLOW_UP_REMINDER: "Follow-up reminder",
   DAILY_SUMMARY: "Owner's daily summary",
+};
+
+/** Who may send each message; the backend enforces the same rule. Used only to hide buttons. */
+export const messageSenders: Record<MessageType, Role[]> = {
+  APPOINTMENT_CONFIRMATION: ["ADMIN", "RECEPTIONIST"],
+  APPOINTMENT_REMINDER: ["ADMIN", "RECEPTIONIST"],
+  PRESCRIPTION: ["DOCTOR", "PHARMACIST"],
+  LAB_REPORT_READY: ["ADMIN", "RECEPTIONIST", "LAB_TECH", "DOCTOR"],
+  OPD_RECEIPT: ["ADMIN", "CASHIER"],
+  IPD_BILL: ["ADMIN", "CASHIER", "RECEPTIONIST"],
+  DISCHARGE: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"],
+  FOLLOW_UP_REMINDER: ["ADMIN", "RECEPTIONIST"],
+  DAILY_SUMMARY: ["ADMIN"],
 };
 
 /** A short reason for a disabled button; the full sentence goes in its tooltip. */

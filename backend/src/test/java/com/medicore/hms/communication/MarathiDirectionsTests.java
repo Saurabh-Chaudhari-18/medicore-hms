@@ -77,6 +77,16 @@ class MarathiDirectionsTests {
         MarathiDirections.Line line = MarathiDirections.line("Paracetamol 650 mg Tablet", "1 tablet", "1-0-1", "5 days", "After food");
         assertThat(line.text()).isEqualTo("सकाळी १ गोळी, रात्री १ गोळी · जेवणानंतर · ५ दिवस");
         assertThat(line.complete()).isTrue();
+        // A single time of day said twice is said once.
+        assertThat(MarathiDirections.line("Cetirizine 10 mg Tablet", "1 tablet", "0-0-1", "5 days", "At bedtime").text())
+                .isEqualTo("रात्री झोपताना १ गोळी · ५ दिवस");
+        assertThat(MarathiDirections.line("Pantoprazole 40 mg Tablet", "1 tablet", "1-0-0", "7 days", "Before breakfast").text())
+                .isEqualTo("सकाळी नाश्त्याआधी १ गोळी · ७ दिवस");
+        assertThat(MarathiDirections.line("Iron Tablet", "1 tablet", "0-1-0", "30 days", "After lunch").text())
+                .isEqualTo("दुपारच्या जेवणानंतर १ गोळी · ३० दिवस");
+        // ... but not when the times differ.
+        assertThat(MarathiDirections.line("X Tablet", "1 tablet", "1-0-1", "5 days", "At bedtime").text())
+                .isEqualTo("सकाळी १ गोळी, रात्री १ गोळी · रात्री झोपताना · ५ दिवस");
     }
 
     @Test

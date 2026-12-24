@@ -62,12 +62,14 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DemoHistory history;
     private final DemoHospitalOps ops;
     private final DemoOnlineBookings onlineBookings;
+    private final DemoPatientMessaging patientMessaging;
     private final String demoPassword;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
                           DoctorRepository doctors, ServiceItemRepository services, MedicineRepository medicines,
                           PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
                           DemoHistory history, DemoHospitalOps ops, DemoOnlineBookings onlineBookings,
+                          DemoPatientMessaging patientMessaging,
                           @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword) {
         this.hospitals = hospitals;
         this.users = users;
@@ -81,6 +83,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.history = history;
         this.ops = ops;
         this.onlineBookings = onlineBookings;
+        this.patientMessaging = patientMessaging;
         // A server on the internet sets its own password (DEMO_PASSWORD); the default is public in the README.
         if (demoPassword == null || demoPassword.length() < 8) {
             throw new IllegalStateException("app.demo.password must be at least 8 characters");
@@ -135,6 +138,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         UserAccount cashier = user(a, "cashier@patilhospital.demo", "Sunil Chaudhari", Role.CASHIER, hash);
         ops.seed(a, nurse.getId(), labTech.getId(), pharmacist.getId(), cashier.getId());
         onlineBookings.seed(a);
+        patientMessaging.seed(a);
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);

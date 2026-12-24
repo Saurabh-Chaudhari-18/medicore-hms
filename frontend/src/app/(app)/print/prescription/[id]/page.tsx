@@ -1,8 +1,10 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { PrintActions, PrintHeader } from "@/components/PrintHeader";
+import { MarathiDirectionRow, PrintLanguageToggle, PrintSentence, usePrescriptionDirections, usePrintLanguage } from "@/components/PrintLanguage";
+import { bi } from "@/lib/patientText";
 import { ErrorBanner, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, genderLabel } from "@/lib/format";
@@ -13,6 +15,8 @@ export default function PrescriptionPrintPage() {
   const [c, setC] = useState<Consultation | null>(null);
   const [hospital, setHospital] = useState<Hospital | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lang, setLang] = usePrintLanguage(c?.patient.id);
+  const directions = usePrescriptionDirections(c?.status === "FINALIZED" ? id : null);
 
   useEffect(() => {
     api<Consultation>(`/consultations/${id}`).then(setC)
@@ -37,7 +41,8 @@ export default function PrescriptionPrintPage() {
   return (
     <div className="mx-auto max-w-3xl bg-white p-8 text-slate-900 print:p-0">
       <PrintActions backHref={`/consultations/${c.id}`} backLabel="Back to consultation" />
-      <PrintHeader hospital={hospital} title="Prescription" />
+      <PrintLanguageToggle lang={lang} onChange={setLang} />
+      <PrintHeader hospital={hospital} title={bi("Prescription", lang)} />
 
       <div className="mb-4 flex justify-between text-sm">
         <div>
@@ -79,7 +84,8 @@ export default function PrescriptionPrintPage() {
           </thead>
           <tbody>
             {c.prescription.map((it, i) => (
-              <tr key={i} className="border-b border-slate-200 align-top">
+              <Fragment key={i}>
+              <tr className={`align-top ${lang === "both" ? "" : "border-b border-slate-200"}`}>
                 <td className="py-1 pr-2">{i + 1}</td>
                 <td className="py-1 pr-2 font-medium">{it.medicineName}</td>
                 <td className="py-1 pr-2">{it.dose ?? ""}</td>
@@ -87,6 +93,8 @@ export default function PrescriptionPrintPage() {
                 <td className="py-1 pr-2">{it.duration ?? ""}</td>
                 <td className="py-1">{it.instructions ?? ""}</td>
               </tr>
+              <MarathiDirectionRow direction={directions?.items[i]} lang={lang} colSpan={5} />
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -94,7 +102,8 @@ export default function PrescriptionPrintPage() {
 
       {c.labTests.length > 0 && <p className="mb-3 text-sm"><span className="font-semibold">Investigations:</span> {c.labTests.join(", ")}</p>}
       {c.treatmentPlan && <p className="mb-3 whitespace-pre-line text-sm"><span className="font-semibold">Advice:</span> {c.treatmentPlan}</p>}
-      {c.followUpDate && <p className="mb-3 text-sm"><span className="font-semibold">Follow-up on:</span> {formatDate(c.followUpDate)}</p>}
+      {c.followUpDate && <p className="mb-3 text-sm"><span className="font-semibold">{bi("Follow-up on", lang)}:</span> {lang === "both" && directions?.followUpMarathi ? directions.followUpMarathi : formatDate(c.followUpDate)}</p>}
+      {c.prescription.length > 0 && <PrintSentence which="medicines" lang={lang} className="mb-3 text-sm" />}
 
       <div className="mt-16 flex justify-end">
         <div className="text-center text-sm">

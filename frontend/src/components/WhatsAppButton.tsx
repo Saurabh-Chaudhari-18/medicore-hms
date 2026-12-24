@@ -4,7 +4,8 @@ import { MessageCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { formatShortDateTime } from "@/lib/format";
-import { consentFor, openWhatsApp, shortReason } from "@/lib/whatsapp";
+import { useSession } from "@/lib/session";
+import { consentFor, messageSenders, openWhatsApp, shortReason } from "@/lib/whatsapp";
 import type { MessageType, WhatsAppPreview } from "@/lib/types";
 
 /**
@@ -27,8 +28,11 @@ export function WhatsAppButton({ type, refId, patientId, label = "WhatsApp", sma
   const [state, setState] = useState<{ allowed: boolean; reason: string | null } | null>(
     allowed === undefined ? null : { allowed, reason: reason ?? null });
   const [open, setOpen] = useState(false);
+  const me = useSession();
+  const maySend = messageSenders[type].includes(me.role);
 
   useEffect(() => {
+    if (!maySend) return;
     if (allowed !== undefined) {
       setState({ allowed, reason: reason ?? null });
       return;
@@ -42,8 +46,9 @@ export function WhatsAppButton({ type, refId, patientId, label = "WhatsApp", sma
       if (live) setState(c ? { allowed: c.allowed, reason: c.reason } : { allowed: true, reason: null });
     });
     return () => { live = false; };
-  }, [patientId, allowed, reason]);
+  }, [patientId, allowed, reason, maySend]);
 
+  if (!maySend) return null;
   const disabled = state !== null && !state.allowed;
   const size = small ? "px-2.5 py-1 text-xs" : "";
   return (
