@@ -30,7 +30,8 @@ public class Invoice {
     @Column(name = "invoice_number", nullable = false, updatable = false, length = 30)
     private String invoiceNumber;
 
-    @Column(name = "appointment_id", nullable = false, updatable = false)
+    /** The OPD visit; empty for a walk-in or referred imaging study billed on its own. */
+    @Column(name = "appointment_id", updatable = false)
     private UUID appointmentId;
 
     @Column(name = "patient_id", nullable = false, updatable = false)

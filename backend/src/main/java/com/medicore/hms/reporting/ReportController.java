@@ -232,7 +232,9 @@ public class ReportController {
         Set<UUID> invoiceIds = p.payments.stream().map(Payment::getInvoiceId).collect(Collectors.toSet());
         Map<UUID, Invoice> invoiceById = invoices.findAllById(invoiceIds).stream()
                 .collect(Collectors.toMap(Invoice::getId, Function.identity()));
-        Set<UUID> appointmentIds = invoiceById.values().stream().map(Invoice::getAppointmentId).collect(Collectors.toSet());
+        // A walk-in imaging bill has no visit, so no doctor's share.
+        Set<UUID> appointmentIds = invoiceById.values().stream().map(Invoice::getAppointmentId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<UUID, UUID> doctorOfAppointment = appointments.findAllById(appointmentIds).stream()
                 .collect(Collectors.toMap(Appointment::getId, Appointment::getDoctorId));
         Map<UUID, BigDecimal> revenueByDoctor = new HashMap<>();

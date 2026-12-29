@@ -65,6 +65,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DemoPatientMessaging patientMessaging;
     private final DemoMoney money;
     private final DemoClinical clinical;
+    private final DemoRadiology radiology;
     private final String demoPassword;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
@@ -72,6 +73,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                           PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
                           DemoHistory history, DemoHospitalOps ops, DemoOnlineBookings onlineBookings,
                           DemoPatientMessaging patientMessaging, DemoMoney money, DemoClinical clinical,
+                          DemoRadiology radiology,
                           @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword,
                           @Value("${app.cookie.secure:false}") boolean httpsServer) {
         this.hospitals = hospitals;
@@ -89,6 +91,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.patientMessaging = patientMessaging;
         this.money = money;
         this.clinical = clinical;
+        this.radiology = radiology;
         // A server on the internet sets its own password (DEMO_PASSWORD); the default is public in the README.
         if (demoPassword == null || demoPassword.length() < 8) {
             throw new IllegalStateException("app.demo.password must be at least 8 characters");
@@ -148,6 +151,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         ops.seed(a, nurse.getId(), labTech.getId(), pharmacist.getId(), cashier.getId());
         onlineBookings.seed(a);
         patientMessaging.seed(a);
+        // Before the cash days are closed, so the walk-in imaging payments are in their totals.
+        radiology.seed(a);
         money.seed(a);
         clinical.seed(a);
 
