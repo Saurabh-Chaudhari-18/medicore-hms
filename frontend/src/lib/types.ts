@@ -899,6 +899,8 @@ export interface ConsentBrief { id: string; consentNumber: string; status: Conse
 export interface SurgeryConsentGate { surgeryConsent: ConsentBrief | null; anaesthesiaConsent: ConsentBrief | null; ready: boolean }
 export interface SurgeryDetail {
   consentForms: SurgeryConsentGate; consentOverride: { reason: string; byName: string | null; at: string } | null; canOverrideConsent: boolean;
+}
+
 // ---------------------------------------------------------------- Ward: vitals chart, NEWS2, handover, diet, favourites
 
 export type News2Risk = "LOW" | "LOW_MEDIUM" | "MEDIUM" | "HIGH";
