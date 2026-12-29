@@ -444,7 +444,7 @@ public class DemoWard {
             UUID receiver = nurses.get((k + 1) % 2);
             for (Patient p : patients) {
                 if (p.admittedAt().isAfter(slot.end().minus(Duration.ofMinutes(60)))) continue;
-                Map<String, String> sbar = sbar(p, roles, latest, r);
+                Map<String, String> sbar = sbar(p, roles, latest, r, slot.end());
                 Instant written = slot.end().minus(Duration.ofMinutes(10 + r.nextInt(15)));
                 // The newest shift's notes on the male general ward are still waiting for the incoming nurse.
                 boolean received = !(latest && p.wardName().contains("male") && !p.wardName().contains("female"));
@@ -461,8 +461,8 @@ public class DemoWard {
         log.info("Demo ward: {} handover notes", n);
     }
 
-    private Map<String, String> sbar(Patient p, Roles roles, boolean latest, Random r) {
-        long day = Math.max(1, Duration.between(p.admittedAt(), Instant.now()).toDays() + 1);
+    private Map<String, String> sbar(Patient p, Roles roles, boolean latest, Random r, Instant at) {
+        long day = Math.max(1, Duration.between(p.admittedAt(), at).toDays() + 1);
         String dx = p.diagnosis();
         Map<String, String> m = new LinkedHashMap<>();
         String bg = "Day " + day + ", " + dx + ". Under " + doctorOf(p) + ".";
