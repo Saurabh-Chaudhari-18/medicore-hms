@@ -29,7 +29,7 @@ Since the MVP was approved, four more parts have been added (December 2026):
   send; every message is logged); Marathi dose directions on the prescription and bilingual discharge
   and lab prints; a follow-ups and reminders desk; the owner's daily summary.
 
-Then, in January 2027, the registers the law requires and more clinical and ward work:
+Then, at the end of December 2026, the registers the law requires and more clinical and ward work:
 
 - **Radiology and PC&PNDT Form F**: X-ray and ultrasound orders from the consultation, reception or the
   ward, billed automatically; a worklist and signed reports with templates. Every ultrasound on a pregnant
