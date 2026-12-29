@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { FavouritePicker } from "@/components/favourites/FavouritePicker";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, genderLabel } from "@/lib/format";
 import type { Amendment, Consultation, ConsultationSummary, LabTest, Medicine, PrescriptionItem } from "@/lib/types";
@@ -257,6 +258,8 @@ export default function ConsultationPage() {
 
             <div className="card">
               <h2 className="mb-3 text-base font-semibold">Prescription</h2>
+              {editable && <FavouritePicker diagnosis={draft.diagnosis} prescription={draft.prescription} treatmentPlan={draft.treatmentPlan}
+                                            labTests={draft.labTests} onApply={(patch) => setDraft({ ...draft, ...patch })} />}
               {draft.prescription.length > 0 && (
                 <div className="mb-3 space-y-2">
                   {draft.prescription.map((it, i) => (

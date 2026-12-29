@@ -20,11 +20,13 @@ import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
 import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
 import { IcuChartTab } from "@/components/clinical/IcuChartTab";
 import { MedicationChart } from "@/components/clinical/MedicationChart";
+import { WardChartTab } from "@/components/ward/WardChartTab";
+import { AdmissionDietCard } from "@/components/ward/AdmissionDietCard";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
 
-type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu";
+type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu" | "ward";
 
 export default function AdmissionPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,6 +56,7 @@ export default function AdmissionPage() {
 
   const tabs: [Tab, string][] = [];
   if (a.canSeeNotes) tabs.push(["rounds", "Rounds & vitals"]);
+  if (clinical) tabs.push(["ward", "Vitals chart & NEWS2"]);
   if (clinical && a.stays.some((st) => /ICU/i.test(st.wardName))) tabs.push(["icu", "ICU chart"]);
   if (clinical) tabs.push(["lab", "Lab"]);
   if (clinical) tabs.push(["surgery", "Surgery"]);
@@ -98,6 +101,7 @@ export default function AdmissionPage() {
           {activeTab === "lab" && <LabTab a={a} canOrder={open && me.role === "DOCTOR"} />}
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
           {activeTab === "icu" && <IcuChartTab admissionId={s.id} />}
+          {activeTab === "ward" && <WardChartTab admissionId={s.id} />}
           {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}
           {activeTab === "medicines" && <div className="space-y-5">{clinical && <MedicationChart admissionId={s.id} />}
             {clinical && <h3 className="font-semibold">Issued from the pharmacy</h3>}<MedicinesTab admissionId={s.id} /></div>}
@@ -129,6 +133,7 @@ export default function AdmissionPage() {
               </ul>
             </div>
           )}
+          {clinical && <AdmissionDietCard admissionId={s.id} />}
           <AdmissionPayerCard admissionId={s.id} onChanged={load} />
           {a.bill && (
             <div className="border-t border-rule pt-3">

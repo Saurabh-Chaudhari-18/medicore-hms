@@ -783,3 +783,73 @@ export interface DueDose {
   admissionId: string; bedCode: string; wardName: string; patientName: string; uhid: string; orderId: string; medicineName: string;
   dose: string; route: string; scheduledAt: string; state: "DUE" | "OVERDUE";
 }
+
+// ---------------------------------------------------------------- Ward: vitals chart, NEWS2, handover, diet, favourites
+
+export type News2Risk = "LOW" | "LOW_MEDIUM" | "MEDIUM" | "HIGH";
+export type Consciousness = "ALERT" | "CONFUSION" | "VOICE" | "PAIN" | "UNRESPONSIVE";
+export type ShiftName = "MORNING" | "EVENING" | "NIGHT";
+export interface News2 { score: number; complete: boolean; risk: News2Risk | null; anySingleThree: boolean; parts: Record<string, number>; missing: string[] }
+export interface ShiftSlot { date: string; shift: ShiftName; start: string; end: string }
+export interface ShiftSettings { morningStart: string; eveningStart: string; nightStart: string; current: ShiftSlot }
+export interface VitalsEntry {
+  id: string; takenAt: string; temperatureC: number | null; pulse: number | null; bpSystolic: number | null; bpDiastolic: number | null;
+  respRate: number | null; spo2: number | null; onOxygen: boolean | null; oxygenLpm: number | null; consciousness: Consciousness | null;
+  painScore: number | null; bloodSugar: number | null; weightKg: number | null; note: string | null; spo2Scale: number; news2: News2;
+  enteredInError: boolean; recordedByName: string | null; recordedByRole: string | null; createdAt: string; amendmentCount: number;
+}
+export interface FluidEntry {
+  id: string; oralMl: number | null; ivMl: number | null; otherInMl: number | null; urineMl: number | null; drainMl: number | null;
+  vomitMl: number | null; otherOutMl: number | null; totalIn: number; totalOut: number; note: string | null; recordedByName: string | null;
+  createdAt: string; amendmentCount: number;
+}
+export interface FluidShift { shift: ShiftName; start: string; end: string; entry: FluidEntry | null }
+export interface FluidDay { date: string; shifts: FluidShift[]; totalIn: number; totalOut: number; balance: number; allShifts: boolean }
+export interface VitalsChart {
+  admissionId: string; patientName: string; uhid: string; age: number; gender: Gender; bedCode: string; wardName: string; open: boolean;
+  inIcu: boolean; canRecord: boolean; canSetScale: boolean; spo2Scale: number;
+  scaleHistory: { scale: number; reason: string; setByName: string | null; setAt: string }[];
+  news2Applies: boolean; news2Note: string | null; latestFullSet: VitalsEntry | null; nextDueAt: string | null; overdue: boolean;
+  currentShift: ShiftSlot; entries: VitalsEntry[]; fluidDays: FluidDay[];
+}
+export interface ClinicalAmendment { id: string; amendedByName: string; reason: string; createdAt: string; previous: Record<string, unknown> }
+export interface DietView {
+  id: string; diet: string; nameEn: string; nameMr: string; nbmFrom: string | null; otherDiet: string | null; notes: string | null;
+  orderedByName: string | null; orderedAt: string;
+}
+export interface AdmissionDiet { admissionId: string; canOrder: boolean; current: DietView | null; history: DietView[] }
+export interface KitchenList {
+  generatedAt: string; totals: Record<string, number>; names: Record<string, { en: string; mr: string }>; withoutOrder: number;
+  wards: { wardId: string; wardName: string; patients: { admissionId: string; bedCode: string; patientName: string; uhid: string; age: number; gender: Gender; diet: DietView | null }[] }[];
+}
+export interface WardInfo { id: string; name: string; wardType: string; patients: number }
+export interface HandoverNote {
+  id: string; admissionId: string; shiftDate: string; shift: ShiftName; bedCode: string; wardName: string; situation: string;
+  background: string | null; assessment: string | null; recommendation: string | null; writtenByName: string | null; writtenAt: string;
+  receivedByName: string | null; receivedAt: string | null; amendmentCount: number; canReceive: boolean;
+}
+export interface LatestVitals {
+  source: "WARD" | "ICU"; takenAt: string; temperatureC: number | null; pulse: number | null; bpSystolic: number | null; bpDiastolic: number | null;
+  respRate: number | null; spo2: number | null; onOxygen: boolean | null; consciousness: Consciousness | null; bloodSugar: number | null; news2: News2 | null;
+}
+export interface HandoverDose { orderId: string; medicineName: string; dose: string; route: string; scheduledAt: string; state: string; note: string | null }
+export interface WardTask { id: string; description: string; dueAt: string | null; overdue: boolean; createdByName: string | null; createdAt: string; doneByName: string | null; doneAt: string | null }
+export interface HandoverPatient {
+  admissionId: string; bedCode: string; patientName: string; uhid: string; age: number; gender: Gender; diagnosis: string | null;
+  doctorName: string; allergies: string | null; admittedAt: string; inIcu: boolean; latest: LatestVitals | null; lastFullNews2: News2 | null;
+  news2Note: string | null; nextVitalsDueAt: string | null; vitalsOverdue: boolean; medicines: HandoverDose[]; dosesNextShift: number;
+  diet: DietView | null; tasks: WardTask[]; pending: string[]; fluids: FluidEntry | null; note: HandoverNote | null; previousNote: HandoverNote | null;
+}
+export interface HandoverBoard {
+  wardId: string; wardName: string; wardType: string; shift: ShiftSlot; nextShift: ShiftSlot; currentShift: ShiftSlot; canWrite: boolean;
+  canReceive: boolean; written: number; received: number; patients: HandoverPatient[];
+}
+export interface WatchItem {
+  admissionId: string; bedCode: string; wardName: string; patientName: string; uhid: string; news2Score: number | null; risk: News2Risk | null;
+  takenAt: string | null; nextDueAt: string; overdue: boolean;
+}
+export interface RxFavouriteItem { medicineId: string | null; medicineName: string; dose: string | null; frequency: string | null; duration: string | null; instructions: string | null }
+export interface RxFavourite {
+  id: string; name: string; diagnosis: string | null; advice: string | null; shared: boolean; mine: boolean; ownerName: string;
+  items: RxFavouriteItem[]; labTests: { id: string; code: string; name: string }[]; useCount: number; updatedAt: string;
+}

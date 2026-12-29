@@ -159,9 +159,14 @@ public class DemoWard {
             }
             if (missLast && times.size() > 2) times.remove(times.size() - 1);
             if (sick) {
-                // Closer watch since it started: the last set 35 minutes ago.
-                Instant last = now.minus(Duration.ofMinutes(35));
-                if (times.get(times.size() - 1).isBefore(last.minus(Duration.ofMinutes(40)))) times.add(last);
+                // Watched hourly since the score went up: sets every hour for the last five hours, the last 35 minutes ago.
+                Instant from = now.minus(Duration.ofHours(5));
+                Instant first = times.get(0);
+                times.removeIf(t -> t.isAfter(from) && !t.equals(first));
+                for (int k = 4; k >= 0; k--) {
+                    Instant t = now.minus(Duration.ofMinutes(35 + 60L * k + r.nextInt(8)));
+                    if (t.isAfter(first.plus(Duration.ofMinutes(30)))) times.add(t);
+                }
             }
             for (int i = 0; i < times.size(); i++) {
                 Instant t = times.get(i);
@@ -240,9 +245,12 @@ public class DemoWard {
                 pulse = 84 + settle * 8 + r.nextGaussian() * 5;
             }
             case "child" -> {
-                pulse = 112 + settle * 18 + r.nextGaussian() * 6;
-                rr = 28 + settle * 14 + r.nextInt(4);
-                sbp = 98 + r.nextGaussian() * 5;
+                // Normal ranges fall with age: an infant breathes and beats much faster than a ten-year-old.
+                double basePulse = p.age() < 2 ? 125 : p.age() < 6 ? 105 : 88;
+                double baseRr = p.age() < 2 ? 36 : p.age() < 6 ? 26 : 20;
+                pulse = basePulse + settle * 15 + r.nextGaussian() * 5;
+                rr = baseRr + settle * (p.age() < 6 ? 10 : 5) + r.nextInt(3);
+                sbp = (p.age() < 6 ? 94 : 104) + r.nextGaussian() * 5;
                 temp = 37.1 + settle * 1.4 + r.nextGaussian() * 0.2;
                 spo2 = 95 + r.nextInt(4);
             }
@@ -553,10 +561,19 @@ public class DemoWard {
             jdbc.update("""
                     INSERT INTO ward_tasks (id, hospital_id, admission_id, description, due_at, created_by, created_at, done_by, done_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID(), h, p.id(), task, Db.ts(now.plus(Duration.ofHours(i % 3 == 0 ? -1 : 4 + i))), nurses.get(i % 2),
+                    """, UUID.randomUUID(), h, p.id(), task, Db.ts(dueOf(task, now)), nurses.get(i % 2),
                     Db.ts(created), done ? nurses.get((i + 1) % 2) : null, done ? Db.ts(now.minus(Duration.ofMinutes(40))) : null);
             i++;
         }
+    }
+
+    /** The time written in the task ("at 10 pm", "at 6 am", "in the morning"): its next occurrence, or none. */
+    private static Instant dueOf(String task, Instant now) {
+        LocalTime t = task.contains("10 pm") ? LocalTime.of(22, 0) : task.contains("6 am") ? LocalTime.of(6, 0)
+                : task.contains("11 am") ? LocalTime.of(11, 0) : task.contains("morning") ? LocalTime.of(9, 0) : null;
+        if (t == null) return null;
+        Instant at = IndiaTime.today().atTime(t).atZone(IndiaTime.ZONE).toInstant();
+        return at.isBefore(now) ? at.plus(Duration.ofDays(1)) : at;
     }
 
     // ------------------------------------------------------------------ prescription favourites
