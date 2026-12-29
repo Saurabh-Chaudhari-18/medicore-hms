@@ -2,6 +2,7 @@
 
 import { Field } from "@/components/ui";
 import { PatientLanguageFields } from "@/components/PatientLanguageFields";
+import { AbhaFields } from "@/components/legal/AbhaFields";
 import type { PatientDetail, PatientForm } from "@/lib/types";
 
 export const emptyPatientForm: PatientForm = {
@@ -21,6 +22,8 @@ export const emptyPatientForm: PatientForm = {
   // Most patients at the hospital read Marathi; nobody gets WhatsApp messages until they agree.
   preferredLanguage: "mr",
   whatsappConsent: false,
+  abhaNumber: "",
+  abhaAddress: "",
 };
 
 export function formFromPatient(p: PatientDetail): PatientForm {
@@ -40,6 +43,8 @@ export function formFromPatient(p: PatientDetail): PatientForm {
     medicalHistory: p.medicalHistory ?? "",
     preferredLanguage: p.preferredLanguage ?? "mr",
     whatsappConsent: p.whatsappConsent ?? false,
+    abhaNumber: p.abhaNumber ?? "",
+    abhaAddress: p.abhaAddress ?? "",
   };
 }
 
@@ -126,6 +131,8 @@ export function PatientFormFields({ form, onChange, errors, originalPhone }: {
           </Field>
         </div>
       </section>
+
+      <AbhaFields form={form} onChange={onChange} errors={errors} />
 
       <PatientLanguageFields form={form} onChange={onChange} errors={errors}
                              phoneChanged={originalPhone !== undefined && form.phone !== originalPhone} />

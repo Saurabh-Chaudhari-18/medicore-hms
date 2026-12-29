@@ -90,6 +90,22 @@ abstract class ClinicalTestSupport {
         call(put("/api/ipd/beds/" + a.get("bedId").asText() + "/status"), nurse, Map.of("status", "FREE"), status().isOk());
     }
 
+    /**
+     * Prepares a consent form of this kind for the patient (and the surgery, when given), prints it and records it as
+     * signed on paper, the way the ward does before theatre. Returns the consent's id.
+     */
+    String signedConsent(Cookie staff, String patientId, String surgeryId, String kind) throws Exception {
+        Map<String, Object> body = new HashMap<>(Map.of("patientId", patientId, "kind", kind, "language", "mr",
+                "fields", Map.of("guardianName", "Test signer", "guardianRelationship", "Self")));
+        if (surgeryId != null) body.put("surgeryId", surgeryId);
+        String id = call(post("/api/consents"), staff, body, status().isCreated()).get("consent").get("id").asText();
+        call(post("/api/consents/" + id + "/print"), staff, null, status().isOk());
+        String witness = call(get("/api/consents/witnesses"), staff, null, status().isOk()).get(0).get("id").asText();
+        call(post("/api/consents/" + id + "/signed"), staff, Map.of("signerName", "Test signer", "signerRelationship", "Self",
+                "witnessUserId", witness, "signedAt", java.time.Instant.now().toString()), status().isOk());
+        return id;
+    }
+
     static String uuid() {
         return UUID.randomUUID().toString();
     }

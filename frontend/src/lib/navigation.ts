@@ -5,6 +5,7 @@ import {
 import { ClipboardCheck, MessageCircle, PhoneCall } from "lucide-react";
 import { FileSpreadsheet, Hospital, Landmark, Package, Percent, Wallet } from "lucide-react";
 import { FileCheck, ScanLine } from "lucide-react";
+import { FilePen, Siren } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -33,6 +34,8 @@ export const navItems: NavItem[] = [
   { href: "/radiology", label: "X-ray & sonography", icon: ScanLine, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "LAB_TECH"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
+  // Legal: the medico-legal case register kept by casualty and reception.
+  { href: "/mlc", label: "MLC register", icon: Siren, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"], section: "Hospital" },
   // Clinical: theatre, ICU, maternity and the nurses' medicine round.
   { href: "/ot", label: "Operation theatre", icon: Scissors, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
   { href: "/icu", label: "ICU and PICU", icon: HeartPulse, roles: ["DOCTOR", "NURSE"], section: "Clinical" },
@@ -55,6 +58,7 @@ export const navItems: NavItem[] = [
   { href: "/settings/packages", label: "Scheme packages", icon: Package, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/pharmacy/gst", label: "Medicine GST rates", icon: Percent, roles: ["ADMIN", "PHARMACIST"], section: "Hospital setup" },
   { href: "/settings/radiology", label: "Imaging list & PC&PNDT", icon: ScanLine, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/consent-forms", label: "Consent forms", icon: FilePen, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/account", label: "My account", icon: CircleUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"], section: "You" },
 ];
 

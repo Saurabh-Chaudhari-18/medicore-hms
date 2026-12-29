@@ -2,6 +2,7 @@ package com.medicore.hms.patient;
 
 import com.medicore.hms.audit.AuditService;
 import com.medicore.hms.common.BadRequestException;
+import com.medicore.hms.common.ConflictException;
 import com.medicore.hms.common.CounterService;
 import com.medicore.hms.common.IndiaTime;
 import com.medicore.hms.common.NotFoundException;
@@ -43,14 +44,18 @@ public class PatientService {
             /** "mr" or "en". Left out: Marathi for a new patient, unchanged on an edit. */
             @Pattern(regexp = "^(en|mr)?$", message = "Choose Marathi or English") String preferredLanguage,
             /** Left out: no for a new patient, unchanged on an edit. */
-            Boolean whatsappConsent) {
+            Boolean whatsappConsent,
+            /** ABHA number, 14 digits with or without dashes. Left out: unchanged on an edit; empty: removed. */
+            @Size(max = 25) @Pattern(regexp = Abha.NUMBER_PATTERN, message = Abha.NUMBER_MESSAGE) String abhaNumber,
+            /** ABHA address (name@abdm). Left out: unchanged on an edit; empty: removed. */
+            @Size(max = 60) @Pattern(regexp = Abha.ADDRESS_PATTERN, message = Abha.ADDRESS_MESSAGE) String abhaAddress) {
     }
 
     public record PatientSummary(UUID id, String uhid, String fullName, Gender gender, LocalDate dateOfBirth,
-                                 int age, String phone, String city) {
+                                 int age, String phone, String city, String abhaNumber) {
         public static PatientSummary of(Patient p) {
             return new PatientSummary(p.getId(), p.getUhid(), p.fullName(), p.getGender(), p.getDateOfBirth(),
-                    p.ageOn(IndiaTime.today()), p.getPhone(), p.getCity());
+                    p.ageOn(IndiaTime.today()), p.getPhone(), p.getCity(), Abha.formatted(p.getAbhaNumber()));
         }
     }
 
@@ -59,13 +64,14 @@ public class PatientService {
                                 String address, String city, String bloodGroup, String emergencyContactName,
                                 String emergencyContactPhone, String allergies, String medicalHistory,
                                 Instant createdAt, String preferredLanguage, boolean whatsappConsent,
-                                Instant whatsappConsentAt) {
+                                Instant whatsappConsentAt, String abhaNumber, String abhaAddress) {
         public static PatientDetail of(Patient p) {
             return new PatientDetail(p.getId(), p.getUhid(), p.getFirstName(), p.getLastName(), p.fullName(),
                     p.getGender(), p.getDateOfBirth(), p.ageOn(IndiaTime.today()), p.getPhone(), p.getEmail(),
                     p.getAddress(), p.getCity(), p.getBloodGroup(), p.getEmergencyContactName(),
                     p.getEmergencyContactPhone(), p.getAllergies(), p.getMedicalHistory(), p.getCreatedAt(),
-                    p.getPreferredLanguage(), p.isWhatsappConsent(), p.getWhatsappConsentAt());
+                    p.getPreferredLanguage(), p.isWhatsappConsent(), p.getWhatsappConsentAt(),
+                    Abha.formatted(p.getAbhaNumber()), p.getAbhaAddress());
         }
     }
 
@@ -110,12 +116,17 @@ public class PatientService {
         if (Boolean.TRUE.equals(request.whatsappConsent())) {
             patient.setWhatsappConsent(true, me.userId(), Instant.now());
         }
+        applyAbha(me, patient, request);
         Patient saved = patients.save(patient);
         audit.record(me.hospitalId(), me.userId(), confirmDuplicate ? "PATIENT_REGISTERED_DESPITE_DUPLICATE" : "PATIENT_REGISTERED",
                 "PATIENT", saved.getId(), saved.getUhid());
         if (saved.isWhatsappConsent()) {
             audit.record(me.hospitalId(), me.userId(), "WHATSAPP_CONSENT_GIVEN", "PATIENT", saved.getId(),
                     saved.getUhid() + " at registration, number " + saved.getPhone());
+        }
+        if (saved.getAbhaNumber() != null) {
+            audit.record(me.hospitalId(), me.userId(), "ABHA_NUMBER_RECORDED", "PATIENT", saved.getId(),
+                    saved.getUhid() + " at registration, ending " + saved.getAbhaNumber().substring(10));
         }
         return new RegisterResult(PatientDetail.of(saved), List.of());
     }
@@ -127,6 +138,7 @@ public class PatientService {
         Patient patient = find(me.hospitalId(), id);
         String oldPhone = patient.getPhone();
         apply(patient, request);
+        applyAbha(me, patient, request);
         if (request.preferredLanguage() != null && !request.preferredLanguage().isBlank()) {
             patient.setPreferredLanguage(request.preferredLanguage());
         }
@@ -163,6 +175,14 @@ public class PatientService {
         UUID hospitalId = CurrentUser.get().hospitalId();
         PageRequest page = PageRequest.of(0, 50);
         String q = query == null ? "" : query.trim();
+        String abhaNumber = Abha.searchNumber(q);
+        if (abhaNumber != null) {
+            return patients.findAllByHospitalIdAndAbhaNumber(hospitalId, abhaNumber).stream().map(PatientSummary::of).toList();
+        }
+        if (q.contains("@")) {
+            List<Patient> byAddress = patients.findAllByHospitalIdAndAbhaAddress(hospitalId, q.toLowerCase());
+            if (!byAddress.isEmpty()) return byAddress.stream().map(PatientSummary::of).toList();
+        }
         List<Patient> found = q.isEmpty()
                 ? patients.findAllByHospitalIdOrderByCreatedAtDesc(hospitalId, PageRequest.of(0, 20))
                 : patients.search(hospitalId, q.toUpperCase(), com.medicore.hms.common.Like.contains(q),
@@ -215,6 +235,52 @@ public class PatientService {
         p.setEmergencyContactPhone(clean(r.emergencyContactPhone()));
         p.setAllergies(clean(r.allergies()));
         p.setMedicalHistory(clean(r.medicalHistory()));
+    }
+
+    /**
+     * Sets the ABHA number and address from the request: left out keeps what is there, empty removes it. The same
+     * number or address cannot be on two patients of the hospital. Changes are audited with the number masked.
+     */
+    private void applyAbha(CurrentUser me, Patient patient, PatientRequest r) {
+        UUID h = me.hospitalId();
+        if (r.abhaNumber() != null) {
+            String number = Abha.number(r.abhaNumber());
+            if (number != null && !number.equals(patient.getAbhaNumber())) {
+                counters.lock("abha-number:" + h + ":" + number);
+                patients.findAllByHospitalIdAndAbhaNumber(h, number).stream()
+                        .filter(other -> !other.getId().equals(patient.getId())).findFirst()
+                        .ifPresent(other -> {
+                            throw new ConflictException("This ABHA number is already on " + other.fullName() + " ("
+                                    + other.getUhid() + "). Check the card, or open that patient's record.");
+                        });
+            }
+            if (!java.util.Objects.equals(number, patient.getAbhaNumber())) {
+                if (patient.getId() != null) {
+                    audit.record(h, me.userId(), number == null ? "ABHA_NUMBER_REMOVED" : "ABHA_NUMBER_RECORDED", "PATIENT",
+                            patient.getId(), patient.getUhid() + (number == null ? "" : ", ending " + number.substring(10)));
+                }
+                patient.setAbhaNumber(number);
+            }
+        }
+        if (r.abhaAddress() != null) {
+            String address = Abha.address(r.abhaAddress());
+            if (address != null && !address.equals(patient.getAbhaAddress())) {
+                counters.lock("abha-address:" + h + ":" + address);
+                patients.findAllByHospitalIdAndAbhaAddress(h, address).stream()
+                        .filter(other -> !other.getId().equals(patient.getId())).findFirst()
+                        .ifPresent(other -> {
+                            throw new ConflictException("This ABHA address is already on " + other.fullName() + " ("
+                                    + other.getUhid() + ").");
+                        });
+            }
+            if (!java.util.Objects.equals(address, patient.getAbhaAddress())) {
+                if (patient.getId() != null) {
+                    audit.record(h, me.userId(), address == null ? "ABHA_ADDRESS_REMOVED" : "ABHA_ADDRESS_RECORDED", "PATIENT",
+                            patient.getId(), patient.getUhid());
+                }
+                patient.setAbhaAddress(address);
+            }
+        }
     }
 
     private static String clean(String s) {

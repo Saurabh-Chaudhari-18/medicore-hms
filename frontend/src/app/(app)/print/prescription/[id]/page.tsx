@@ -62,6 +62,7 @@ export default function PrescriptionPrintPage() {
         <p><span className="font-semibold">UHID:</span> {c.patient.uhid}</p>
         <p><span className="font-semibold">Age / sex:</span> {c.patient.age} y / {genderLabel[c.patient.gender]}</p>
         <p><span className="font-semibold">Mobile:</span> {c.patient.phone}</p>
+        {(c.patient as { abhaNumber?: string | null }).abhaNumber && <p><span className="font-semibold">ABHA:</span> {(c.patient as { abhaNumber?: string | null }).abhaNumber}</p>}
         {c.patient.allergies && <p className="col-span-2"><span className="font-semibold">Allergies:</span> {c.patient.allergies}</p>}
       </div>
 

@@ -28,7 +28,7 @@ export default function PatientsPage() {
 
   return (
     <div>
-      <PageHeader title="Patients" subtitle="Search by UHID, mobile number or name"
+      <PageHeader title="Patients" subtitle="Search by UHID, mobile number, name or ABHA number"
                   actions={canRegister && <LinkButton href="/patients/new" primary>Register new patient</LinkButton>} />
       <div className="relative mb-4 max-w-xl">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-brand-700" aria-hidden />

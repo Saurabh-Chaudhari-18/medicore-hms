@@ -6,6 +6,8 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { formFromPatient, PatientFormFields } from "@/components/PatientFormFields";
 import { PatientMessagesPanel } from "@/components/PatientMessagesPanel";
 import { PatientImaging } from "@/components/radiology/PatientImaging";
+import { MlcBadge } from "@/components/legal/MlcBadge";
+import { PatientConsents } from "@/components/legal/PatientConsents";
 import { FileText, FlaskConical, Pill, Receipt, TriangleAlert } from "lucide-react";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -72,7 +74,7 @@ export default function PatientPage() {
     <div>
       <PageHeader
         title={patient.fullName}
-        subtitle={<span className="inline-flex flex-wrap gap-x-4 gap-y-1"><span>UHID <span className="font-semibold text-ink">{patient.uhid}</span></span><span>{patient.age} y, {genderLabel[patient.gender]}</span><span>Mobile {patient.phone}</span></span>}
+        subtitle={<span className="inline-flex flex-wrap gap-x-4 gap-y-1"><span>UHID <span className="font-semibold text-ink">{patient.uhid}</span></span><span>{patient.age} y, {genderLabel[patient.gender]}</span><span>Mobile {patient.phone}</span><MlcBadge patientId={patient.id} /></span>}
         actions={<>
           {canEdit && !editing && <button className="btn-secondary" onClick={() => { setEditing(formFromPatient(patient)); setSaved(null); }}>Edit details</button>}
           {!currentStay && (canEdit || me.role === "DOCTOR") && <LinkButton href={`/ipd/admit?patientId=${patient.id}`}>Admit</LinkButton>}
@@ -113,6 +115,7 @@ export default function PatientPage() {
             </div>
             <dl className="space-y-3 text-sm">
               <Detail label="Date of birth" value={formatDate(patient.dateOfBirth)} />
+              <Detail label="ABHA" value={[patient.abhaNumber, patient.abhaAddress].filter(Boolean).join("\n") || null} />
               <Detail label="City" value={patient.city} />
               <Detail label="Address" value={patient.address} />
               <Detail label="Email" value={patient.email} />
@@ -122,6 +125,7 @@ export default function PatientPage() {
               <Detail label="Registered" value={formatDateTime(patient.createdAt)} />
             </dl>
             <PatientMessagesPanel patient={patient} />
+            <PatientConsents patientId={patient.id} compact />
             {stays.length > 0 && (
               <div className="border-t border-rule pt-4">
                 <p className="mb-2 text-sm font-semibold">Inpatient stays</p>

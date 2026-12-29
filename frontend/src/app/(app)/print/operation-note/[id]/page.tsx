@@ -61,11 +61,10 @@ export default function OperationNotePrint() {
         {d.checklist.map((c) => `${phaseShort[c.phase]}: ${c.completedAt ? `done ${formatDateTime(c.completedAt)} by ${c.completedByName}` : "not recorded"}`).join("\n")}
         {d.checklist.some((c) => c.answers.allergy === "YES" || c.answers.equipment === "REPORTED") && "\n" + d.checklist.filter((c) => c.remarks).map((c) => `${phaseShort[c.phase]} remarks: ${c.remarks}`).join("\n")}
       </Section>
-      {d.consent && (
-        <Section title="Consent">
-          Given by {d.consent.givenBy} ({d.consent.relationship}) on {formatDateTime(d.consent.consentAt)}, witnessed by {d.consent.witness}.
-        </Section>
-      )}
+      <Section title="Consent">
+        {[d.consentForms.surgeryConsent, d.consentForms.anaesthesiaConsent].map((c, i) => `${i === 0 ? "Operation" : "Anaesthesia"}: ${c && c.status === "SIGNED" ? `${c.consentNumber}, signed by ${c.signerName} on ${formatDateTime(c.signedAt)}` : "no signed consent form"}`).join("\n")}
+        {d.consentOverride && `\nTaken into theatre without signed consent by ${d.consentOverride.byName} on ${formatDateTime(d.consentOverride.at)}: ${d.consentOverride.reason}`}
+      </Section>
       {n.amendmentCount > 0 && <p className="mb-2 text-sm">This note was corrected {n.amendmentCount} time{n.amendmentCount === 1 ? "" : "s"} after signing; earlier versions are kept in the record.</p>}
       <div className="mt-14 flex justify-end">
         <div className="text-right">

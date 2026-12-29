@@ -13,6 +13,7 @@ import com.medicore.hms.ot.OtService.ProcedureView;
 import com.medicore.hms.ot.OtService.RoomRequest;
 import com.medicore.hms.ot.OtService.RoomView;
 import com.medicore.hms.ot.OtService.Schedule;
+import com.medicore.hms.ot.OtService.StartRequest;
 import com.medicore.hms.ot.OtService.SurgeryDetail;
 import com.medicore.hms.ot.OtService.SurgerySummary;
 import jakarta.validation.Valid;
@@ -129,10 +130,11 @@ public class OtController {
         return service.recordConsent(id, request);
     }
 
+    /** Needs the signed surgery and anaesthesia consents, or the surgeon's emergency override with a reason. */
     @PostMapping("/surgeries/{id}/start")
     @PreAuthorize("hasAnyRole('DOCTOR', 'NURSE')")
-    public SurgeryDetail start(@PathVariable UUID id) {
-        return service.start(id);
+    public SurgeryDetail start(@PathVariable UUID id, @Valid @RequestBody(required = false) StartRequest request) {
+        return service.start(id, request);
     }
 
     @PostMapping("/surgeries/{id}/checklist/{phase}")

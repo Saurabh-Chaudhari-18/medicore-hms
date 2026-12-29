@@ -844,3 +844,59 @@ export interface FormFMonthlyReport {
   sent: FormFSent | null; sexNotice: string;
 }
 export interface FormFMonthlyStatus { month: string; dueBy: string; formCount: number; unfinished: number; daysLeft: number; overdue: boolean; sent: FormFSent | null }
+// ---------------------------------------------------------------- Legal: ABHA, MLC register, consent forms
+
+// ABHA (Ayushman Bharat Health Account): typed from the card, shown as XX-XXXX-XXXX-XXXX. Not verified with ABDM.
+export interface PatientSummary { abhaNumber?: string | null }
+export interface PatientDetail { abhaNumber: string | null; abhaAddress: string | null }
+export interface PatientForm { abhaNumber: string; abhaAddress: string }
+export interface Invoice { abhaNumber?: string | null }
+
+export interface MlcInjury { site: string; size: string | null; nature: string; notes: string | null }
+export interface MlcSummary {
+  id: string; mlcNumber: string; status: "DRAFT" | "SIGNED"; arrivedAt: string; patientId: string; patientName: string;
+  uhid: string; age: number; gender: Gender; unknownPatient: boolean; caseType: string; caseTypeLabel: string;
+  broughtBy: string; broughtByName: string | null; policeStation: string | null; intimatedAt: string | null;
+  outcome: string | null; examiningDoctorName: string | null; admissionId: string | null; amendmentCount: number;
+}
+export interface MlcDetail {
+  id: string; mlcNumber: string; status: "DRAFT" | "SIGNED"; patientId: string; patientName: string; uhid: string; age: number;
+  gender: Gender; patientAddress: string | null; patientCity: string | null; patientPhone: string; unknownPatient: boolean;
+  appointmentId: string | null; visitDate: string | null; tokenNumber: number | null; admissionId: string | null;
+  admissionNumber: string | null; arrivedAt: string; broughtBy: string; broughtByName: string | null; broughtByPhone: string | null;
+  caseType: string; caseTypeLabel: string; caseTypeOther: string | null; incidentAt: string | null; incidentPlace: string | null;
+  history: string | null; findings: string | null; injuries: MlcInjury[]; clinicalHidden: boolean; examiningDoctorId: string | null;
+  examiningDoctorName: string | null; examiningDoctorQualification: string | null; examiningDoctorRegistration: string | null;
+  policeStation: string | null; intimationMode: string | null; intimatedAt: string | null; policeOfficerName: string | null;
+  policeBuckleNumber: string | null; outcome: string | null; outcomeAt: string | null; outcomeNote: string | null;
+  signedByName: string | null; signedAt: string | null; amendmentCount: number; createdByName: string | null; createdAt: string;
+  canSign: boolean; canWriteFindings: boolean;
+}
+export interface MlcFlag { id: string; mlcNumber: string; caseTypeLabel: string; status: "DRAFT" | "SIGNED"; arrivedAt: string; policeInformed: boolean }
+
+export type ConsentKind = "GENERAL" | "SURGERY" | "ANAESTHESIA" | "HIGH_RISK" | "BLOOD_TRANSFUSION" | "DAMA" | "REFUSAL";
+export type ConsentStatus = "PREPARED" | "SIGNED" | "WITHDRAWN";
+export interface ConsentTemplate {
+  id: string; kind: ConsentKind; kindLabel: string; version: number; titleEn: string; titleMr: string; bodyEn: string; bodyMr: string;
+  blanks: string[]; changeNote: string | null; createdByName: string | null; createdAt: string; consentsMade: number;
+}
+export interface ConsentBlank { key: string; label: string }
+export interface ConsentSummary {
+  id: string; consentNumber: string; kind: ConsentKind; kindLabel: string; title: string; language: "en" | "mr"; status: ConsentStatus;
+  patientId: string; patientName: string; uhid: string; admissionId: string | null; admissionNumber: string | null;
+  surgeryId: string | null; surgeryNumber: string | null; templateVersion: number; createdAt: string; createdByName: string | null;
+  signedAt: string | null; signerName: string | null; signerRelationship: string | null; withdrawnAt: string | null;
+  withdrawnReason: string | null; printCount: number;
+}
+export interface ConsentDetail {
+  consent: ConsentSummary; body: string; fields: Record<string, string>; age: number; gender: Gender; patientLanguage: "en" | "mr";
+  interpreterNeeded: boolean; witnessName: string | null; interpreterName: string | null; signedRecordedByName: string | null;
+  signedRecordedAt: string | null; withdrawnByName: string | null; firstPrintedAt: string | null; canRecord: boolean; canWithdraw: boolean;
+  blanks: string[];
+}
+export interface ConsentWitness { id: string; fullName: string; role: string }
+export interface ConsentBrief { id: string; consentNumber: string; status: ConsentStatus; signerName: string | null; signedAt: string | null }
+export interface SurgeryConsentGate { surgeryConsent: ConsentBrief | null; anaesthesiaConsent: ConsentBrief | null; ready: boolean }
+export interface SurgeryDetail {
+  consentForms: SurgeryConsentGate; consentOverride: { reason: string; byName: string | null; at: string } | null; canOverrideConsent: boolean;
+}

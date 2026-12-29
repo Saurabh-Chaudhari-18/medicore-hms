@@ -80,7 +80,7 @@ public class ConsultationService {
     }
 
     public record PatientInfo(UUID id, String uhid, String fullName, int age, Gender gender, String phone,
-                              String bloodGroup, String allergies, String medicalHistory) {
+                              String bloodGroup, String allergies, String medicalHistory, String abhaNumber) {
     }
 
     public record DoctorInfo(UUID id, String fullName, String qualification, String registrationNumber,
@@ -333,7 +333,8 @@ public class ConsultationService {
         return new ConsultationDetail(c.getId(), c.getAppointmentId(), c.getStatus(), a.getAppointmentDate(),
                 a.getTokenNumber(),
                 new PatientInfo(p.getId(), p.getUhid(), p.fullName(), p.ageOn(a.getAppointmentDate()), p.getGender(),
-                        p.getPhone(), p.getBloodGroup(), p.getAllergies(), p.getMedicalHistory()),
+                        p.getPhone(), p.getBloodGroup(), p.getAllergies(), p.getMedicalHistory(),
+                        com.medicore.hms.patient.Abha.formatted(p.getAbhaNumber())),
                 new DoctorInfo(d.getId(), d.getFullName(), d.getQualification(), d.getRegistrationNumber(), deptName),
                 c.getSymptoms(), c.getTemperatureC(), c.getPulse(), c.getBpSystolic(), c.getBpDiastolic(),
                 c.getRespiratoryRate(), c.getSpo2(), c.getWeightKg(), c.getHeightCm(), c.getClinicalNotes(),

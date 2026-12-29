@@ -1,0 +1,90 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { PrintActions, PrintHeader } from "@/components/PrintHeader";
+import { ErrorBanner, Loading } from "@/components/ui";
+import { api } from "@/lib/api";
+import { messageOf } from "@/lib/clinical";
+import { formatDateTime } from "@/lib/format";
+import { relationshipMarathi } from "@/lib/legal";
+import type { ConsentDetail, Hospital } from "@/lib/types";
+
+const L = {
+  en: {
+    patient: "Patient", uhid: "UHID", age: "Age / sex", number: "Consent no.", admission: "Admission", surgery: "Surgery",
+    signer: "Signature or thumb impression of the patient or guardian", name: "Name", relation: "Relationship to the patient",
+    when: "Date and time", witness: "Witness (hospital staff)", doctor: "Doctor who explained", signature: "Signature",
+    interpreter: "Interpreter", interpreterText: (l: string) => `I have explained this form to the person signing in ${l}, a language they understand.`,
+    male: "male", female: "female", other: "other", withdrawn: "Withdrawn", lang: { en: "English", mr: "Marathi" },
+  },
+  mr: {
+    patient: "रुग्ण", uhid: "UHID", age: "वय / लिंग", number: "संमतीपत्र क्र.", admission: "दाखल क्र.", surgery: "शस्त्रक्रिया क्र.",
+    signer: "रुग्ण किंवा पालक यांची सही / अंगठा", name: "नाव", relation: "रुग्णाशी नाते", when: "दिनांक व वेळ",
+    witness: "साक्षीदार (रुग्णालय कर्मचारी)", doctor: "समजावून सांगणारे डॉक्टर", signature: "सही", interpreter: "दुभाषी",
+    interpreterText: (l: string) => `या फॉर्ममधील मजकूर सही करणाऱ्या व्यक्तीला समजेल अशा ${l} भाषेत मी समजावून सांगितला आहे.`,
+    male: "पुरुष", female: "स्त्री", other: "इतर", withdrawn: "रद्द केले", lang: { en: "इंग्रजी", mr: "मराठी" },
+  },
+};
+
+/** The consent form for signing on paper, with signature blocks; an interpreter block when the language differs. */
+export default function ConsentPrint() {
+  const { id } = useParams<{ id: string }>();
+  const [d, setD] = useState<ConsentDetail | null>(null);
+  const [hospital, setHospital] = useState<Hospital | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current) return;
+    counted.current = true;
+    // Opening this page counts as a print, and is recorded.
+    api<ConsentDetail>(`/consents/${id}/print`, { method: "POST" }).then(setD).catch((err) => setError(messageOf(err, "Could not load the consent")));
+    api<Hospital>("/hospital").then(setHospital).catch(() => undefined);
+  }, [id]);
+  if (!d) return error ? <ErrorBanner message={error} /> : <Loading />;
+  const c = d.consent;
+  const t = L[c.language];
+  const sex = d.gender === "MALE" ? t.male : d.gender === "FEMALE" ? t.female : t.other;
+  const signed = c.status === "SIGNED" || (c.status === "WITHDRAWN" && c.signedAt);
+
+  return (
+    <div lang={c.language} className="mx-auto max-w-3xl bg-white p-8 text-[15px] text-slate-900 print:p-0">
+      <PrintActions backHref={`/consents/${c.id}`} backLabel="Back to the consent" />
+      {c.language === "mr" && <p className="mb-4 text-xs text-amber-800 print:hidden">The Marathi wording is a draft for the hospital to check with its legal adviser before use.</p>}
+      <PrintHeader hospital={hospital} title={c.title} />
+      {c.status === "WITHDRAWN" && <p className="mb-4 border-2 border-slate-700 px-3 py-2 text-center font-semibold">{t.withdrawn}: {c.withdrawnReason}</p>}
+      <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1 rounded border border-slate-300 p-3 text-sm">
+        <p><b>{t.patient}:</b> {c.patientName}</p>
+        <p><b>{t.uhid}:</b> {c.uhid}</p>
+        <p><b>{t.age}:</b> {d.age}, {sex}</p>
+        <p><b>{t.number}:</b> {c.consentNumber}</p>
+        {c.admissionNumber && <p><b>{t.admission}:</b> {c.admissionNumber}</p>}
+        {c.surgeryNumber && <p><b>{t.surgery}:</b> {c.surgeryNumber}</p>}
+      </div>
+      <div className="whitespace-pre-line leading-relaxed">{d.body}</div>
+
+      <div className="mt-10 grid grid-cols-2 gap-x-10 gap-y-10 text-sm">
+        <Block title={t.signer} rows={[[t.name, signed ? c.signerName : null], [t.relation, signed ? (c.language === "mr" ? relationshipMarathi[c.signerRelationship ?? ""] ?? c.signerRelationship : c.signerRelationship) : null], [t.when, signed ? formatDateTime(c.signedAt) : null]]} t={t} />
+        <Block title={t.witness} rows={[[t.name, d.witnessName], [t.when, null]]} t={t} />
+        <Block title={t.doctor} rows={[[t.name, d.fields.doctorName ?? d.fields.surgeon ?? null], [t.when, null]]} t={t} />
+        {d.interpreterNeeded && (
+          <Block title={t.interpreter} note={t.interpreterText(t.lang[d.patientLanguage])} rows={[[t.name, d.interpreterName], [t.when, null]]} t={t} />
+        )}
+      </div>
+      <p className="mt-10 text-center text-xs text-slate-500">{c.consentNumber} · form version {c.templateVersion} · Demo document generated by MediCore HMS from synthetic data.</p>
+    </div>
+  );
+}
+
+function Block({ title, rows, note, t }: { title: string; rows: [string, string | null][]; note?: string; t: typeof L.en | typeof L.mr }) {
+  return (
+    <div className="break-inside-avoid">
+      <p className="mb-1 font-semibold">{title}</p>
+      {note && <p className="mb-2 text-[13px]">{note}</p>}
+      <div className="mb-3 mt-8 border-t border-slate-500 pt-0.5 text-[13px]">{t.signature}</div>
+      {rows.map(([label, value]) => (
+        <p key={label} className="mb-2 flex gap-2"><span className="shrink-0">{label}:</span><span className="flex-1 border-b border-dotted border-slate-400">{value ?? ""}</span></p>
+      ))}
+    </div>
+  );
+}

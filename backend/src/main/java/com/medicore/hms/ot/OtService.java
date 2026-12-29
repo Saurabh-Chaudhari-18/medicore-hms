@@ -12,6 +12,8 @@ import com.medicore.hms.common.NotFoundException;
 import com.medicore.hms.identity.CurrentUser;
 import com.medicore.hms.identity.Role;
 import com.medicore.hms.ipd.IpdService;
+import com.medicore.hms.legal.ConsentService;
+import com.medicore.hms.legal.ConsentService.SurgeryConsentGate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -121,6 +123,10 @@ public class OtService {
                                  @Size(max = 500) String correctionReason) {
     }
 
+    /** Going into theatre. Without both signed consents, only the operating surgeon may go ahead in an emergency, with a reason. */
+    public record StartRequest(@Size(max = 500) String emergencyOverrideReason) {
+    }
+
     public record ChecklistRequest(@NotNull Map<String, String> answers, @Size(max = 500) String remarks) {
     }
 
@@ -177,11 +183,15 @@ public class OtService {
                                String postOpInstructions) {
     }
 
+    public record ConsentOverride(String reason, String byName, Instant at) {
+    }
+
     public record SurgeryDetail(SurgerySummary surgery, String preOpDiagnosis, String allergies, String bloodGroup,
                                 String surgeonQualification, String surgeonRegistration, Consent consent,
                                 List<ChecklistPhaseView> checklist, NoteView note, boolean chargePosted,
                                 Instant chargePostedAt, String completedByName, String cancelledByName,
-                                boolean canWriteNote) {
+                                boolean canWriteNote, SurgeryConsentGate consentForms, ConsentOverride consentOverride,
+                                boolean canOverrideConsent) {
     }
 
     private final JdbcTemplate jdbc;
@@ -190,15 +200,17 @@ public class OtService {
     private final IpdService ipd;
     private final ClinicalAmendments amendments;
     private final ObjectMapper json;
+    private final ConsentService consents;
 
     public OtService(JdbcTemplate jdbc, CounterService counters, AuditService audit, IpdService ipd,
-                     ClinicalAmendments amendments, ObjectMapper json) {
+                     ClinicalAmendments amendments, ObjectMapper json, ConsentService consents) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.audit = audit;
         this.ipd = ipd;
         this.amendments = amendments;
         this.json = json;
+        this.consents = consents;
     }
 
     // ------------------------------------------------------------------ rooms and procedures
@@ -501,25 +513,53 @@ public class OtService {
         return detail(id);
     }
 
-    /** The patient is wheeled into theatre. Consent must be on record first. */
+    /**
+     * The patient is wheeled into theatre. A signed consent for the surgery and a signed consent for anaesthesia,
+     * made for this surgery, must be on record. Without them only the operating surgeon can go ahead, for an
+     * emergency booking, giving a reason; the override is kept on the surgery and audited.
+     */
     @Transactional
-    public SurgeryDetail start(UUID id) {
+    public SurgeryDetail start(UUID id, StartRequest r) {
         CurrentUser me = CurrentUser.get();
         UUID h = me.hospitalId();
         Map<String, Object> s = lock(h, id);
         if (!"SCHEDULED".equals(s.get("status"))) {
             throw new BadRequestException("Only a scheduled surgery can be moved into theatre");
         }
-        if (s.get("consent_at") == null) {
-            throw new BadRequestException("Record the patient's consent before taking the patient into theatre");
-        }
         LocalDate date = ((java.sql.Date) s.get("scheduled_date")).toLocalDate();
         if (date.isAfter(IndiaTime.today())) {
             throw new BadRequestException("This surgery is booked for " + date + ". Change the booking to today first.");
         }
+        SurgeryConsentGate gate = consents.surgeryGate(h, id);
+        String override = r == null || r.emergencyOverrideReason() == null || r.emergencyOverrideReason().isBlank()
+                ? null : r.emergencyOverrideReason().trim();
+        if (!gate.ready()) {
+            if (override == null) {
+                List<String> missing = new ArrayList<>();
+                if (gate.surgeryConsent() == null || !"SIGNED".equals(gate.surgeryConsent().status())) missing.add("the operation");
+                if (gate.anaesthesiaConsent() == null || !"SIGNED".equals(gate.anaesthesiaConsent().status())) missing.add("anaesthesia");
+                throw new BadRequestException("Record the signed consent for " + String.join(" and for ", missing)
+                        + " before taking the patient into theatre");
+            }
+            requireSurgeon(me, s, "Only the operating surgeon can go ahead without signed consent");
+            if (!"EMERGENCY".equals(s.get("priority"))) {
+                throw new BadRequestException("Going ahead without signed consent is only for emergencies. Change the booking to an emergency first.");
+            }
+            if (override.length() < 10) {
+                throw new BadRequestException("Write why the operation cannot wait for signed consent");
+            }
+            jdbc.update("""
+                    UPDATE surgeries SET consent_override_reason = ?, consent_override_by = ?, consent_override_at = ?
+                    WHERE id = ? AND hospital_id = ?
+                    """, override, me.userId(), Db.ts(Instant.now()), id, h);
+            audit.record(h, me.userId(), "SURGERY_CONSENT_OVERRIDE", "SURGERY", id, s.get("surgery_number") + ": "
+                    + (override.length() > 400 ? override.substring(0, 400) : override));
+        }
         jdbc.update("UPDATE surgeries SET status = 'IN_THEATRE', started_at = ?, version = version + 1 WHERE id = ? AND hospital_id = ?",
                 Db.ts(Instant.now()), id, h);
-        audit.record(h, me.userId(), "SURGERY_STARTED", "SURGERY", id, (String) s.get("surgery_number"));
+        audit.record(h, me.userId(), "SURGERY_STARTED", "SURGERY", id, s.get("surgery_number")
+                + (gate.ready() ? ", consents " + gate.surgeryConsent().consentNumber() + " and " + gate.anaesthesiaConsent().consentNumber()
+                : ", emergency override"));
         return detail(id);
     }
 
@@ -741,10 +781,14 @@ public class OtService {
     }
 
     private void requireSurgeon(CurrentUser me, Map<String, Object> s) {
+        requireSurgeon(me, s, "Only the operating surgeon can write or sign the operation note");
+    }
+
+    private void requireSurgeon(CurrentUser me, Map<String, Object> s, String message) {
         List<UUID> doctor = jdbc.queryForList("SELECT id FROM doctors WHERE user_id = ? AND hospital_id = ?",
                 UUID.class, me.userId(), me.hospitalId());
         if (doctor.isEmpty() || !doctor.get(0).equals(s.get("surgeon_id"))) {
-            throw new AccessDeniedException("Only the operating surgeon can write or sign the operation note");
+            throw new AccessDeniedException(message);
         }
     }
 
@@ -770,8 +814,10 @@ public class OtService {
                 SELECT s.pre_op_diagnosis, s.consent_given_by, s.consent_relationship, s.consent_at, s.consent_witness,
                        cu.full_name AS consent_by_name, s.charge_posted_at, du.full_name AS completed_by_name,
                        xu.full_name AS cancelled_by_name, p.allergies, p.blood_group, d.qualification,
-                       d.registration_number, d.user_id AS surgeon_user_id
+                       d.registration_number, d.user_id AS surgeon_user_id, s.consent_override_reason,
+                       s.consent_override_at, ou.full_name AS override_by_name
                 FROM surgeries s JOIN patients p ON p.id = s.patient_id JOIN doctors d ON d.id = s.surgeon_id
+                LEFT JOIN user_accounts ou ON ou.id = s.consent_override_by
                 LEFT JOIN user_accounts cu ON cu.id = s.consent_recorded_by
                 LEFT JOIN user_accounts du ON du.id = s.completed_by
                 LEFT JOIN user_accounts xu ON xu.id = s.cancelled_by
@@ -808,11 +854,16 @@ public class OtService {
         boolean canWrite = me.role() == Role.DOCTOR && me.userId().equals(row.get("surgeon_user_id"))
                 && ("IN_THEATRE".equals(summary.status()) || "COMPLETED".equals(summary.status()));
         Object posted = row.get("charge_posted_at");
+        ConsentOverride override = row.get("consent_override_at") == null ? null
+                : new ConsentOverride((String) row.get("consent_override_reason"), (String) row.get("override_by_name"),
+                ((java.sql.Timestamp) row.get("consent_override_at")).toInstant());
+        boolean canOverride = me.role() == Role.DOCTOR && me.userId().equals(row.get("surgeon_user_id"))
+                && "SCHEDULED".equals(summary.status()) && "EMERGENCY".equals(summary.priority());
         return new SurgeryDetail(summary, (String) row.get("pre_op_diagnosis"), (String) row.get("allergies"),
                 (String) row.get("blood_group"), (String) row.get("qualification"), (String) row.get("registration_number"),
                 consent, checklist, notes.isEmpty() ? null : notes.get(0), posted != null,
                 posted == null ? null : ((java.sql.Timestamp) posted).toInstant(), (String) row.get("completed_by_name"),
-                (String) row.get("cancelled_by_name"), canWrite);
+                (String) row.get("cancelled_by_name"), canWrite, consents.surgeryGate(h, id), override, canOverride);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -824,7 +875,11 @@ public class OtService {
                    pr.name AS procedure_name, s.planned_procedure, s.surgeon_id, d.full_name AS surgeon_name,
                    s.assistant_name, s.anaesthetist_name, s.anaesthesia_type, s.consent_at, s.charge_amount,
                    s.started_at, s.completed_at, s.cancel_reason,
-                   (SELECT count(*) FROM surgery_checklists c WHERE c.surgery_id = s.id) AS checklist_done
+                   (SELECT count(*) FROM surgery_checklists c WHERE c.surgery_id = s.id) AS checklist_done,
+                   (s.consent_override_at IS NOT NULL OR (
+                       EXISTS (SELECT 1 FROM patient_consents pc WHERE pc.surgery_id = s.id AND pc.kind = 'SURGERY' AND pc.status = 'SIGNED')
+                       AND EXISTS (SELECT 1 FROM patient_consents pc WHERE pc.surgery_id = s.id AND pc.kind = 'ANAESTHESIA' AND pc.status = 'SIGNED')
+                   )) AS consent_ready
             FROM surgeries s
             JOIN ot_rooms r ON r.id = s.ot_room_id
             JOIN patients p ON p.id = s.patient_id
@@ -844,7 +899,7 @@ public class OtService {
                 rs.getString("gender"), Db.uuid(rs, "admission_id"), rs.getString("bed_code"), Db.uuid(rs, "procedure_id"),
                 rs.getString("procedure_name"), rs.getString("planned_procedure"), Db.uuid(rs, "surgeon_id"),
                 rs.getString("surgeon_name"), rs.getString("assistant_name"), rs.getString("anaesthetist_name"),
-                rs.getString("anaesthesia_type"), Db.instant(rs, "consent_at") != null, rs.getInt("checklist_done"),
+                rs.getString("anaesthesia_type"), rs.getBoolean("consent_ready"), rs.getInt("checklist_done"),
                 Db.money(rs, "charge_amount"), Db.instant(rs, "started_at"), Db.instant(rs, "completed_at"),
                 rs.getString("cancel_reason"));
     }

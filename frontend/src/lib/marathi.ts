@@ -39,6 +39,8 @@ export const navMarathi: Record<string, string> = {
   "/radiology": "क्ष-किरण आणि सोनोग्राफी",
   "/radiology/form-f-monthly": "फॉर्म एफ मासिक अहवाल",
   "/settings/radiology": "क्ष-किरण, सोनोग्राफी यादी आणि PCPNDT",
+  "/mlc": "एमएलसी नोंदवही",
+  "/settings/consent-forms": "संमतीपत्रांचे नमुने",
 };
 
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */

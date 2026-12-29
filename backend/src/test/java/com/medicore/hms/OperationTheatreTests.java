@@ -101,6 +101,10 @@ class OperationTheatreTests extends ClinicalTestSupport {
         // A recorded consent is not silently replaced
         call(post("/api/ot/surgeries/" + id + "/consent"), nurse, Map.of("givenBy", "Someone", "relationship", "Son",
                 "consentAt", Instant.now().minusSeconds(3600).toString(), "witness", "Rekha Patil"), status().isBadRequest());
+        // The theatre also needs the signed consent forms for the operation and for anaesthesia
+        call(post("/api/ot/surgeries/" + id + "/start"), nurse, null, status().isBadRequest());
+        signedConsent(nurse, patientId, id, "SURGERY");
+        signedConsent(nurse, patientId, id, "ANAESTHESIA");
         JsonNode inTheatre = call(post("/api/ot/surgeries/" + id + "/start"), nurse, null, status().isOk());
         assertThat(inTheatre.get("surgery").get("status").asText()).isEqualTo("IN_THEATRE");
 
@@ -190,6 +194,8 @@ class OperationTheatreTests extends ClinicalTestSupport {
         // Tomorrow's surgery cannot go into theatre today
         call(post("/api/ot/surgeries/" + id + "/consent"), doctor, Map.of("givenBy", "Patient herself", "relationship", "Self",
                 "consentAt", Instant.now().toString(), "witness", "Rekha Patil"), status().isOk());
+        signedConsent(doctor, patientId, id, "SURGERY");
+        signedConsent(doctor, patientId, id, "ANAESTHESIA");
         call(post("/api/ot/surgeries/" + id + "/start"), doctor, null, status().isBadRequest());
 
         call(post("/api/ot/surgeries/" + id + "/cancel"), doctor, Map.of("reason", ""), status().isBadRequest());
