@@ -41,6 +41,10 @@ export const navMarathi: Record<string, string> = {
   "/settings/radiology": "क्ष-किरण, सोनोग्राफी यादी आणि PCPNDT",
   "/mlc": "एमएलसी नोंदवही",
   "/settings/consent-forms": "संमतीपत्रांचे नमुने",
+  "/favourites": "नेहमीची प्रिस्क्रिप्शन",
+  "/ward/handover": "शिफ्ट हँडओव्हर",
+  "/ward/diet": "आहार यादी",
+  "/settings/ward-shifts": "शिफ्टच्या वेळा",
 };
 
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */

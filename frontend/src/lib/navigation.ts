@@ -6,6 +6,7 @@ import { ClipboardCheck, MessageCircle, PhoneCall } from "lucide-react";
 import { FileSpreadsheet, Hospital, Landmark, Package, Percent, Wallet } from "lucide-react";
 import { FileCheck, ScanLine } from "lucide-react";
 import { FilePen, Siren } from "lucide-react";
+import { Activity, Clock3, Star, Utensils } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -26,6 +27,7 @@ export const navItems: NavItem[] = [
   { href: "/appointments", label: "Appointments & queue", icon: CalendarClock, roles: ["ADMIN", "RECEPTIONIST"] },
   { href: "/follow-ups", label: "Follow-ups & reminders", icon: PhoneCall, roles: ["ADMIN", "RECEPTIONIST"] },
   { href: "/worklist", label: "My worklist", icon: ClipboardList, roles: ["DOCTOR"] },
+  { href: "/favourites", label: "Prescription favourites", icon: Star, roles: ["DOCTOR"] },
   { href: "/billing", label: "OPD billing", icon: Receipt, roles: ["ADMIN", "CASHIER"] },
   { href: "/daily-summary", label: "Daily summary", icon: ClipboardCheck, roles: ["ADMIN"] },
   { href: "/ipd", label: "Beds & inpatients", icon: BedDouble, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "CASHIER"], section: "Hospital" },
@@ -43,6 +45,9 @@ export const navItems: NavItem[] = [
   { href: "/maternity/births", label: "Birth register", icon: BookUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
   { href: "/ipd/medicine-round", label: "Medicine round", icon: Syringe, roles: ["NURSE", "DOCTOR"], section: "Clinical" },
   { href: "/radiology/form-f-monthly", label: "Form F monthly report", icon: FileCheck, roles: ["ADMIN", "DOCTOR"], section: "Clinical" },
+  // Ward nursing: shift handover with NEWS2, and the kitchen's diet list.
+  { href: "/ward/handover", label: "Ward handover", icon: Activity, roles: ["NURSE", "DOCTOR"], section: "Clinical" },
+  { href: "/ward/diet", label: "Diet list", icon: Utensils, roles: ["NURSE", "DOCTOR", "ADMIN"], section: "Clinical" },
   // Money: claims, the cash desk and the accountant's files.
   { href: "/claims", label: "Claims & schemes", icon: Landmark, roles: ["ADMIN", "CASHIER", "RECEPTIONIST"], section: "Money" },
   { href: "/cash", label: "Day-end cash", icon: Wallet, roles: ["ADMIN", "CASHIER", "RECEPTIONIST", "PHARMACIST"], section: "Money" },
@@ -59,6 +64,7 @@ export const navItems: NavItem[] = [
   { href: "/pharmacy/gst", label: "Medicine GST rates", icon: Percent, roles: ["ADMIN", "PHARMACIST"], section: "Hospital setup" },
   { href: "/settings/radiology", label: "Imaging list & PC&PNDT", icon: ScanLine, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/consent-forms", label: "Consent forms", icon: FilePen, roles: ["ADMIN"], section: "Hospital setup" },
+  { href: "/settings/ward-shifts", label: "Nursing shift times", icon: Clock3, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/account", label: "My account", icon: CircleUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "CASHIER", "NURSE", "LAB_TECH", "PHARMACIST"], section: "You" },
 ];
 

@@ -67,6 +67,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DemoClinical clinical;
     private final DemoRadiology radiology;
     private final DemoLegal legal;
+    private final DemoWard ward;
     private final String demoPassword;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
@@ -74,7 +75,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                           PatientRepository patients, CounterService counters, PasswordEncoder passwordEncoder,
                           DemoHistory history, DemoHospitalOps ops, DemoOnlineBookings onlineBookings,
                           DemoPatientMessaging patientMessaging, DemoMoney money, DemoClinical clinical,
-                          DemoRadiology radiology, DemoLegal legal,
+                          DemoRadiology radiology, DemoLegal legal, DemoWard ward,
                           @Value("${app.demo.password:" + DEMO_PASSWORD + "}") String demoPassword,
                           @Value("${app.cookie.secure:false}") boolean httpsServer) {
         this.hospitals = hospitals;
@@ -94,6 +95,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.clinical = clinical;
         this.radiology = radiology;
         this.legal = legal;
+        this.ward = ward;
         // A server on the internet sets its own password (DEMO_PASSWORD); the default is public in the README.
         if (demoPassword == null || demoPassword.length() < 8) {
             throw new IllegalStateException("app.demo.password must be at least 8 characters");
@@ -158,6 +160,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         money.seed(a);
         clinical.seed(a);
         legal.seed(a);
+        ward.seed(a, hash);
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);
