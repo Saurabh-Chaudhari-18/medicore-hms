@@ -20,11 +20,12 @@ import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
 import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
 import { IcuChartTab } from "@/components/clinical/IcuChartTab";
 import { MedicationChart } from "@/components/clinical/MedicationChart";
+import { AdmissionImaging } from "@/components/radiology/AdmissionImaging";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
 
-type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu";
+type Tab = "rounds" | "lab" | "imaging" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu";
 
 export default function AdmissionPage() {
   const { id } = useParams<{ id: string }>();
@@ -56,6 +57,7 @@ export default function AdmissionPage() {
   if (a.canSeeNotes) tabs.push(["rounds", "Rounds & vitals"]);
   if (clinical && a.stays.some((st) => /ICU/i.test(st.wardName))) tabs.push(["icu", "ICU chart"]);
   if (clinical) tabs.push(["lab", "Lab"]);
+  if (clinical) tabs.push(["imaging", "X-ray & USG"]);
   if (clinical) tabs.push(["surgery", "Surgery"]);
   if (clinical && s.gender === "FEMALE" && s.age >= 12) tabs.push(["delivery", "Delivery"]);
   if (clinical || me.role === "CASHIER" || me.role === "ADMIN") tabs.push(["medicines", "Medicines"]);
@@ -96,6 +98,7 @@ export default function AdmissionPage() {
           </div>
           {activeTab === "rounds" && <Rounds a={a} canWrite={open && clinical} onSaved={load} />}
           {activeTab === "lab" && <LabTab a={a} canOrder={open && me.role === "DOCTOR"} />}
+          {activeTab === "imaging" && <AdmissionImaging admissionId={s.id} patientId={s.patientId} canOrder={open && me.role === "DOCTOR"} female={s.gender === "FEMALE"} />}
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
           {activeTab === "icu" && <IcuChartTab admissionId={s.id} />}
           {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}

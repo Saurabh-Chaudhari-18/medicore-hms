@@ -5,5 +5,6 @@ public enum LineType {
     CONSULTATION,
     SERVICE,
     LAB,
-    PHARMACY
+    PHARMACY,
+    RADIOLOGY
 }

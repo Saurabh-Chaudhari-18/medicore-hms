@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { formFromPatient, PatientFormFields } from "@/components/PatientFormFields";
 import { PatientMessagesPanel } from "@/components/PatientMessagesPanel";
+import { PatientImaging } from "@/components/radiology/PatientImaging";
 import { FileText, FlaskConical, Pill, Receipt, TriangleAlert } from "lucide-react";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -153,6 +154,7 @@ export default function PatientPage() {
                 </ul>
               </div>
             )}
+            <PatientImaging patientId={patient.id} />
           </aside>
 
           <section>

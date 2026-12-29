@@ -3,6 +3,7 @@ package com.medicore.hms.billing;
 import com.medicore.hms.audit.AuditService;
 import com.medicore.hms.cashdesk.CashDeskService;
 import com.medicore.hms.lab.LabService;
+import com.medicore.hms.radiology.RadiologyBilling;
 import com.medicore.hms.common.BadRequestException;
 import com.medicore.hms.common.ConflictException;
 import com.medicore.hms.common.CounterService;
@@ -99,11 +100,16 @@ public class BillingService {
     private final AuditService audit;
     private final LabService lab;
     private final CashDeskService cashDesk;
+    private final RadiologyBilling imaging;
+
+    /** A bill made for imaging studies booked at reception, with no OPD visit behind it. */
+    public record ImagingBill(UUID invoiceId, String invoiceNumber, BigDecimal total) {
+    }
 
     public BillingService(InvoiceRepository invoices, InvoiceLineRepository lines, PaymentRepository payments,
                           AppointmentRepository appointments, PatientRepository patients, DoctorRepository doctors,
                           ServiceItemRepository services, UserAccountRepository users, CounterService counters,
-                          AuditService audit, LabService lab, CashDeskService cashDesk) {
+                          AuditService audit, LabService lab, CashDeskService cashDesk, RadiologyBilling imaging) {
         this.invoices = invoices;
         this.lines = lines;
         this.payments = payments;
@@ -116,6 +122,63 @@ public class BillingService {
         this.audit = audit;
         this.lab = lab;
         this.cashDesk = cashDesk;
+        this.imaging = imaging;
+    }
+
+    /**
+     * Imaging studies the doctor ordered in this visit after its bill was made go on that same bill, like lab tests.
+     * Each study is marked with its bill, so it is never billed twice.
+     */
+    @Transactional
+    public void addOrderedImaging(UUID hospitalId, UUID userId, UUID appointmentId) {
+        var found = invoices.findByAppointmentIdAndHospitalId(appointmentId, hospitalId);
+        if (found.isEmpty()) {
+            return;
+        }
+        Invoice invoice = found.get();
+        List<String> added = addImagingLines(hospitalId, invoice);
+        if (!added.isEmpty()) {
+            invoice.recalculate(subtotal(invoice.getId()));
+            audit.record(hospitalId, userId, "INVOICE_IMAGING_ADDED", "INVOICE", invoice.getId(),
+                    invoice.getInvoiceNumber() + ": " + String.join(", ", added));
+        }
+    }
+
+    private List<String> addImagingLines(UUID hospitalId, Invoice invoice) {
+        List<String> added = new java.util.ArrayList<>();
+        for (RadiologyBilling.Billable b : imaging.unbilledForAppointment(hospitalId, invoice.getAppointmentId())) {
+            if (imaging.markBilled(hospitalId, b.orderId(), invoice.getId())) {
+                lines.save(new InvoiceLine(hospitalId, invoice.getId(), LineType.RADIOLOGY, null, b.description(), 1, b.price()));
+                added.add(b.description());
+            }
+        }
+        return added;
+    }
+
+    /**
+     * A bill for studies booked at reception (walk-in or referred by an outside doctor). It has no OPD visit; the
+     * cashier finds it among the day's bills and takes the payment as usual.
+     */
+    @Transactional
+    public ImagingBill createImagingBill(UUID hospitalId, UUID userId, UUID patientId, List<RadiologyBilling.Billable> studies) {
+        if (studies.isEmpty()) {
+            throw new BadRequestException("Choose at least one study to bill");
+        }
+        String fy = IndiaTime.financialYear(IndiaTime.today());
+        String number = "INV/" + fy + "/" + String.format("%06d", counters.next(hospitalId, "INV:" + fy));
+        Invoice invoice = invoices.saveAndFlush(new Invoice(hospitalId, number, null, patientId, userId));
+        List<String> added = new java.util.ArrayList<>();
+        for (RadiologyBilling.Billable b : studies) {
+            if (!imaging.markBilled(hospitalId, b.orderId(), invoice.getId())) {
+                throw new ConflictException("This study is already on a bill");
+            }
+            lines.save(new InvoiceLine(hospitalId, invoice.getId(), LineType.RADIOLOGY, null, b.description(), 1, b.price()));
+            added.add(b.description());
+        }
+        invoice.recalculate(subtotal(invoice.getId()));
+        audit.record(hospitalId, userId, "INVOICE_CREATED", "INVOICE", invoice.getId(),
+                number + " (imaging: " + String.join(", ", added) + ")");
+        return new ImagingBill(invoice.getId(), number, invoice.getTotalAmount());
     }
 
     /**
@@ -168,7 +231,7 @@ public class BillingService {
         Doctor doctor = doctors.findByIdAndHospitalId(a.getDoctorId(), me.hospitalId()).orElseThrow();
         String fy = IndiaTime.financialYear(IndiaTime.today());
         String number = "INV/" + fy + "/" + String.format("%06d", counters.next(me.hospitalId(), "INV:" + fy));
-        Invoice invoice = invoices.save(new Invoice(me.hospitalId(), number, a.getId(), a.getPatientId(), me.userId()));
+        Invoice invoice = invoices.saveAndFlush(new Invoice(me.hospitalId(), number, a.getId(), a.getPatientId(), me.userId()));
 
         boolean followUp = a.getVisitType() == VisitType.FOLLOW_UP;
         BigDecimal fee = followUp ? doctor.getFeeFollowUp() : doctor.getFeeNew();
@@ -179,6 +242,8 @@ public class BillingService {
             lines.save(new InvoiceLine(me.hospitalId(), invoice.getId(), LineType.LAB, null,
                     "Lab: " + test.get("test_name"), 1, (BigDecimal) test.get("price")));
         }
+        // So are the imaging studies ordered in this visit.
+        addImagingLines(me.hospitalId(), invoice);
         invoice.recalculate(subtotal(invoice.getId()));
         audit.record(me.hospitalId(), me.userId(), "INVOICE_CREATED", "INVOICE", invoice.getId(), number);
         return detail(invoice);
@@ -355,8 +420,11 @@ public class BillingService {
     private InvoiceDetail detail(Invoice invoice, UUID justPaid) {
         UUID h = invoice.getHospitalId();
         Patient p = patients.findByIdAndHospitalId(invoice.getPatientId(), h).orElseThrow();
-        Appointment a = appointments.findByIdAndHospitalId(invoice.getAppointmentId(), h).orElseThrow();
-        String doctorName = doctors.findByIdAndHospitalId(a.getDoctorId(), h).map(Doctor::getFullName).orElse("");
+        // A walk-in imaging bill has no visit: it is dated the day it was made.
+        Appointment a = invoice.getAppointmentId() == null ? null
+                : appointments.findByIdAndHospitalId(invoice.getAppointmentId(), h).orElseThrow();
+        String doctorName = a == null ? "Imaging (walk-in or referred)"
+                : doctors.findByIdAndHospitalId(a.getDoctorId(), h).map(Doctor::getFullName).orElse("");
         Map<UUID, String> userNames = userNames(h);
         List<LineView> lineViews = lines.findAllByInvoiceIdOrderByCreatedAtAsc(invoice.getId()).stream()
                 .map(l -> new LineView(l.getId(), l.getLineType(), l.getDescription(), l.getQuantity(),
@@ -367,7 +435,8 @@ public class BillingService {
                         pm.getReference(), pm.getReceivedAt(), userNames.getOrDefault(pm.getReceivedBy(), "")))
                 .toList();
         return new InvoiceDetail(invoice.getId(), invoice.getInvoiceNumber(), invoice.getStatus(), invoice.getCreatedAt(),
-                a.getId(), a.getAppointmentDate(), a.getVisitType(), doctorName,
+                a == null ? null : a.getId(), a == null ? IndiaTime.dateOf(invoice.getCreatedAt()) : a.getAppointmentDate(),
+                a == null ? null : a.getVisitType(), doctorName,
                 p.getId(), p.fullName(), p.getUhid(), p.getPhone(),
                 lineViews, invoice.getSubtotal(), invoice.getDiscountAmount(), invoice.getDiscountStatus(),
                 invoice.getDiscountReason(), invoice.getTotalAmount(), invoice.getPaidAmount(), invoice.balance(),

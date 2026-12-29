@@ -123,7 +123,25 @@ class SecAuthTenantTests extends SecAuthTestSupport {
             "POST /api/staff/{user_admin}/password {\"newPassword\":\"Hacked123\"}",
             "GET /api/departments/{departments}",
             "PUT /api/doctors/{doctors} {\"fullName\":\"X\",\"departmentId\":\"{departments}\",\"feeNew\":1,\"feeFollowUp\":1,\"active\":false}",
-            "PUT /api/services/{service_items} {\"name\":\"X\",\"price\":1,\"active\":true}"
+            "PUT /api/services/{service_items} {\"name\":\"X\",\"price\":1,\"active\":true}",
+            // Radiology and PC&PNDT Form F
+            "GET /api/radiology/orders/{imaging_orders}",
+            "GET /api/radiology/orders/{imaging_orders}/print",
+            "GET /api/radiology/orders?patientId={patients}",
+            "POST /api/radiology/orders/{imaging_orders}/perform",
+            "PUT /api/radiology/orders/{imaging_orders}/report {\"findings\":\"x\",\"impression\":\"y\"}",
+            "POST /api/radiology/orders/{imaging_orders}/sign {\"findings\":\"x\",\"impression\":\"y\"}",
+            "POST /api/radiology/orders/{imaging_orders}/amend {\"findings\":\"x\",\"impression\":\"y\",\"reason\":\"x\"}",
+            "POST /api/radiology/orders {\"patientId\":\"{patients}\",\"studyIds\":[\"{imaging_studies}\"],\"selfReferred\":true}",
+            "PUT /api/radiology/studies/{imaging_studies} {\"name\":\"X\",\"modality\":\"XRAY\",\"price\":1,\"obstetric\":false}",
+            "PUT /api/radiology/studies/{imaging_studies}/template {\"templateFindings\":\"x\"}",
+            "GET /api/radiology/form-f/{form_f}",
+            "GET /api/radiology/form-f/{form_f}/print",
+            "PUT /api/radiology/form-f/{form_f}/section-a {\"patientName\":\"X\"}",
+            "POST /api/radiology/form-f/{form_f}/declaration {\"signedOnPaper\":true,\"declaredAt\":\"2026-12-25T02:30:00Z\",\"witnessName\":\"x\"}",
+            "PUT /api/radiology/form-f/{form_f}/section-b {\"result\":\"x\"}",
+            "POST /api/radiology/form-f/{form_f}/finish {\"doctorDeclaration\":true}",
+            "POST /api/radiology/form-f/{form_f}/amend {\"reason\":\"x\",\"sectionA\":{},\"sectionB\":{}}"
     );
 
     @Test

@@ -4,18 +4,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * A CSV file that Excel opens as it should: UTF-8 with a byte-order mark (so ₹ and Marathi names show),
+ * A CSV file (also used by the Form F monthly report) that Excel opens as it should: UTF-8 with a byte-order mark (so ₹ and Marathi names show),
  * CRLF line ends, fields quoted when needed, and text that starts like a formula made harmless.
  */
-final class Csv {
+public final class Csv {
 
     private final StringBuilder out = new StringBuilder("\uFEFF");
 
-    Csv(String... header) {
+    public Csv(String... header) {
         row((Object[]) header);
     }
 
-    Csv row(Object... cells) {
+    public Csv row(Object... cells) {
         for (int i = 0; i < cells.length; i++) {
             if (i > 0) out.append(',');
             out.append(cell(cells[i]));
@@ -24,7 +24,7 @@ final class Csv {
         return this;
     }
 
-    static String cell(Object value) {
+    public static String cell(Object value) {
         if (value == null) return "";
         if (value instanceof BigDecimal d) return d.setScale(Math.max(0, Math.min(2, d.scale())), RoundingMode.HALF_UP).toPlainString();
         if (value instanceof Number n) return n.toString();

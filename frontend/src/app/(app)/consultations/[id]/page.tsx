@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { ConsultationImaging } from "@/components/radiology/ConsultationImaging";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, genderLabel } from "@/lib/format";
 import type { Amendment, Consultation, ConsultationSummary, LabTest, Medicine, PrescriptionItem } from "@/lib/types";
@@ -318,6 +319,8 @@ export default function ConsultationPage() {
               {draft.prescription.length === 0 && !editable && <p className="text-sm text-slate-500">No medicines prescribed.</p>}
             </div>
           </fieldset>
+
+          <ConsultationImaging consultationId={c.id} patientId={p.id} canOrder={c.canEdit} female={p.gender === "FEMALE"} />
 
           {finalized && amending && (
             <div className="card border-amber-300 bg-amber-50">
