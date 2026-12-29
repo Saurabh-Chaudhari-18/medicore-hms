@@ -1,6 +1,8 @@
 "use client";
 
 import { OverdueDosesCard } from "@/components/OverdueDosesCard";
+import { WardWatchCard } from "@/components/ward/WardWatchCard";
+import { StoreAlertsCard } from "@/components/StoreAlertsCard";
 import { BedDouble, CalendarClock, FlaskConical, MonitorPlay, PackagePlus, Pill, Receipt, TriangleAlert, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -247,6 +249,7 @@ function NurseHome() {
         { label: "Beds to clean", value: board ? board.cleaning : "…" },
         { label: "Free beds", value: board ? board.free : "…" },
       ]} />
+      <WardWatchCard />
       <OverdueDosesCard />
       <Sheet title={<>Ward round list <span lang="mr" className="ml-1.5 font-normal text-slate-600">राउंड यादी</span></>}
              aside={<Link href="/ipd" className="link inline-flex items-center gap-1.5"><BedDouble className="h-4 w-4" aria-hidden />Bed board</Link>}>
@@ -329,6 +332,7 @@ function PharmacistHome() {
         { label: "Out of stock", value: alerts ? <span className={alerts.outOfStock > 0 ? "text-red-700" : ""}>{alerts.outOfStock}</span> : "…" },
         { label: "Batches expiring soon", value: alerts ? alerts.expiringSoon : "…" },
       ]} />
+      <StoreAlertsCard />
       {items.length > 0 && (
         <Sheet title="Reorder soon" aside={<span className="text-slate-500">Out of stock first</span>}>
           <ul className="divide-y divide-rule text-sm">

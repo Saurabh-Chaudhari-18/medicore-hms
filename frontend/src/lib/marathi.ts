@@ -54,6 +54,7 @@ export const navMarathi: Record<string, string> = {
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */
 export const sectionNames: Record<string, { en: string; mr: string }> = {
   Hospital: { en: "Hospital", mr: "रुग्णालय" },
+  Registers: { en: "Registers", mr: "नोंदवह्या" },
   "Hospital setup": { en: "Hospital setup", mr: "व्यवस्था" },
   Clinical: { en: "Clinical", mr: "उपचार विभाग" },
   Money: { en: "Money", mr: "पैसे आणि हिशोब" },

@@ -29,7 +29,24 @@ Since the MVP was approved, four more parts have been added (December 2026):
   send; every message is logged); Marathi dose directions on the prescription and bilingual discharge
   and lab prints; a follow-ups and reminders desk; the owner's daily summary.
 
-Marathi wording throughout should be read once by a native speaker at the hospital before real use.
+Then, in January 2027, the registers the law requires and more clinical and ward work:
+
+- **Radiology and PC&PNDT Form F**: X-ray and ultrasound orders from the consultation, reception or the
+  ward, billed automatically; a worklist and signed reports with templates. Every ultrasound on a pregnant
+  woman has a Form F: no scan before her declaration, no signed report before the doctor's declaration,
+  and the monthly Form F report with its 5th-of-month deadline.
+- **Registers and consents**: MLC register with police intimation letters; consent forms in English and
+  Marathi (an operation cannot start without signed surgery and anaesthesia consents, except an audited
+  emergency override); ABHA number and address on the patient (no ABDM link yet).
+- **Pharmacy and stores**: medicine schedules (H, H1, X, narcotic) with prescription rules at the counter,
+  the Schedule H1 register and the narcotics ledger; an OT and ward consumables store billed to the
+  patient; the biomedical waste register with CBWTF handovers and yearly totals.
+- **Wards**: vitals chart with the NEWS2 early-warning score, intake and output, nurse shift handover,
+  diet orders with the kitchen list, and doctors' prescription favourites.
+
+Signed legal and clinical records are never edited or deleted; corrections are amendments with a reason.
+Marathi wording throughout, the Form F indications and the medicine schedules should be checked by the
+hospital before real use.
 
 The OPD visit end to end, plus the hospital side (wards, lab, pharmacy), for seven roles:
 

@@ -16,7 +16,7 @@ function initials(name: string): string {
 }
 
 // Sections that fold away (rarely used setup screens), so the menu fits a 1366×768 screen.
-const FOLDING = new Set(["Hospital setup"]);
+const FOLDING = new Set(["Registers", "Hospital setup"]);
 // Items of this section are shown in the signed-in block at the foot of the menu.
 const PERSONAL = "You";
 

@@ -9,6 +9,8 @@ import {
 import { BedMap } from "@/components/BedMap";
 import { ClaimsSummaryCard } from "@/components/ClaimsSummaryCard";
 import { DailySummaryCard } from "@/components/DailySummaryCard";
+import { FormFDueCard } from "@/components/radiology/FormFDueCard";
+import { StoreAlertsCard } from "@/components/StoreAlertsCard";
 import { StatStrip } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatINR, paymentModeLabel } from "@/lib/format";
@@ -233,6 +235,12 @@ export function OwnerDashboard() {
       <div className="grid gap-5 lg:grid-cols-2">
         <ClaimsSummaryCard />
         <DailySummaryCard />
+      </div>
+
+      {/* The monthly Form F report due by the 5th, and store items running low or expiring. */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <FormFDueCard />
+        <StoreAlertsCard />
       </div>
 
       <section>

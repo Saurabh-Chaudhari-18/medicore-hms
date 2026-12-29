@@ -37,20 +37,15 @@ export const navItems: NavItem[] = [
   { href: "/radiology", label: "X-ray & sonography", icon: ScanLine, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "LAB_TECH"], section: "Hospital" },
   // Stores: controlled-drug registers, the consumables store and the biomedical waste register.
   { href: "/pharmacy/counter", label: "Counter sale", icon: ShoppingBag, roles: ["PHARMACIST"], section: "Hospital" },
-  { href: "/pharmacy/controlled", label: "Controlled drugs", icon: ShieldAlert, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
   { href: "/store", label: "OT and ward store", icon: Boxes, roles: ["ADMIN", "PHARMACIST", "NURSE"], section: "Hospital" },
-  { href: "/bmw", label: "Biomedical waste", icon: Biohazard, roles: ["ADMIN", "NURSE"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
   // Legal: the medico-legal case register kept by casualty and reception.
-  { href: "/mlc", label: "MLC register", icon: Siren, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"], section: "Hospital" },
   // Clinical: theatre, ICU, maternity and the nurses' medicine round.
   { href: "/ot", label: "Operation theatre", icon: Scissors, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
   { href: "/icu", label: "ICU and PICU", icon: HeartPulse, roles: ["DOCTOR", "NURSE"], section: "Clinical" },
   { href: "/maternity", label: "Maternity", icon: Baby, roles: ["DOCTOR", "NURSE"], section: "Clinical" },
-  { href: "/maternity/births", label: "Birth register", icon: BookUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Clinical" },
   { href: "/ipd/medicine-round", label: "Medicine round", icon: Syringe, roles: ["NURSE", "DOCTOR"], section: "Clinical" },
-  { href: "/radiology/form-f-monthly", label: "Form F monthly report", icon: FileCheck, roles: ["ADMIN", "DOCTOR"], section: "Clinical" },
   // Ward nursing: shift handover with NEWS2, and the kitchen's diet list.
   { href: "/ward/handover", label: "Ward handover", icon: Activity, roles: ["NURSE", "DOCTOR"], section: "Clinical" },
   { href: "/ward/diet", label: "Diet list", icon: Utensils, roles: ["NURSE", "DOCTOR", "ADMIN"], section: "Clinical" },
@@ -58,6 +53,12 @@ export const navItems: NavItem[] = [
   { href: "/claims", label: "Claims & schemes", icon: Landmark, roles: ["ADMIN", "CASHIER", "RECEPTIONIST"], section: "Money" },
   { href: "/cash", label: "Day-end cash", icon: Wallet, roles: ["ADMIN", "CASHIER", "RECEPTIONIST", "PHARMACIST"], section: "Money" },
   { href: "/accounts/export", label: "Accountant export", icon: FileSpreadsheet, roles: ["ADMIN", "CASHIER"], section: "Money" },
+  // Registers the law asks the hospital to keep (folded, like Hospital setup).
+  { href: "/mlc", label: "MLC register", icon: Siren, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR"], section: "Registers" },
+  { href: "/maternity/births", label: "Birth register", icon: BookUser, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE"], section: "Registers" },
+  { href: "/radiology/form-f-monthly", label: "Form F monthly report", icon: FileCheck, roles: ["ADMIN", "DOCTOR"], section: "Registers" },
+  { href: "/pharmacy/controlled", label: "Controlled drugs", icon: ShieldAlert, roles: ["ADMIN", "PHARMACIST"], section: "Registers" },
+  { href: "/bmw", label: "Biomedical waste", icon: Biohazard, roles: ["ADMIN", "NURSE"], section: "Registers" },
   { href: "/settings/doctors", label: "Doctors", icon: BriefcaseMedical, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/services", label: "Services & fees", icon: Tags, roles: ["ADMIN"], section: "Hospital setup" },
   { href: "/settings/whatsapp", label: "WhatsApp messages", icon: MessageCircle, roles: ["ADMIN"], section: "Hospital setup" },
