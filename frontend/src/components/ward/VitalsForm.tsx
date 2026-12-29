@@ -111,7 +111,7 @@ export function VitalsForm({ initial, title, submitLabel, extra, onSubmit, onCan
             {(Object.keys(consciousnessLabel) as Consciousness[]).map((k) => <option key={k} value={k}>{consciousnessLabel[k]}</option>)}
           </select>
         </Field>
-        <Field label="Temperature" hint={tempHint} error={fields["temperatureC"] ?? fields["values.temperatureC"]}>
+        <Field label="Temperature" className="col-span-2" hint={tempHint} error={fields["temperatureC"] ?? fields["values.temperatureC"]}>
           <div className="flex gap-1">
             <input className="input min-w-0" inputMode="decimal" value={d.temp} onChange={set("temp")} />
             <select className="input w-16 shrink-0 px-1.5" value={d.unit} onChange={set("unit")} aria-label="Temperature unit">
