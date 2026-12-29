@@ -570,7 +570,9 @@ public class StoreService {
                             "Returned to the main store: " + reason, me.userId(), now);
                 }
                 addStock(h, itemId, batchId, backTo, backWard, take);
-                move(h, itemId, batchId, backTo, backWard, take, "RETURN", issueId, number, "Returned: " + reason, me.userId(), now);
+                // Stock coming back from a ward or the theatre to the main store is a transfer; from a patient it is a return.
+                move(h, itemId, batchId, backTo, backWard, take, transfer ? "TRANSFER_IN" : "RETURN", issueId, number,
+                        (transfer ? "Returned from " + placeName(h, heldAt, heldWard) + ": " : "Returned: ") + reason, me.userId(), now);
                 jdbc.update("UPDATE store_issue_batches SET returned_quantity = returned_quantity + ? WHERE id = ?", take, b.get("id"));
                 still -= take;
             }
@@ -710,7 +712,11 @@ public class StoreService {
         String s = scope == null || scope.isBlank() ? "ALL" : scope;
         String label;
         switch (s) {
-            case "ALL" -> label = "Whole hospital";
+            case "ALL" -> {
+                // Moves between the hospital's own places do not change its stock, so they are left out here.
+                where += " AND m.kind NOT IN ('TRANSFER_OUT', 'TRANSFER_IN')";
+                label = "Whole hospital";
+            }
             case "MAIN", "OT" -> {
                 where += " AND m.location = ?";
                 args.add(s);

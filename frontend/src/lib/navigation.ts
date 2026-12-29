@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { ClipboardCheck, MessageCircle, PhoneCall } from "lucide-react";
 import { FileSpreadsheet, Hospital, Landmark, Package, Percent, Wallet } from "lucide-react";
+import { Biohazard, Boxes, ShieldAlert, ShoppingBag } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -29,6 +30,11 @@ export const navItems: NavItem[] = [
   { href: "/ipd", label: "Beds & inpatients", icon: BedDouble, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "CASHIER"], section: "Hospital" },
   { href: "/lab", label: "Laboratory", icon: FlaskConical, roles: ["ADMIN", "LAB_TECH"], section: "Hospital" },
   { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
+  // Stores: controlled-drug registers, the consumables store and the biomedical waste register.
+  { href: "/pharmacy/counter", label: "Counter sale", icon: ShoppingBag, roles: ["PHARMACIST"], section: "Hospital" },
+  { href: "/pharmacy/controlled", label: "Controlled drugs", icon: ShieldAlert, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
+  { href: "/store", label: "OT and ward store", icon: Boxes, roles: ["ADMIN", "PHARMACIST", "NURSE"], section: "Hospital" },
+  { href: "/bmw", label: "Biomedical waste", icon: Biohazard, roles: ["ADMIN", "NURSE"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
   // Clinical: theatre, ICU, maternity and the nurses' medicine round.

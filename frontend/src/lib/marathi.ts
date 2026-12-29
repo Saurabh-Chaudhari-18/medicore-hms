@@ -36,6 +36,10 @@ export const navMarathi: Record<string, string> = {
   "/settings/hospital": "रुग्णालयाची माहिती आणि GSTIN",
   "/settings/packages": "योजना पॅकेज",
   "/pharmacy/gst": "औषधांचे GST दर",
+  "/pharmacy/counter": "काउंटर विक्री",
+  "/pharmacy/controlled": "नियंत्रित औषधे नोंदवही",
+  "/store": "ओटी व वॉर्ड साहित्य भांडार",
+  "/bmw": "जैव-वैद्यकीय कचरा नोंदवही",
 };
 
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */

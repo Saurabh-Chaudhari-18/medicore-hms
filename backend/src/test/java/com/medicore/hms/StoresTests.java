@@ -441,6 +441,7 @@ class StoresTests extends ClinicalTestSupport {
             assertThat(wardLedger.get("totalOut").asInt()).isEqualTo(2);
             JsonNode all = call(get("/api/store/items/" + itemId + "/ledger"), nurse, null, status().isOk());
             assertThat(all.get("closing").asInt()).isEqualTo(9);
+            for (JsonNode r : all.get("rows")) assertThat(r.get("kind").asText()).doesNotStartWith("TRANSFER");
             assertThat(all.get("opening").asInt() + all.get("totalIn").asInt() - all.get("totalOut").asInt())
                     .isEqualTo(all.get("closing").asInt());
             JsonNode main = call(get("/api/store/items/" + itemId + "/ledger?scope=MAIN"), pharmacist, null, status().isOk());

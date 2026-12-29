@@ -73,7 +73,7 @@ export const wardTypeLabel: Record<string, string> = {
 
 export const chargeCategoryLabel: Record<string, string> = {
   BED: "Bed charges", DOCTOR_VISIT: "Doctor visits", SERVICE: "Services", PROCEDURE: "Procedures",
-  LAB: "Laboratory", PHARMACY: "Pharmacy", OT: "Operation theatre",
+  LAB: "Laboratory", PHARMACY: "Pharmacy", OT: "Operation theatre", CONSUMABLES: "Consumables",
 };
 
 export const labStatusLabel: Record<string, string> = {

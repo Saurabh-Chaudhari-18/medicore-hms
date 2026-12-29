@@ -126,7 +126,7 @@ public class BmwService {
 
     public record MonthSummary(String month, String hospitalName, String hospitalAddress, SettingsView settings,
                                List<DayRow> days, Kg generated, Kg handedOver, Bags bagsHandedOver, int handovers,
-                               int daysRecorded, int daysMissing, Kg averagePerDay) {
+                               int daysRecorded, int daysMissing, Kg averagePerDay, BigDecimal waitingKg) {
     }
 
     public record MonthRow(String month, Kg generated, Kg handedOver, Bags bags, int handovers, int daysRecorded) {
@@ -389,15 +389,26 @@ public class BmwService {
         for (LocalDate d = ym.atDay(1); !d.isAfter(ym.atEndOfMonth()); d = d.plusDays(1)) {
             Kg g = generated.get(d);
             Kg x = handed.get(d);
-            if (g == null && !d.isAfter(today)) missing++;
+            // Today is not missing until the day is over.
+            if (g == null && d.isBefore(today)) missing++;
             if (g != null) totalGen = totalGen.plus(g);
             if (x != null) totalHanded = totalHanded.plus(x);
             if (d.isAfter(today) && g == null && x == null) continue;
             days.add(new DayRow(d, g == null ? Kg.zero() : g, x == null ? Kg.zero() : x, manifests.getOrDefault(d, List.of()), g != null));
         }
+        // Waiting for collection at the end of the month (or now): everything weighed so far less everything collected.
+        Instant end = ym.equals(YearMonth.from(today)) ? Instant.now() : IndiaTime.startOf(ym.plusMonths(1).atDay(1));
+        BigDecimal allGen = jdbc.queryForObject("""
+                SELECT COALESCE(sum(yellow_kg + red_kg + white_kg + blue_kg), 0) FROM bmw_entries WHERE hospital_id = ? AND entry_date < ?
+                """, BigDecimal.class, h, IndiaTime.dateOf(end).plusDays(ym.equals(YearMonth.from(today)) ? 1 : 0));
+        BigDecimal allOut = jdbc.queryForObject("""
+                SELECT COALESCE(sum(yellow_kg + red_kg + white_kg + blue_kg), 0) FROM bmw_handovers WHERE hospital_id = ? AND handed_over_at < ?
+                """, BigDecimal.class, h, Db.ts(end));
+        BigDecimal waiting = (allGen == null ? BigDecimal.ZERO : allGen).subtract(allOut == null ? BigDecimal.ZERO : allOut).max(BigDecimal.ZERO);
         Map<String, Object> hosp = hospital(h);
         return new MonthSummary(ym.format(MONTH), (String) hosp.get("name"), (String) hosp.get("address"), settings(h), days,
-                totalGen, totalHanded, bags, handovers, generated.size(), missing, totalGen.divide(generated.size()));
+                totalGen, totalHanded, bags, handovers, generated.size(), missing, totalGen.divide(generated.size()),
+                waiting.setScale(2, java.math.RoundingMode.HALF_UP));
     }
 
     /** Calendar-year figures for the annual report (Form IV), which covers January to December. */
