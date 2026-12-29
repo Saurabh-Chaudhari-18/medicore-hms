@@ -42,7 +42,8 @@ export default function ReceiptPrintPage() {
         <p className="text-right"><span className="font-semibold">Visit:</span> {formatDate(invoice.visitDate)}</p>
         <p><span className="font-semibold">Patient:</span> {invoice.patientName}</p>
         <p className="text-right"><span className="font-semibold">UHID:</span> {invoice.uhid}</p>
-        <p className="col-span-2"><span className="font-semibold">Doctor:</span> {invoice.doctorName}</p>
+        <p className={invoice.abhaNumber ? "" : "col-span-2"}><span className="font-semibold">Doctor:</span> {invoice.doctorName}</p>
+        {invoice.abhaNumber && <p className="text-right"><span className="font-semibold">ABHA:</span> {invoice.abhaNumber}</p>}
       </div>
 
       <table className="mb-4 w-full border-collapse text-left text-sm">

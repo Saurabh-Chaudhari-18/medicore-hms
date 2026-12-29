@@ -91,7 +91,8 @@ public class ConsentService {
     public record ConsentDetail(ConsentSummary consent, String body, Map<String, String> fields, int age, String gender,
                                 String patientLanguage, boolean interpreterNeeded, String witnessName,
                                 String interpreterName, String signedRecordedByName, Instant signedRecordedAt,
-                                String withdrawnByName, Instant firstPrintedAt, boolean canRecord, boolean canWithdraw) {
+                                String withdrawnByName, Instant firstPrintedAt, boolean canRecord, boolean canWithdraw,
+                                List<String> blanks) {
     }
 
     public record ConsentBrief(UUID id, String consentNumber, String status, String signerName, Instant signedAt) {
@@ -462,8 +463,8 @@ public class ConsentService {
         Map<String, Object> c = jdbc.queryForMap("""
                 SELECT c.body, c.fields, c.witness_name, c.interpreter_name, c.signed_recorded_at, c.first_printed_at,
                        ru.full_name AS recorded_by_name, wu.full_name AS withdrawn_by_name,
-                       p.date_of_birth, p.gender, p.preferred_language
-                FROM patient_consents c JOIN patients p ON p.id = c.patient_id
+                       p.date_of_birth, p.gender, p.preferred_language, t.body_en AS template_en, t.body_mr AS template_mr
+                FROM patient_consents c JOIN patients p ON p.id = c.patient_id JOIN consent_templates t ON t.id = c.template_id
                 LEFT JOIN user_accounts ru ON ru.id = c.signed_recorded_by
                 LEFT JOIN user_accounts wu ON wu.id = c.withdrawn_by
                 WHERE c.id = ? AND c.hospital_id = ?
@@ -477,7 +478,8 @@ public class ConsentService {
                 (String) c.get("interpreter_name"), (String) c.get("recorded_by_name"), ts(c.get("signed_recorded_at")),
                 (String) c.get("withdrawn_by_name"), ts(c.get("first_printed_at")),
                 mayHandle && "PREPARED".equals(s.status()),
-                !"WITHDRAWN".equals(s.status()) && (clinicalRole || me.role() == Role.ADMIN || "GENERAL".equals(s.kind())));
+                !"WITHDRAWN".equals(s.status()) && (clinicalRole || me.role() == Role.ADMIN || "GENERAL".equals(s.kind())),
+                blanksOf((String) c.get("template_en"), (String) c.get("template_mr")));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -488,16 +490,21 @@ public class ConsentService {
             FROM consent_templates t LEFT JOIN user_accounts u ON u.id = t.created_by
             """;
 
-    private static TemplateView template(java.sql.ResultSet rs) throws java.sql.SQLException {
-        String kind = rs.getString("kind");
+    private static List<String> blanksOf(String... bodies) {
         Set<String> blanks = new LinkedHashSet<>();
-        for (String body : List.of(rs.getString("body_en"), rs.getString("body_mr"))) {
+        for (String body : bodies) {
             Matcher m = BLANK.matcher(body);
             while (m.find()) if (ConsentTexts.FIELD_LABELS.containsKey(m.group(1))) blanks.add(m.group(1));
         }
+        return List.copyOf(blanks);
+    }
+
+    private static TemplateView template(java.sql.ResultSet rs) throws java.sql.SQLException {
+        String kind = rs.getString("kind");
+        List<String> blanks = blanksOf(rs.getString("body_en"), rs.getString("body_mr"));
         return new TemplateView(Db.uuid(rs, "id"), kind, ConsentTexts.KIND_LABELS.get(kind), rs.getInt("version"),
                 rs.getString("title_en"), rs.getString("title_mr"), rs.getString("body_en"), rs.getString("body_mr"),
-                List.copyOf(blanks), rs.getString("change_note"), rs.getString("created_by_name"),
+                blanks, rs.getString("change_note"), rs.getString("created_by_name"),
                 Db.instant(rs, "created_at"), rs.getInt("consents_made"));
     }
 

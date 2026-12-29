@@ -134,7 +134,7 @@ public class DemoLegal {
                 VALUES (?, ?, 'GENERAL', 2, ?, ?, ?, ?, ?, ?, ?)
                 """, UUID.randomUUID(), h, g.titleEn(), g.titleMr(), en, mr,
                 "Added the one-attendant rule and visiting hours", admin,
-                Db.ts(IndiaTime.startOf(IndiaTime.today().minusDays(45)).plus(Duration.ofHours(11))));
+                Db.ts(IndiaTime.startOf(IndiaTime.today().minusDays(12)).plus(Duration.ofHours(11))));
     }
 
     // ------------------------------------------------------------------ MLC register
@@ -173,7 +173,7 @@ public class DemoLegal {
             String village = a.get("city") == null ? "Chopda" : (String) a.get("city");
             cases.add(new Case(admitted.minusMinutes(50), "ROAD_ACCIDENT", "AMBULANCE_108", "108 ambulance (pilot Sandip Koli)", null,
                     Gender.valueOf((String) a.get("gender")), 30, village,
-                    "Motorcycle skidded on the Chopda–Yawal road near " + village + " and he fell on the left side. Brought by 108. Says he was not wearing a helmet.",
+                    "Motorcycle skidded on the Chopda–Yawal road near " + village + " and the patient fell on the left side. Brought by 108. No helmet, as told by the patient.",
                     "Conscious and oriented, GCS 15/15. Pulse 102/min, BP 124/80 mmHg, SpO2 98%. No smell of alcohol. Deformity and swelling of the left leg, distal pulses felt.",
                     List.of(new Injury("Left leg, middle third", null, "FRACTURE", "Deformity with abnormal mobility; X-ray shows fracture of both bones"),
                             new Injury("Left elbow, outer side", "5 x 3 cm", "ABRASION", "Reddish, with mud"),
@@ -216,7 +216,8 @@ public class DemoLegal {
             String[] officer = OFFICERS.get(r.nextInt(OFFICERS.size())).split("\\|");
             Instant intimated = c.policePending() ? null : arrived.plus(Duration.ofMinutes(15 + r.nextInt(40)));
             Instant signed = c.draft() ? null : arrived.plus(Duration.ofMinutes(60 + r.nextInt(120)));
-            Instant outcomeAt = c.outcome() == null ? null : arrived.plus(Duration.ofMinutes(90 + r.nextInt(240)));
+            Instant outcomeAt = c.outcome() == null ? null
+                    : arrived.plus(Duration.ofMinutes(c.admissionId() != null ? 50 : 90 + r.nextInt(240)));
             if (outcomeAt != null && outcomeAt.isAfter(Instant.now())) outcomeAt = Instant.now().minusSeconds(600);
             if (signed != null && signed.isAfter(Instant.now())) signed = Instant.now().minusSeconds(300);
             boolean amend = c.amendment() != null && signed != null;
@@ -230,7 +231,7 @@ public class DemoLegal {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, id, h, number, patientId, c.admissionId(), c.unknown(), Db.ts(arrived), c.broughtBy(),
                     c.broughtByName(), c.broughtByPhone(), c.type(), Db.ts(arrived.minus(Duration.ofMinutes(30 + r.nextInt(60)))),
-                    "BROUGHT_DEAD".equals(c.type()) || "UNKNOWN_UNCONSCIOUS".equals(c.type()) ? c.village() : "Near " + c.village(),
+                    c.village(),
                     c.history(), c.findings(), toJson(c.injuries()), doctorId.get(doctor), c.policeStation(),
                     intimated == null ? null : (r.nextInt(5) == 0 ? "WRITTEN" : "PHONE"), Db.ts(intimated),
                     intimated == null ? null : officer[0], intimated == null || officer[1].equals("—") ? null : officer[1],
@@ -411,8 +412,10 @@ public class DemoLegal {
         for (Map<String, Object> s : jdbc.queryForList("""
                 SELECT s.id, s.patient_id, s.admission_id, s.status, s.priority, s.planned_procedure, s.pre_op_diagnosis,
                        s.anaesthetist_name, s.anaesthesia_type, s.scheduled_date, s.start_time, s.started_at, s.created_at,
-                       d.full_name AS surgeon, p.first_name || ' ' || p.last_name AS name, p.preferred_language, p.date_of_birth
+                       d.full_name AS surgeon, p.first_name || ' ' || p.last_name AS name, p.preferred_language, p.date_of_birth,
+                       ad.admitted_at
                 FROM surgeries s JOIN doctors d ON d.id = s.surgeon_id JOIN patients p ON p.id = s.patient_id
+                LEFT JOIN admissions ad ON ad.id = s.admission_id
                 WHERE s.hospital_id = ? ORDER BY s.scheduled_date, s.start_time
                 """, h)) {
             String status = (String) s.get("status");
@@ -422,6 +425,11 @@ public class DemoLegal {
                     .atZone(IndiaTime.ZONE).toInstant();
             Instant at = start.minus(Duration.ofMinutes(150 + r.nextInt(60)));
             if (at.isBefore(booked)) at = booked.plusSeconds(300);
+            // On the ward: after the general consent at admission.
+            if (s.get("admitted_at") != null) {
+                Instant admitted = ((java.sql.Timestamp) s.get("admitted_at")).toInstant();
+                if (at.isBefore(admitted.plusSeconds(1800))) at = admitted.plusSeconds(1800);
+            }
             if (at.isAfter(now)) at = now.minusSeconds(1800);
             String lang = (String) s.get("preferred_language");
             int age = Db.ageOn(((java.sql.Date) s.get("date_of_birth")).toLocalDate(), IndiaTime.dateOf(at));

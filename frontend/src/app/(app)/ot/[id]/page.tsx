@@ -3,14 +3,15 @@
 import { Check, FileText, Pencil, Printer, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Badge, ErrorBanner, Field, Loading, PageHeader, SuccessBanner } from "@/components/ui";
+import { SurgeryConsentPanel } from "@/components/legal/SurgeryConsentPanel";
 import { api } from "@/lib/api";
 import {
-  anaesthesiaLabel, checklistOptionLabel, istToInstant, longDate, messageOf, nowLocalInput, phaseShort, surgeryBadge,
+  anaesthesiaLabel, checklistOptionLabel, longDate, messageOf, phaseShort, surgeryBadge,
   surgeryStatusLabel,
 } from "@/lib/clinical";
-import { ageGender, formatDateTime, formatRupees, formatShortDateTime, formatTime } from "@/lib/format";
+import { ageGender, formatRupees, formatShortDateTime, formatTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import type { ChecklistPhase, ClinicalAmendment, OperationNote, SurgeryDetail } from "@/lib/types";
 
@@ -67,7 +68,7 @@ export default function SurgeryPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-5">
-          <ConsentCard d={d} onSave={(body, msg) => act("consent", body, msg)} />
+          <SurgeryConsentPanel d={d} onOverride={(reason) => act("start", { emergencyOverrideReason: reason }, "Patient is in theatre on the emergency override. Take the consent from the family as soon as you can.")} />
           {(s.status === "IN_THEATRE" || s.status === "COMPLETED") && d.checklist.map((phase, i) => (
             <ChecklistCard key={phase.phase} phase={phase} open={s.status === "IN_THEATRE" && !phase.completedAt && (i === 0 || !!d.checklist[i - 1].completedAt)}
                            onSave={(answers, remarks) => act(`checklist/${phase.phase}`, { answers, remarks: remarks || null }, `${phaseShort[phase.phase]} recorded.`)} />
@@ -112,7 +113,7 @@ function Steps({ d }: { d: SurgeryDetail }) {
   const s = d.surgery;
   const done = (p: string) => d.checklist.some((c) => c.phase === p && c.completedAt);
   const steps: [string, boolean][] = [
-    ["Consent", !!d.consent],
+    ["Consent", s.consentRecorded],
     ["In theatre", s.status === "IN_THEATRE" || s.status === "COMPLETED"],
     ["Sign in", done("SIGN_IN")],
     ["Time out", done("TIME_OUT")],
@@ -148,11 +149,11 @@ function Actions({ d, doneCount, act }: { d: SurgeryDetail; doneCount: number; a
   return (
     <div className="space-y-2 border-t border-rule pt-3">
       {s.status === "SCHEDULED" && (
-        <button className="btn-primary w-full" disabled={!d.consent} onClick={() => act("start", null, "Patient is in theatre. Do the sign in before induction.")}>
+        <button className="btn-primary w-full" disabled={!d.consentForms.ready} onClick={() => act("start", null, "Patient is in theatre. Do the sign in before induction.")}>
           Move patient into theatre
         </button>
       )}
-      {s.status === "SCHEDULED" && !d.consent && <p className="text-xs text-slate-500">Record consent first.</p>}
+      {s.status === "SCHEDULED" && !d.consentForms.ready && <p className="text-xs text-slate-500">The signed consents for the operation and for anaesthesia are needed first.</p>}
       {s.status === "IN_THEATRE" && (
         <>
           <button className="btn-primary w-full" disabled={doneCount < 3}
@@ -176,55 +177,6 @@ function Actions({ d, doneCount, act }: { d: SurgeryDetail; doneCount: number; a
         </div>
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- consent
-
-function ConsentCard({ d, onSave }: { d: SurgeryDetail; onSave: (body: object, msg: string) => void }) {
-  const c = d.consent;
-  const editable = d.surgery.status === "SCHEDULED" || d.surgery.status === "IN_THEATRE";
-  const [editing, setEditing] = useState(!c && editable);
-  const [f, setF] = useState({ givenBy: c?.givenBy ?? "", relationship: c?.relationship ?? "Self", at: nowLocalInput(), witness: c?.witness ?? "", reason: "" });
-  useEffect(() => { setEditing(!d.consent && editable); }, [d.consent, editable]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    onSave({ givenBy: f.givenBy, relationship: f.relationship, consentAt: istToInstant(f.at), witness: f.witness, correctionReason: c ? f.reason : null },
-      c ? "Consent corrected. The earlier entry is kept." : "Consent recorded.");
-  }
-  return (
-    <section className="card space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Informed consent</h2>
-        {c && editable && !editing && <button className="text-sm text-brand-600 hover:underline" onClick={() => setEditing(true)}>Correct</button>}
-      </div>
-      {c && !editing && (
-        <p className="text-sm">
-          Given by <b>{c.givenBy}</b> ({c.relationship}) on {formatDateTime(c.consentAt)}, witnessed by {c.witness}.
-          {c.recordedByName && <span className="text-slate-500"> Recorded by {c.recordedByName}.</span>}
-        </p>
-      )}
-      {!c && !editing && <p className="text-sm text-slate-500">No consent recorded.</p>}
-      {editing && (
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <Field label="Consent given by"><input className="input" required maxLength={150} value={f.givenBy} onChange={(e) => setF({ ...f, givenBy: e.target.value })} placeholder="Name of the person who signed" /></Field>
-          <Field label="Relationship to the patient">
-            <select className="input" value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value })}>
-              {["Self", "Husband", "Wife", "Father", "Mother", "Son", "Daughter", "Brother", "Sister", "Guardian", "Other relative"].map((x) => <option key={x}>{x}</option>)}
-            </select>
-          </Field>
-          <Field label="Date and time signed"><input type="datetime-local" className="input" required value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></Field>
-          <Field label="Witness"><input className="input" required maxLength={150} value={f.witness} onChange={(e) => setF({ ...f, witness: e.target.value })} placeholder="Staff member who witnessed" /></Field>
-          {c && <Field label="Reason for the correction" className="sm:col-span-2"><input className="input" required maxLength={500} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>}
-          <div className="flex gap-2 sm:col-span-2">
-            <button className="btn-primary">{c ? "Save correction" : "Record consent"}</button>
-            {c && <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>Cancel</button>}
-          </div>
-          <p className="text-xs text-slate-500 sm:col-span-2">Keep the signed consent form in the patient's file. This records who signed it and when.</p>
-        </form>
-      )}
-    </section>
   );
 }
 

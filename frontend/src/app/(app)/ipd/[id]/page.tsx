@@ -20,11 +20,13 @@ import { AdmissionSurgeries } from "@/components/clinical/AdmissionSurgeries";
 import { AdmissionDelivery } from "@/components/clinical/AdmissionDelivery";
 import { IcuChartTab } from "@/components/clinical/IcuChartTab";
 import { MedicationChart } from "@/components/clinical/MedicationChart";
+import { MlcBadge } from "@/components/legal/MlcBadge";
+import { PatientConsents } from "@/components/legal/PatientConsents";
 import type {
   AdmissionDetail, BedBoard, IpdNote, LabOrderSummary, LabTest, PharmacySale, ServiceItem,
 } from "@/lib/types";
 
-type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu";
+type Tab = "rounds" | "lab" | "medicines" | "bill" | "discharge" | "surgery" | "delivery" | "icu" | "consents";
 
 export default function AdmissionPage() {
   const { id } = useParams<{ id: string }>();
@@ -60,6 +62,7 @@ export default function AdmissionPage() {
   if (clinical && s.gender === "FEMALE" && s.age >= 12) tabs.push(["delivery", "Delivery"]);
   if (clinical || me.role === "CASHIER" || me.role === "ADMIN") tabs.push(["medicines", "Medicines"]);
   if (a.canSeeBill) tabs.push(["bill", "Bill"]);
+  if (me.role !== "CASHIER") tabs.push(["consents", "Consents"]);
   if (me.role !== "CASHIER") tabs.push(["discharge", open ? "Discharge" : "Discharge summary"]);
   const activeTab = tabs.some(([k]) => k === tab) ? tab : tabs[0]?.[0];
 
@@ -67,7 +70,7 @@ export default function AdmissionPage() {
     <div>
       <PageHeader
         title={s.patientName}
-        subtitle={<>{s.uhid} · {ageGender(s.age, s.gender)} · {s.admissionNumber}</>}
+        subtitle={<>{s.uhid} · {ageGender(s.age, s.gender)} · {s.admissionNumber} <MlcBadge admissionId={s.id} /></>}
         actions={<>
           {canTransfer && <button className="btn-secondary" onClick={() => setTransferring((t) => !t)}><ArrowRightLeft className="h-4 w-4" aria-hidden />Transfer bed</button>}
           {a.canSeeBill && <Link href={`/print/ipd-bill/${s.id}`} className="btn-secondary"><Printer className="h-4 w-4" aria-hidden />Print bill</Link>}
@@ -98,6 +101,7 @@ export default function AdmissionPage() {
           {activeTab === "lab" && <LabTab a={a} canOrder={open && me.role === "DOCTOR"} />}
           {activeTab === "surgery" && <AdmissionSurgeries admissionId={s.id} canBook={open} />}
           {activeTab === "icu" && <IcuChartTab admissionId={s.id} />}
+          {activeTab === "consents" && <PatientConsents patientId={s.patientId} admissionId={s.id} canPrepare={open} />}
           {activeTab === "delivery" && <AdmissionDelivery admissionId={s.id} patientId={s.patientId} open={open} />}
           {activeTab === "medicines" && <div className="space-y-5">{clinical && <MedicationChart admissionId={s.id} />}
             {clinical && <h3 className="font-semibold">Issued from the pharmacy</h3>}<MedicinesTab admissionId={s.id} /></div>}
