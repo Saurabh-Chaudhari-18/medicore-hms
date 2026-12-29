@@ -45,6 +45,10 @@ export const navMarathi: Record<string, string> = {
   "/ward/handover": "शिफ्ट हँडओव्हर",
   "/ward/diet": "आहार यादी",
   "/settings/ward-shifts": "शिफ्टच्या वेळा",
+  "/pharmacy/counter": "काउंटर विक्री",
+  "/pharmacy/controlled": "नियंत्रित औषधे नोंदवही",
+  "/store": "ओटी व वॉर्ड साहित्य भांडार",
+  "/bmw": "जैव-वैद्यकीय कचरा नोंदवही",
 };
 
 /** Menu section names as shown (the data in navigation.ts keeps its own names). */

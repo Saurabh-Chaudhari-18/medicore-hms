@@ -44,6 +44,13 @@ public class Medicine {
     @Column(name = "gst_sample", nullable = false)
     private boolean gstSample;
 
+    /** Drugs and Cosmetics Rules schedule (NONE, H, H1, X, NARCOTIC); set from the pharmacy's controlled drugs screen. */
+    @Column(nullable = false, length = 10)
+    private String schedule = "NONE";
+
+    @Column(name = "schedule_confirmed", nullable = false)
+    private boolean scheduleConfirmed;
+
     protected Medicine() {
     }
 
@@ -62,6 +69,8 @@ public class Medicine {
     public boolean isActive() { return active; }
     public String getHsnCode() { return hsnCode; }
     public BigDecimal getGstRate() { return gstRate; }
+    public String getSchedule() { return schedule; }
+    public boolean isScheduleConfirmed() { return scheduleConfirmed; }
 
     /** How the medicine appears on a prescription, such as "Paracetamol 500 mg Tablet". */
     public String displayName() {

@@ -60,7 +60,12 @@ public class PharmacyService {
                               UUID admissionId, @Valid @NotEmpty @Size(max = 40) List<@NotNull SaleLineRequest> lines,
                               @Pattern(regexp = "CASH|UPI|CARD") String paymentMode,
                               @Size(max = 100) String paymentReference,
-                              @NotBlank @Size(max = 64) String idempotencyKey) {
+                              @NotBlank @Size(max = 64) String idempotencyKey,
+                              // Counter sales of Schedule H1 medicines: the outside prescriber and the patient's address.
+                              @Size(max = 150) String prescriberName, @Size(max = 300) String prescriberAddress,
+                              @Pattern(regexp = "^$|[A-Za-z0-9 ./()-]{3,50}", message = "Registration number is 3 to 50 letters, digits, spaces or . / - ( )")
+                              String prescriberRegNo,
+                              @Size(max = 300) String customerAddress) {
     }
 
     public record BatchView(UUID id, String batchNumber, LocalDate expiryDate, int quantity, BigDecimal mrp,
@@ -121,14 +126,16 @@ public class PharmacyService {
     private final AuditService audit;
     private final IpdService ipd;
     private final CashDeskService cashDesk;
+    private final ControlledDrugRules controlled;
 
     public PharmacyService(JdbcTemplate jdbc, CounterService counters, AuditService audit, IpdService ipd,
-                           CashDeskService cashDesk) {
+                           CashDeskService cashDesk, ControlledDrugRules controlled) {
         this.jdbc = jdbc;
         this.counters = counters;
         this.audit = audit;
         this.ipd = ipd;
         this.cashDesk = cashDesk;
+        this.controlled = controlled;
     }
 
     // ------------------------------------------------------------------ stock
@@ -367,7 +374,7 @@ public class PharmacyService {
     /** A retried sale must be the same sale: same customer, admission, payment mode and medicines. */
     private void assertSameSale(UUID h, UUID saleId, SaleRequest r) {
         Map<String, Object> s = jdbc.queryForMap(
-                "SELECT patient_id, customer_name, consultation_id, admission_id, payment_mode FROM pharmacy_sales WHERE id = ? AND hospital_id = ?",
+                "SELECT patient_id, customer_name, consultation_id, admission_id, payment_mode, prescription_source, prescriber_name, prescriber_reg_no FROM pharmacy_sales WHERE id = ? AND hospital_id = ?",
                 saleId, h);
         Map<UUID, Integer> sold = new java.util.HashMap<>();
         jdbc.query("SELECT medicine_id, quantity FROM pharmacy_sale_lines WHERE sale_id = ? AND hospital_id = ?",
@@ -382,6 +389,11 @@ public class PharmacyService {
                 && java.util.Objects.equals(s.get("admission_id"), r.admissionId())
                 && (r.admissionId() != null || java.util.Objects.equals(s.get("payment_mode"), r.paymentMode()))
                 && java.util.Objects.equals(blank(s.get("customer_name")), blank(r.customerName()))
+                // An outside prescriber named on the retry must be the one on the sale.
+                && (!"OUTSIDE".equals(s.get("prescription_source")) || blank(r.prescriberName()) == null
+                    || java.util.Objects.equals(blank(s.get("prescriber_name")), blank(r.prescriberName())))
+                && (!"OUTSIDE".equals(s.get("prescription_source")) || blank(r.prescriberRegNo()) == null
+                    || java.util.Objects.equals(blank(s.get("prescriber_reg_no")), blank(r.prescriberRegNo())))
                 && sold.equals(asked);
         if (!same) {
             throw new ConflictException("This sale request was already used for a different sale. Reload and enter the sale again.");
@@ -435,9 +447,13 @@ public class PharmacyService {
         } else if (r.customerName() == null || r.customerName().isBlank()) {
             throw new BadRequestException("Enter the customer's name for a counter sale");
         }
+        // Schedule H1, X and narcotic medicines need a prescription; works out who prescribed for the registers.
+        ControlledDrugRules.Prescription rx = controlled.check(h, r.consultationId(), toAdmission ? r.admissionId() : null,
+                patientId, r.lines(), r.prescriberName(), r.prescriberAddress(), r.prescriberRegNo(), r.customerAddress());
         UUID saleId = createSale(h, patientId, r.customerName(), r.consultationId(), r.admissionId(), r.lines(),
                 toAdmission ? null : r.paymentMode(), toAdmission ? null : r.paymentReference(), r.idempotencyKey(),
                 me.userId(), Instant.now());
+        controlled.recordPrescription(h, saleId, rx);
         Map<String, Object> s = jdbc.queryForMap("SELECT sale_number, total FROM pharmacy_sales WHERE id = ?", saleId);
         if (toAdmission) {
             ipd.chargeFromModule(h, r.admissionId(), "PHARMACY", "Pharmacy issue " + s.get("sale_number"), 1,
@@ -468,13 +484,14 @@ public class PharmacyService {
         }
         for (Map.Entry<UUID, Integer> want : merged.entrySet()) {
             List<Map<String, Object>> med = jdbc.queryForList(
-                    "SELECT name, strength, form, hsn_code, gst_rate FROM medicines WHERE id = ? AND hospital_id = ?", want.getKey(), h);
+                    "SELECT name, strength, form, hsn_code, gst_rate, schedule FROM medicines WHERE id = ? AND hospital_id = ?", want.getKey(), h);
             if (med.isEmpty()) {
                 throw new NotFoundException("Medicine not found");
             }
             String name = display((String) med.get(0).get("name"), (String) med.get(0).get("strength"), (String) med.get(0).get("form"));
             String hsn = (String) med.get(0).get("hsn_code");
             BigDecimal rate = ((BigDecimal) med.get(0).get("gst_rate")).setScale(2, RoundingMode.HALF_UP);
+            String schedule = (String) med.get(0).get("schedule");
             List<Map<String, Object>> batches = jdbc.queryForList("""
                     SELECT id, batch_number, expiry_date, quantity, mrp FROM medicine_batches
                     WHERE hospital_id = ? AND medicine_id = ? AND quantity > 0 AND expiry_date > ?
@@ -494,7 +511,8 @@ public class PharmacyService {
                 // Medicines charged to an inpatient's bill are part of the treatment: no separate tax lines.
                 Gst.Split tax = admissionId == null ? Gst.fromInclusive(amount, rate) : null;
                 lines.add(new Object[]{want.getKey(), name, b.get("id"), b.get("batch_number"), b.get("expiry_date"), take, unit, amount,
-                        hsn, rate, tax == null ? null : tax.taxableValue(), tax == null ? null : tax.cgst(), tax == null ? null : tax.sgst()});
+                        hsn, rate, tax == null ? null : tax.taxableValue(), tax == null ? null : tax.cgst(), tax == null ? null : tax.sgst(),
+                        schedule});
                 stillNeeded -= take;
             }
         }
@@ -512,10 +530,11 @@ public class PharmacyService {
         for (Object[] l : lines) {
             jdbc.update("""
                     INSERT INTO pharmacy_sale_lines (id, hospital_id, sale_id, medicine_id, medicine_name, batch_id,
-                        batch_number, expiry_date, quantity, unit_price, amount, hsn_code, gst_rate, taxable_value, cgst, sgst)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        batch_number, expiry_date, quantity, unit_price, amount, hsn_code, gst_rate, taxable_value, cgst, sgst,
+                        schedule)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, UUID.randomUUID(), h, saleId, l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10],
-                    l[11], l[12]);
+                    l[11], l[12], l[13]);
             jdbc.update("UPDATE medicine_batches SET quantity = quantity - ?, version = version + 1 WHERE id = ?", l[5], l[2]);
             movement(h, (UUID) l[2], -((Integer) l[5]), "SALE", saleId, number, userId, at);
         }

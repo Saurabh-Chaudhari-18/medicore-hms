@@ -7,6 +7,7 @@ import { FileSpreadsheet, Hospital, Landmark, Package, Percent, Wallet } from "l
 import { FileCheck, ScanLine } from "lucide-react";
 import { FilePen, Siren } from "lucide-react";
 import { Activity, Clock3, Star, Utensils } from "lucide-react";
+import { Biohazard, Boxes, ShieldAlert, ShoppingBag } from "lucide-react";
 import type { Role } from "./api";
 
 export interface NavItem {
@@ -34,6 +35,11 @@ export const navItems: NavItem[] = [
   { href: "/lab", label: "Laboratory", icon: FlaskConical, roles: ["ADMIN", "LAB_TECH"], section: "Hospital" },
   { href: "/pharmacy", label: "Pharmacy", icon: Pill, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
   { href: "/radiology", label: "X-ray & sonography", icon: ScanLine, roles: ["ADMIN", "RECEPTIONIST", "DOCTOR", "NURSE", "LAB_TECH"], section: "Hospital" },
+  // Stores: controlled-drug registers, the consumables store and the biomedical waste register.
+  { href: "/pharmacy/counter", label: "Counter sale", icon: ShoppingBag, roles: ["PHARMACIST"], section: "Hospital" },
+  { href: "/pharmacy/controlled", label: "Controlled drugs", icon: ShieldAlert, roles: ["ADMIN", "PHARMACIST"], section: "Hospital" },
+  { href: "/store", label: "OT and ward store", icon: Boxes, roles: ["ADMIN", "PHARMACIST", "NURSE"], section: "Hospital" },
+  { href: "/bmw", label: "Biomedical waste", icon: Biohazard, roles: ["ADMIN", "NURSE"], section: "Hospital" },
   { href: "/display", label: "Waiting-room screen", icon: MonitorPlay, roles: ["ADMIN", "RECEPTIONIST"], external: true, section: "Hospital" },
   { href: "/settings/online-booking", label: "Online booking", icon: Globe, roles: ["ADMIN", "RECEPTIONIST"], section: "Hospital" },
   // Legal: the medico-legal case register kept by casualty and reception.

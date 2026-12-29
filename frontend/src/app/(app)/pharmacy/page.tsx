@@ -3,6 +3,7 @@
 import { PackagePlus, Search } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { PharmacyStoresLinks } from "@/components/PharmacyStoresLinks";
 import { Empty, ErrorBanner, Field, Loading, PageHeader, StatStrip, SuccessBanner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, formatDate, formatINR, formatRupees, formatShortDateTime, paymentModeLabel } from "@/lib/format";
@@ -29,7 +30,8 @@ export default function PharmacyPage() {
 
   return (
     <div>
-      <PageHeader title="Pharmacy" subtitle="Dispense against the doctor's prescription, earliest expiry first." />
+      <PageHeader title="Pharmacy" subtitle="Dispense against the doctor's prescription, earliest expiry first."
+                  actions={<PharmacyStoresLinks pharmacist={isPharmacist} />} />
       <div className="mb-6">
         <StatStrip items={[
           { label: "Prescriptions waiting", value: alerts ? alerts.prescriptionsWaiting : "…", hint: "Finalized today, not yet dispensed" },

@@ -970,3 +970,95 @@ export interface RxFavourite {
   id: string; name: string; diagnosis: string | null; advice: string | null; shared: boolean; mine: boolean; ownerName: string;
   items: RxFavouriteItem[]; labTests: { id: string; code: string; name: string }[]; useCount: number; updatedAt: string;
 }
+
+// ---------------------------------------------------------------- Stores: controlled drugs, consumables store, biomedical waste
+
+export type DrugSchedule = "NONE" | "H" | "H1" | "X" | "NARCOTIC";
+export interface MedicineSchedule {
+  medicineId: string; name: string; form: string; schedule: DrugSchedule; confirmed: boolean; setByName: string | null;
+  setAt: string | null; onHand: number;
+}
+export interface H1Row {
+  serial: number; soldAt: string; saleNumber: string; saleId: string; patientName: string | null; uhid: string | null;
+  patientAddress: string | null; prescriberName: string | null; prescriberAddress: string | null; prescriberRegNo: string | null;
+  prescriptionSource: "CONSULTATION" | "ADMISSION" | "OUTSIDE"; medicineName: string; batchNumber: string; expiryDate: string;
+  quantity: number; soldByName: string | null;
+}
+export interface H1Register { month: string; hospitalName: string; hospitalAddress: string; rows: H1Row[]; totalQuantity: number }
+export type LedgerKind = "RECEIVED" | "SOLD" | "WARD_ISSUE" | "DESTROYED" | "ADJUSTED" | "COUNT";
+export interface NarcoticEntry {
+  at: string; kind: LedgerKind; particulars: string; reference: string | null; batchNumber: string | null; received: number;
+  issued: number; destroyed: number; adjusted: number; balance: number; byName: string | null; countedQuantity: number | null;
+  difference: number | null;
+}
+export interface NarcoticDay { date: string; opening: number; received: number; issued: number; destroyed: number; adjusted: number; closing: number }
+export interface NarcoticBatch { batchId: string; batchNumber: string; expiryDate: string; quantity: number; expired: boolean }
+export interface NarcoticLedger {
+  medicineId: string; medicineName: string; schedule: DrugSchedule; month: string; opening: number; received: number;
+  issuedSales: number; issuedWard: number; destroyed: number; adjusted: number; closing: number; bookBalanceNow: number;
+  days: NarcoticDay[]; entries: NarcoticEntry[]; batches: NarcoticBatch[]; hospitalName: string; hospitalAddress: string;
+}
+export interface NarcoticCount {
+  id: string; medicineId: string; countedAt: string; bookBalance: number; countedQuantity: number; difference: number;
+  note: string | null; witnessName: string | null; countedByName: string | null;
+}
+
+export type StoreCategory = "GLOVES" | "SYRINGES" | "IV" | "SUTURES" | "CATHETERS" | "DRESSINGS" | "MASKS_GOWNS" | "DRAPES" | "OTHER";
+export type StoreLocation = "MAIN" | "OT" | "WARD";
+export interface StorePlaceStock { location: StoreLocation; wardId: string | null; placeName: string; quantity: number }
+export interface StoreItem {
+  id: string; name: string; category: StoreCategory; unit: string; reorderLevel: number; billable: boolean;
+  patientPrice: number | null; active: boolean; onHand: number; mainStore: number; nearestExpiry: string | null; low: boolean;
+  out: boolean; expiringSoon: boolean; places: StorePlaceStock[];
+}
+export interface StoreBatch {
+  batchId: string; batchNumber: string; expiryDate: string | null; unitCost: number; supplier: string; invoiceNumber: string;
+  location: StoreLocation; wardId: string | null; placeName: string; quantity: number; expiringSoon: boolean; expired: boolean;
+}
+export type StoreIssueKind = "TO_WARD" | "TO_OT" | "PATIENT" | "SURGERY" | "USE";
+export interface StoreIssueLine {
+  id: string; itemId: string; itemName: string; unit: string; quantity: number; returnedQuantity: number; billable: boolean;
+  unitPrice: number; amount: number; billed: boolean; batches: string[];
+}
+export interface StoreReturn { id: string; lineId: string; itemName: string; quantity: number; reason: string; creditedAmount: number; returnedByName: string | null; returnedAt: string }
+export interface StoreIssue {
+  id: string; issueNumber: string; kind: StoreIssueKind; from: StoreLocation; fromWardId: string | null; fromName: string;
+  toWardId: string | null; toName: string | null; admissionId: string | null; admissionNumber: string | null; surgeryId: string | null;
+  surgeryNumber: string | null; patientName: string | null; uhid: string | null; note: string | null; issuedByName: string | null;
+  issuedAt: string; billedTotal: number; lines: StoreIssueLine[]; returns: StoreReturn[];
+}
+export interface StoreLedgerRow { at: string; kind: string; particulars: string | null; reference: string | null; batchNumber: string; placeName: string; quantityIn: number; quantityOut: number; balance: number; byName: string | null }
+export interface StoreLedger { itemId: string; itemName: string; unit: string; scope: string; from: string; to: string; opening: number; totalIn: number; totalOut: number; closing: number; rows: StoreLedgerRow[] }
+export interface StoreAlerts {
+  lowStock: number; outOfStock: number; expiringSoon: number; expired: number;
+  lowItems: { itemId: string; name: string; unit: string; onHand: number; reorderLevel: number; out: boolean }[];
+  expiring: { itemId: string; name: string; batchNumber: string; expiryDate: string; placeName: string; quantity: number; expired: boolean }[];
+}
+export interface StoreWard { id: string; name: string }
+export interface StoreAdmission { id: string; admissionNumber: string; patientName: string; uhid: string; bedCode: string; wardId: string; wardName: string }
+export interface StoreSurgery { id: string; surgeryNumber: string; procedure: string; patientName: string; uhid: string; status: string; scheduledDate: string; admissionId: string | null; billable: boolean }
+
+export type BmwLocation = "HOSPITAL" | "WARD" | "OT";
+export interface BmwSettings { authorisationNumber: string | null; authorisationValidUntil: string | null; cbwtfName: string | null; cbwtfAddress: string | null; updatedByName: string | null; updatedAt: string | null; authorisationExpired: boolean }
+export interface BmwEntry {
+  id: string; entryDate: string; location: BmwLocation; wardId: string | null; placeName: string; yellowKg: number; redKg: number;
+  whiteKg: number; blueKg: number; totalKg: number; note: string | null; recordedByName: string | null; recordedAt: string; amendmentCount: number;
+}
+export interface BmwHandover {
+  id: string; handedOverAt: string; operatorName: string; vehicleNumber: string; manifestNumber: string; yellowBags: number; yellowKg: number;
+  redBags: number; redKg: number; whiteBags: number; whiteKg: number; blueBags: number; blueKg: number; totalKg: number; totalBags: number;
+  receivedBy: string; note: string | null; recordedByName: string | null; recordedAt: string; amendmentCount: number;
+}
+export interface BmwKg { yellow: number; red: number; white: number; blue: number; total: number }
+export interface BmwBags { yellow: number; red: number; white: number; blue: number; total: number }
+export interface BmwMonth {
+  month: string; hospitalName: string; hospitalAddress: string | null; settings: BmwSettings;
+  days: { date: string; generated: BmwKg; handedOver: BmwKg; manifests: string[]; recorded: boolean }[];
+  generated: BmwKg; handedOver: BmwKg; bagsHandedOver: BmwBags; handovers: number; daysRecorded: number; daysMissing: number; averagePerDay: BmwKg; waitingKg: number;
+}
+export interface BmwYear {
+  year: number; hospitalName: string; hospitalAddress: string | null; beds: number; settings: BmwSettings;
+  months: { month: string; generated: BmwKg; handedOver: BmwKg; bags: BmwBags; handovers: number; daysRecorded: number }[];
+  generated: BmwKg; handedOver: BmwKg; bagsHandedOver: BmwBags; handovers: number; monthsCounted: number; monthlyAverage: BmwKg;
+  dailyAverage: BmwKg; daysRecorded: number;
+}
