@@ -21,6 +21,10 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     boolean existsByHospitalId(UUID hospitalId);
 
+    List<Patient> findAllByHospitalIdAndAbhaNumber(UUID hospitalId, String abhaNumber);
+
+    List<Patient> findAllByHospitalIdAndAbhaAddress(UUID hospitalId, String abhaAddress);
+
     List<Patient> findAllByHospitalIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UUID hospitalId, Instant from, Instant to);
 
     long countByHospitalIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UUID hospitalId, Instant from, Instant to);

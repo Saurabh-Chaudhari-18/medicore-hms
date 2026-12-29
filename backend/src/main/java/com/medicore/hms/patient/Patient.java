@@ -83,6 +83,14 @@ public class Patient {
     @Column(name = "whatsapp_consent_by")
     private UUID whatsappConsentBy;
 
+    /** ABHA number, 14 digits without dashes. Typed from the patient's ABHA card; not verified with ABDM. */
+    @Column(name = "abha_number", length = 14)
+    private String abhaNumber;
+
+    /** ABHA address such as name@abdm, in lower case. */
+    @Column(name = "abha_address", length = 60)
+    private String abhaAddress;
+
     @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
@@ -129,6 +137,8 @@ public class Patient {
     public boolean isWhatsappConsent() { return whatsappConsent; }
     public Instant getWhatsappConsentAt() { return whatsappConsentAt; }
     public UUID getWhatsappConsentBy() { return whatsappConsentBy; }
+    public String getAbhaNumber() { return abhaNumber; }
+    public String getAbhaAddress() { return abhaAddress; }
     public UUID getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
@@ -148,6 +158,8 @@ public class Patient {
     public void setMedicalHistory(String medicalHistory) { this.medicalHistory = medicalHistory; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
     public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
+    public void setAbhaNumber(String abhaNumber) { this.abhaNumber = abhaNumber; }
+    public void setAbhaAddress(String abhaAddress) { this.abhaAddress = abhaAddress; }
 
     /** Records a yes or no to WhatsApp messages, with who recorded it and when. */
     public void setWhatsappConsent(boolean consent, UUID recordedBy, Instant at) {

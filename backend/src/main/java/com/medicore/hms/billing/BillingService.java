@@ -78,7 +78,8 @@ public class BillingService {
                                 UUID patientId, String patientName, String uhid, String patientPhone,
                                 List<LineView> lines, BigDecimal subtotal, BigDecimal discountAmount,
                                 DiscountStatus discountStatus, String discountReason, BigDecimal total,
-                                BigDecimal paid, BigDecimal balance, List<PaymentView> payments) {
+                                BigDecimal paid, BigDecimal balance, List<PaymentView> payments,
+                                String abhaNumber) {
     }
 
     public record InvoiceSummary(UUID id, String invoiceNumber, String patientName, String uhid, BigDecimal total,
@@ -371,7 +372,7 @@ public class BillingService {
                 p.getId(), p.fullName(), p.getUhid(), p.getPhone(),
                 lineViews, invoice.getSubtotal(), invoice.getDiscountAmount(), invoice.getDiscountStatus(),
                 invoice.getDiscountReason(), invoice.getTotalAmount(), invoice.getPaidAmount(), invoice.balance(),
-                paymentViews);
+                paymentViews, com.medicore.hms.patient.Abha.formatted(p.getAbhaNumber()));
     }
 
     private List<InvoiceSummary> summaries(UUID hospitalId, List<Invoice> list) {
