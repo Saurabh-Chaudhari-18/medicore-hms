@@ -71,7 +71,7 @@ public class DemoPatientMessaging {
                 UPDATE patients SET
                     preferred_language = CASE WHEN abs(hashtext(uhid)) % 5 = 0 THEN 'en' ELSE 'mr' END,
                     whatsapp_consent = abs(hashtext(uhid || 'wa')) % 3 <> 0,
-                    whatsapp_consent_at = CASE WHEN abs(hashtext(uhid || 'wa')) % 3 <> 0 THEN LEAST(created_at, (SELECT min(a.created_at) FROM appointments a WHERE a.patient_id = patients.id)) + interval '4 minutes' END,
+                    whatsapp_consent_at = CASE WHEN abs(hashtext(uhid || 'wa')) % 3 <> 0 THEN LEAST(created_at, (SELECT min(a.created_at) FROM appointments a WHERE a.hospital_id = patients.hospital_id AND a.patient_id = patients.id)) + interval '4 minutes' END,
                     whatsapp_consent_by = CASE WHEN abs(hashtext(uhid || 'wa')) % 3 <> 0 THEN ?::uuid END
                 WHERE hospital_id = ?
                 """, receptionId, h);
