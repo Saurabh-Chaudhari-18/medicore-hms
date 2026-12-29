@@ -7,15 +7,15 @@ import java.math.RoundingMode;
  * A CSV file that Excel opens as it should: UTF-8 with a byte-order mark (so ₹ and Marathi names show),
  * CRLF line ends, fields quoted when needed, and text that starts like a formula made harmless.
  */
-final class Csv {
+public final class Csv {
 
     private final StringBuilder out = new StringBuilder("\uFEFF");
 
-    Csv(String... header) {
+    public Csv(String... header) {
         row((Object[]) header);
     }
 
-    Csv row(Object... cells) {
+    public Csv row(Object... cells) {
         for (int i = 0; i < cells.length; i++) {
             if (i > 0) out.append(',');
             out.append(cell(cells[i]));

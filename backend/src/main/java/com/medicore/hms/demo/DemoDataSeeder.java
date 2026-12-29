@@ -66,6 +66,9 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DemoMoney money;
     private final DemoClinical clinical;
     private final String demoPassword;
+    /** Stores round: controlled-drug registers, consumables store, biomedical waste. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private DemoStores stores;
 
     public DemoDataSeeder(HospitalRepository hospitals, UserAccountRepository users, DepartmentRepository departments,
                           DoctorRepository doctors, ServiceItemRepository services, MedicineRepository medicines,
@@ -150,6 +153,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         patientMessaging.seed(a);
         money.seed(a);
         clinical.seed(a);
+        stores.seed(a);
 
         Hospital b = hospital("DHB", "Demo Hospital B", "Nashik", "4 Sample Lane, College Road, Nashik 422005", "0253-0000001");
         user(b, "admin@hospital-b.demo", "Vikram Shinde", Role.ADMIN, hash);
