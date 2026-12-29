@@ -541,11 +541,11 @@ public class FormFService {
     private List<String> warnings(Map<String, Object> f) {
         List<String> w = new ArrayList<>();
         if (blank(f.get("pcpndt_registration_number"))) {
-            w.add("The hospital's PC&PNDT registration number is not entered. The admin adds it under Settings: Radiology and Form F.");
+            w.add("The hospital's PC&PNDT registration number is not entered. The admin adds it under Hospital setup: Imaging list & PC&PNDT.");
         }
         if (f.get("performing_doctor_id") != null && blank(f.get("performing_doctor_registration"))) {
             w.add("The registration number of " + f.get("performing_doctor_name")
-                    + " is not entered. The admin adds it under Settings: Doctors.");
+                    + " is not entered. The admin adds it under Hospital setup: Doctors.");
         }
         return w;
     }

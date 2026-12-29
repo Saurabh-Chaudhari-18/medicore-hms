@@ -783,3 +783,64 @@ export interface DueDose {
   admissionId: string; bedCode: string; wardName: string; patientName: string; uhid: string; orderId: string; medicineName: string;
   dose: string; route: string; scheduledAt: string; state: "DUE" | "OVERDUE";
 }
+
+// ---------------------------------------------------------------- Radiology and PC&PNDT Form F
+
+export type Modality = "XRAY" | "USG" | "OTHER";
+export type ImagingStatus = "ORDERED" | "PERFORMED" | "REPORTED";
+export interface ImagingStudy {
+  id: string; name: string; modality: Modality; price: number; obstetric: boolean; templateFindings: string | null;
+  templateImpression: string | null; active: boolean; sortOrder: number;
+}
+export interface RadiologySettings { hospitalName: string; hospitalAddress: string | null; pcpndtRegistrationNumber: string | null; appropriateAuthority: string | null }
+export interface ImagingOrderSummary {
+  id: string; orderNumber: string; status: ImagingStatus; modality: Modality; obstetric: boolean; studyName: string; price: number;
+  patientId: string; patientName: string; uhid: string; age: number; gender: Gender; source: "OPD" | "IPD" | "WALK_IN";
+  bedCode: string | null; orderingDoctorName: string | null; referredBy: string | null; urgent: boolean; orderedAt: string;
+  performedAt: string | null; performedByName: string | null; signedAt: string | null; reportedByName: string | null;
+  formFId: string | null; formFStatus: "DRAFT" | "FINISHED" | null; formFSerial: string | null; formFDeclarationRecorded: boolean;
+  billed: boolean; invoiceNumber: string | null; amendmentCount: number;
+}
+export interface ImagingOrderResult { orders: ImagingOrderSummary[]; billedTo: string; invoiceNumber: string | null; billTotal: number; message: string }
+export interface ClinicalAmendment { id: string; amendedByName: string; reason: string; createdAt: string; previous: Record<string, unknown> }
+export interface ImagingOrderDetail {
+  order: ImagingOrderSummary; consultationId: string | null; admissionId: string | null; clinicalNote: string | null;
+  referringDoctorName: string | null; referringDoctorAddress: string | null; selfReferred: boolean; findings: string | null;
+  impression: string | null; reportSavedAt: string | null; templateFindings: string | null; templateImpression: string | null;
+  reportingDoctorName: string | null; reportingDoctorQualification: string | null; reportingDoctorRegistration: string | null;
+  performingDoctorName: string | null; canPerform: boolean; canReport: boolean; canAmend: boolean; sexNotice: string | null;
+  amendments: ClinicalAmendment[];
+}
+export interface FormFChild { sex: "SON" | "DAUGHTER"; ageYears: number; ageMonths: number | null }
+export interface FormF {
+  id: string; orderId: string; orderNumber: string; orderStatus: ImagingStatus; studyName: string; patientId: string; uhid: string;
+  serialNumber: string | null; status: "DRAFT" | "FINISHED"; hospitalName: string | null; hospitalAddress: string | null;
+  pcpndtRegistrationNumber: string | null; patientName: string | null; patientAge: number | null;
+  relativeRelation: "HUSBAND" | "FATHER" | null; relativeName: string | null; address: string | null; phone: string | null;
+  livingSons: number | null; livingDaughters: number | null; children: FormFChild[]; selfReferred: boolean;
+  referringDoctorName: string | null; referringDoctorAddress: string | null; lmp: string | null; weeksOfPregnancy: number | null;
+  daysOfPregnancy: number | null; declarationSigned: boolean; declarationAt: string | null; declarationWitness: string | null;
+  declarationLanguage: "en" | "mr" | null; declarationRecordedByName: string | null; performingDoctorId: string | null;
+  performingDoctorName: string | null; performingDoctorRegistration: string | null; indications: number[];
+  procedureDone: string | null; performedOn: string | null; result: string | null; mtpAdvised: boolean | null;
+  doctorDeclaration: boolean; doctorDeclarationAt: string | null; createdAt: string; finishedAt: string | null;
+  finishedByName: string | null; amendmentCount: number; missingBeforeScan: string[]; missingBeforeFinish: string[];
+  warnings: string[]; emergencyContactName: string | null; pregnancyLiving: number | null; linkedToPregnancy: boolean;
+  canEditSectionA: boolean; canRecordConsent: boolean; canEditSectionB: boolean; canFinish: boolean; canAmend: boolean;
+  sexNotice: string; amendments: ClinicalAmendment[];
+}
+export interface PcpndtIndication { code: number; text: string }
+export interface FormFMonthlyRow {
+  formId: string; serialNumber: string; status: "DRAFT" | "FINISHED"; declarationDate: string | null; performedOn: string | null;
+  patientName: string | null; patientAge: number | null; relative: string | null; address: string | null; phone: string | null;
+  livingSons: number | null; livingDaughters: number | null; children: string; referredBy: string | null; lmp: string | null;
+  weeksOfPregnancy: string | null; indications: number[]; procedureDone: string | null; result: string | null;
+  mtpAdvised: boolean | null; doctorName: string | null; doctorRegistration: string | null; uhid: string;
+}
+export interface FormFSent { sentOn: string; reference: string | null; recordedByName: string | null; recordedAt: string; formCount: number }
+export interface FormFMonthlyReport {
+  month: string; from: string; to: string; dueBy: string; hospitalName: string; hospitalAddress: string | null;
+  pcpndtRegistrationNumber: string | null; appropriateAuthority: string | null; rows: FormFMonthlyRow[]; unfinished: number;
+  sent: FormFSent | null; sexNotice: string;
+}
+export interface FormFMonthlyStatus { month: string; dueBy: string; formCount: number; unfinished: number; daysLeft: number; overdue: boolean; sent: FormFSent | null }

@@ -172,6 +172,7 @@ public class DemoRadiology {
         pastStudies(c, r);
         inpatients(c, r);
         today(c, r);
+        monthlyReportsSent(c);
         log.info("Demo radiology: {} studies, {} Form F",
                 count("SELECT count(*) FROM imaging_orders WHERE hospital_id = ?", h),
                 count("SELECT count(*) FROM form_f WHERE hospital_id = ?", h));
@@ -231,15 +232,16 @@ public class DemoRadiology {
         List<UUID[]> pool = patientPool(c, r);
         // Pregnant women followed through their scans: dating, NT, anomaly and growth, at the usual weeks.
         List<Scan> scans = new ArrayList<>();
-        for (int i = 0; i < 42; i++) {
-            LocalDate lmp = start.minusWeeks(30).plusDays(r.nextInt(7 * 30 + 110));
+        for (int i = 0; i < 80; i++) {
+            LocalDate lmp = start.minusWeeks(36).plusDays(r.nextInt(7 * 36 + 110));
             UUID[] woman = null;
-            int[][] plan = {{7, 2}, {12, 4}, {20, 1}, {33, 3}};
+            // Week of pregnancy the scan starts at, and how many days later it may be done.
+            int[][] plan = {{6, 21}, {11, 18}, {18, 25}, {28, 63}};
             String[] kinds = {"USG obstetric: early pregnancy (dating and viability)", "USG obstetric: NT scan (11 to 13+6 weeks)",
                     "USG obstetric: anomaly scan (18 to 22 weeks)", "USG obstetric: growth scan"};
             for (int k = 0; k < plan.length; k++) {
-                LocalDate day = lmp.plusWeeks(plan[k][0]).plusDays(r.nextInt(plan[k][1] * 7 / 2 + 1));
-                if (day.isBefore(start) || !day.isBefore(today) || r.nextInt(10) < 3 || !paymentsAllowed(c, day)) continue;
+                LocalDate day = lmp.plusWeeks(plan[k][0]).plusDays(r.nextInt(plan[k][1] + 1));
+                if (day.isBefore(start) || !day.isBefore(today) || r.nextInt(10) < 4 || !paymentsAllowed(c, day)) continue;
                 if (woman == null) woman = newWoman(c, r, lmp, day.minusDays(10));
                 scans.add(new Scan(day, kinds[k], woman, lmp));
             }
@@ -334,6 +336,12 @@ public class DemoRadiology {
         // An X-ray done and waiting for the doctor's report.
         UUID done = order(c, r, pool.get(0), "X-ray chest PA", morning, false);
         perform(c, done, c.labTech(), null, morning.plus(Duration.ofMinutes(25)));
+        // One reported already this morning.
+        UUID signed = order(c, r, pool.get(3), "X-ray hand and wrist AP and oblique", morning.minus(Duration.ofMinutes(40)), true);
+        perform(c, signed, c.nurse(), null, morning.minus(Duration.ofMinutes(25)));
+        Map<String, Object> hand = c.studies().get("X-ray hand and wrist AP and oblique");
+        sign(c, signed, new String[]{(String) hand.get("template_findings"), (String) hand.get("template_impression")},
+                reportingDoctor(c, "X-ray hand"), morning.minus(Duration.ofMinutes(5)));
         // X-rays and an ultrasound waiting.
         order(c, r, pool.get(1), "X-ray knee AP and lateral", morning.plus(Duration.ofMinutes(50)), false);
         order(c, r, pool.get(2), "USG abdomen and pelvis", morning.plus(Duration.ofMinutes(70)), true);
@@ -347,6 +355,24 @@ public class DemoRadiology {
         jdbc.update("UPDATE form_f SET declaration_signed = TRUE, declaration_at = ?, declaration_witness = 'Rekha Patil (staff nurse)', "
                         + "declaration_language = 'mr', declaration_recorded_by = ?, serial_number = ? WHERE order_id = ?",
                 Db.ts(morning.plus(Duration.ofMinutes(55))), c.nurse(), serial(c, day), o2);
+    }
+
+    /** The monthly reports of the past months, sent to the Appropriate Authority in the first days of the next month. */
+    private void monthlyReportsSent(Ctx c) {
+        java.time.YearMonth current = java.time.YearMonth.from(IndiaTime.today());
+        for (int back = 3; back >= 1; back--) {
+            java.time.YearMonth m = current.minusMonths(back);
+            Integer n = jdbc.queryForObject("""
+                    SELECT count(*) FROM form_f WHERE hospital_id = ? AND declaration_at >= ? AND declaration_at < ?
+                    """, Integer.class, c.h(), Db.ts(IndiaTime.startOf(m.atDay(1))), Db.ts(IndiaTime.startOf(m.plusMonths(1).atDay(1))));
+            if (n == null || n == 0) continue;
+            LocalDate sent = m.plusMonths(1).atDay(2 + back % 3);
+            jdbc.update("""
+                    INSERT INTO form_f_monthly_reports (id, hospital_id, report_month, form_count, sent_on, reference, recorded_by, recorded_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), c.h(), m.atDay(1), n, sent, "Handed over at the office, inward no. " + (400 + back * 37),
+                    user(c.h(), "admin@patilhospital.demo"), Db.ts(at(sent, 16, 10)));
+        }
     }
 
     private UUID order(Ctx c, Random r, UUID[] patient, String studyName, Instant at, boolean urgent) {
@@ -566,8 +592,8 @@ public class DemoRadiology {
         List<UUID[]> out = new ArrayList<>();
         for (UUID id : ids) out.add(new UUID[]{id});
         java.util.Collections.shuffle(out, r);
-        if (out.size() < 3) {
-            for (int i = out.size(); i < 3; i++) out.add(newWoman(c, r, IndiaTime.today().minusWeeks(10), IndiaTime.today().minusDays(30)));
+        if (out.size() < 4) {
+            for (int i = out.size(); i < 4; i++) out.add(newWoman(c, r, IndiaTime.today().minusWeeks(10), IndiaTime.today().minusDays(30)));
         }
         return out;
     }
