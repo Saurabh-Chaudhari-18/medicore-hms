@@ -1,5 +1,6 @@
 "use client";
 
+import { Stamp } from "@/components/Stamp";
 import { CircleCheck, History } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Empty, ErrorBanner, Field, Loading } from "@/components/ui";
@@ -74,7 +75,8 @@ export function HandoverNoteCard({ note, showShift = false, canAmend = false, on
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule pt-2 text-xs text-slate-600">
         <span>Written by {n.writtenByName}, {formatShortDateTime(n.writtenAt)}</span>
         {n.receivedAt ? (
-          <span className="inline-flex items-center gap-1 text-emerald-800"><CircleCheck className="h-3.5 w-3.5" aria-hidden />Received by {n.receivedByName}, {formatShortDateTime(n.receivedAt)}</span>
+          <Stamp name={n.receivedByName} note={<>Received by {n.receivedByName}, {formatShortDateTime(n.receivedAt)}</>} title={`Received by ${n.receivedByName}`}
+                 classic={<span className="inline-flex items-center gap-1 text-emerald-800"><CircleCheck className="h-3.5 w-3.5" aria-hidden />Received by {n.receivedByName}, {formatShortDateTime(n.receivedAt)}</span>} />
         ) : <span className="font-medium text-amber-900">Not yet received</span>}
         {n.amendmentCount > 0 && (
           <button className="inline-flex items-center gap-1 text-amber-900 hover:underline" onClick={async () => {

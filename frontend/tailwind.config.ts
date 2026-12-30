@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
-// MediCore design tokens: "Ward board" (see DESIGN.md).
+// MediCore design tokens. Two designs share these names: "Register and seal" (default) and "Classic"
+// (the first approved "Ward board"); see src/lib/theme.ts and DESIGN.md. Below, the classic meanings:
 // paper: the limewash wall behind everything. ink: text. brand: theatre teal, for actions, links and
 // "you are here". marigold: haldi, for the OPD token and anything happening now (never for warnings).
 // Alerts use Tailwind red / amber; "paid / normal / done" uses emerald.
@@ -8,6 +9,8 @@ import type { Config } from "tailwindcss";
 // Font sizes are CSS variables (set in globals.css) so the app can use Mukta's larger optical scale while
 // print pages, which wrap themselves in .print-classic, keep their original sizes and IBM Plex.
 const size = (name: string) => [`var(--fs-${name})`, { lineHeight: `var(--lh-${name})` }] as [string, { lineHeight: string }];
+
+const v = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -32,40 +35,53 @@ const config: Config = {
         "5xl": size("5xl"),
       },
       colors: {
+        // Every colour is a CSS variable (globals.css) so the two designs can swap at run time.
         ink: {
-          DEFAULT: "#16252A",
-          900: "#0B1C20",
-          800: "#16252A",
-          700: "#213A40",
-          600: "#34525A",
-          400: "#7C9399",
-          300: "#B5C7CA",
+          DEFAULT: v("ink-800"),
+          900: v("ink-900"),
+          800: v("ink-800"),
+          700: v("ink-700"),
+          600: v("ink-600"),
+          400: v("ink-400"),
+          300: v("ink-300"),
         },
-        // Limewash wall.
-        paper: "#EEF2F1",
-        rule: "#D5DFDE",
+        // The page behind everything.
+        paper: v("paper"),
+        rule: v("rule"),
+        // Input borders and stronger rules.
+        line: { DEFAULT: v("line"), strong: v("line-strong") },
+        // Table header band.
+        band: v("band"),
+        // A sheet (card) on the page.
+        sheet: v("sheet"),
+        // Behind the menu.
+        wall: v("wall"),
+        // The seal red: signatures and the margin line only, never alerts.
+        seal: v("seal"),
         brand: {
-          50: "#E9F3F3",
-          100: "#CFE5E6",
-          200: "#A7CFD2",
-          500: "#2B7F8A",
-          600: "#1F6F7A",
-          700: "#155560",
-          800: "#0F3E46",
-          900: "#0A2D33",
+          50: v("brand-50"),
+          100: v("brand-100"),
+          200: v("brand-200"),
+          500: v("brand-500"),
+          600: v("brand-600"),
+          700: v("brand-700"),
+          800: v("brand-800"),
+          900: v("brand-900"),
         },
-        // Haldi (turmeric). Name kept as marigold so every screen keeps working.
+        // "Happening now" and the token slip. Haldi in the classic design, salvia blue in Register and seal.
         marigold: {
-          50: "#FFF6DA",
-          100: "#FCE6A6",
-          200: "#FAD978",
-          400: "#F6C343",
-          500: "#E3A812",
-          700: "#7A5300",
+          50: v("marigold-50"),
+          100: v("marigold-100"),
+          200: v("marigold-200"),
+          400: v("marigold-400"),
+          500: v("marigold-500"),
+          700: v("marigold-700"),
         },
-        // Muted greys a touch darker than Tailwind's, so secondary text passes AA on the limewash wall.
+        // Muted greys a touch darker than Tailwind's, so secondary text passes AA on the page.
         slate: {
-          500: "#586678",
+          500: v("slate-500"),
+          600: v("slate-600"),
+          700: v("slate-700"),
         },
       },
       borderRadius: {

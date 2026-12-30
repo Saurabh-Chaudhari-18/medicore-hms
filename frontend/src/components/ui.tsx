@@ -2,14 +2,14 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-// Shared look ("Ward board", see DESIGN.md). Every export and prop here is used by other screens:
+// Shared look for both designs ("Register and seal" and "Classic", see DESIGN.md and src/lib/theme.ts). Every export and prop here is used by other screens:
 // restyle freely, never rename.
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[30px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink">{title}</h1>
+        <h1 className="page-title font-display text-[30px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink">{title}</h1>
         {subtitle && <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -57,7 +57,7 @@ export function Field({ label, hint, error, children, className = "" }: {
 // Status colours. Haldi = waiting / in progress at the desk; teal (solid) = with the doctor now;
 // emerald = done or paid; red = money owed or refused; amber = waiting on someone's decision.
 const badgeColours: Record<string, string> = {
-  BOOKED: "bg-white text-slate-700 ring-1 ring-inset ring-[#B9C9CA]",
+  BOOKED: "bg-white text-slate-700 ring-1 ring-inset ring-line",
   WAITING: "bg-marigold-100 text-marigold-700 ring-1 ring-inset ring-marigold-200",
   IN_CONSULTATION: "bg-brand-600 text-white",
   COMPLETED: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
@@ -74,7 +74,7 @@ const badgeColours: Record<string, string> = {
 
 export function Badge({ value, label }: { value: string; label?: string }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeColours[value] ?? "bg-slate-100 text-slate-700"}`}>
+    <span className={`badge inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeColours[value] ?? "bg-slate-100 text-slate-700"}`}>
       {label ?? value}
     </span>
   );
@@ -106,7 +106,7 @@ export function LinkButton({ href, children, primary = false }: { href: string; 
 export function StatStrip({ items }: { items: { label: string; value: ReactNode; hint?: ReactNode }[] }) {
   const cols = items.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
   return (
-    <div className={`grid overflow-hidden rounded-sheet border border-rule bg-white ${cols}`}>
+    <div className={`sheet grid overflow-hidden rounded-sheet border border-rule bg-sheet ${cols}`}>
       {items.map((s, i) => (
         <div key={s.label} className={`px-5 py-4 ${i > 0 ? "border-t border-rule sm:border-t-0 sm:border-l" : ""} ${items.length >= 4 && i === 2 ? "sm:border-l-0 lg:border-l" : ""} ${items.length >= 4 && i >= 2 ? "sm:border-t lg:border-t-0" : ""}`}>
           <p className="text-sm text-slate-600">{s.label}</p>
@@ -148,7 +148,7 @@ export function Sheet({ title, aside, children, className = "", tone }: {
   title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; tone?: "alert";
 }) {
   return (
-    <section className={`overflow-hidden rounded-sheet border bg-white ${tone === "alert" ? "border-red-200 border-t-4 border-t-red-700" : "border-rule"} ${className}`}>
+    <section className={`sheet overflow-hidden rounded-sheet border bg-sheet ${tone === "alert" ? "border-red-200 border-t-4 border-t-red-700" : "border-rule"} ${className}`}>
       {(title || aside) && (
         <div className="sheet-head">
           {title && <h2 className={`sheet-title ${tone === "alert" ? "text-red-800" : ""}`}>{title}</h2>}
@@ -157,5 +157,17 @@ export function Sheet({ title, aside, children, className = "", tone }: {
       )}
       {children}
     </section>
+  );
+}
+
+/** A seal: someone's initials stamped in red, the mark that a record was signed, received or checked.
+ *  With no initials it is an empty dashed box: "not signed yet". */
+export function Seal({ name, title, size = 36 }: { name?: string | null; title?: string; size?: number }) {
+  const initials = (name ?? "").replace(/^Dr\.?\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  return (
+    <span className={`seal ${initials ? "" : "seal-empty"}`} style={{ width: size, height: size, fontSize: size * 0.39 }}
+          title={title ?? (initials ? `Signed by ${name}` : "Not signed yet")} aria-label={title ?? (initials ? `Signed by ${name}` : "Not signed yet")}>
+      {initials}
+    </span>
   );
 }

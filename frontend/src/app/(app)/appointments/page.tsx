@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { OnlineBookingsPanel } from "@/components/OnlineBookingsPanel";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { Stamp } from "@/components/Stamp";
 import { Badge, Empty, ErrorBanner, LinkButton, Loading, PageHeader, SuccessBanner, Token } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { ageGender, appointmentStatusLabel, formatDate, formatTime, todayIST } from "@/lib/format";
@@ -120,7 +121,10 @@ export default function AppointmentsPage() {
                   <td className="px-3 py-2">{a.doctorName}<p className="text-xs text-slate-600">{a.departmentName}</p></td>
                   <td className="px-3 py-2">{a.visitType === "FOLLOW_UP" ? "Follow-up" : "New"}</td>
                   <td className="px-3 py-2">
-                    <Badge value={a.status} label={appointmentStatusLabel[a.status]} />
+                    {a.status === "COMPLETED"
+                      ? <Stamp name={a.doctorName} note={appointmentStatusLabel[a.status]} title={`Seen by ${a.doctorName}`}
+                               classic={<Badge value={a.status} label={appointmentStatusLabel[a.status]} />} />
+                      : <Badge value={a.status} label={appointmentStatusLabel[a.status]} />}
                     {a.cancelReason && <p className="mt-1 text-xs">{a.cancelReason}</p>}
                   </td>
                   <td className="px-3 py-2">

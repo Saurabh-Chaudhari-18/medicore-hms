@@ -10,6 +10,8 @@ import { api, ApiError, roleLabel, type Me } from "@/lib/api";
 import { deskName, marathiDate, navMarathi, sectionNames } from "@/lib/marathi";
 import { navFor, type NavItem } from "@/lib/navigation";
 import { SessionContext } from "@/lib/session";
+import { useTheme } from "@/lib/theme";
+import { RegisterFrame, type FrameSection } from "@/components/RegisterFrame";
 
 function initials(name: string): string {
   return name.replace(/^Dr\.?\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -38,6 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
   const now = useNow(15000);
+  const theme = useTheme();
 
   useEffect(() => {
     api<Me>("/auth/me")
@@ -107,9 +110,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const canSearch = me.role === "ADMIN" || me.role === "RECEPTIONIST" || me.role === "DOCTOR";
   const desk = deskName[me.role];
 
+  if (theme === "register") {
+    // Index tabs are taller than the classic menu rows, so a long menu (the owner's) folds every named section.
+    const folds = (section: FrameSection) => !!section.title && (FOLDING.has(section.title) || items.length > 16);
+    return (
+      <SessionContext.Provider value={me}>
+        <RegisterFrame me={me} sections={sections} personal={personal} isActive={isActive} folds={folds} unfolded={unfolded}
+                       toggle={toggle} logout={logout} now={now} canSearch={canSearch} desk={desk} isPrint={isPrint}
+                       menuOpen={menuOpen} setMenuOpen={setMenuOpen}>
+          {children}
+        </RegisterFrame>
+      </SessionContext.Provider>
+    );
+  }
+
   const sidebar = (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[256px] shrink-0 flex-col border-r border-rule bg-[#E5ECEB] transition-transform print:hidden
+      className={`fixed inset-y-0 left-0 z-40 flex w-[256px] shrink-0 flex-col border-r border-rule bg-wall transition-transform print:hidden
         lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
       aria-label="Main menu"
     >
@@ -136,7 +153,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           const hasActive = section.items.some(isActive);
           const open = !folds || hasActive || !!unfolded[section.title!];
           return (
-            <div key={section.title ?? `main-${i}`} className={i > 0 ? "mt-2 border-t border-[#CCD8D8] pt-2" : ""}>
+            <div key={section.title ?? `main-${i}`} className={i > 0 ? "mt-2 border-t border-rule pt-2" : ""}>
               {name && (
                 folds ? (
                   <button onClick={() => toggle(section.title!, !open)} aria-expanded={open} disabled={hasActive}
@@ -162,7 +179,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
-      <div className="border-t border-[#CCD8D8] px-3 py-2.5">
+      <div className="border-t border-rule px-3 py-2.5">
         <div className="flex items-center gap-1">
           {(() => {
             // The signed-in person; their name opens their own page (the first "You" item, My account).

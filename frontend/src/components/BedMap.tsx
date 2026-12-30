@@ -7,11 +7,11 @@ const CELL: Record<"dark" | "light", Record<BedStatus, string>> = {
     OCCUPIED: "bg-brand-100",
     FREE: "border border-brand-200/50 bg-transparent",
     CLEANING: "bg-marigold-400",
-    BLOCKED: "bg-[#5E7C82]",
+    BLOCKED: "bg-ink-600",
   },
   light: {
     OCCUPIED: "bg-brand-600",
-    FREE: "border border-[#9FB4B6] bg-white",
+    FREE: "border border-line bg-white",
     CLEANING: "bg-marigold-400",
     BLOCKED: "bg-slate-300",
   },

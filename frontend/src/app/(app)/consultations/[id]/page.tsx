@@ -1,5 +1,6 @@
 "use client";
 
+import { Stamp } from "@/components/Stamp";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -188,7 +189,9 @@ export default function ConsultationPage() {
           <span>Visit on {formatDate(c.visitDate)}</span>
         </span>}
         actions={<>
-          <Badge value={c.status} label={finalized ? "Finalized" : "Draft"} />
+          <Stamp name={finalized ? c.doctor.fullName : null} note={finalized ? "Signed" : "Not signed yet"}
+                 title={finalized ? `Signed by ${c.doctor.fullName}` : "Not signed yet"}
+                 classic={<Badge value={c.status} label={finalized ? "Finalized" : "Draft"} />} />
           {finalized && <Link href={`/print/prescription/${c.id}`} className="btn-primary">Print prescription</Link>}
           {finalized && <WhatsAppButton type="PRESCRIPTION" refId={c.id} patientId={c.patient.id} label="Send prescription" />}
           {c.canEdit && finalized && !amending && <button className="btn-secondary" onClick={() => setAmending(true)}>Correct this record</button>}
@@ -244,7 +247,7 @@ export default function ConsultationPage() {
                                   const rest = draft.labTests.split("\n").map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== t.name.toLowerCase() && x.toLowerCase() !== t.code.toLowerCase());
                                   setDraft({ ...draft, labTests: (on ? rest : [...rest, t.name]).join("\n") });
                                 }}
-                                className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-[#A9BCBD] bg-white hover:border-brand-500 hover:bg-brand-50"} disabled:opacity-60`}>
+                                className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-500 hover:bg-brand-50"} disabled:opacity-60`}>
                           {t.code === "CBC" ? "CBC" : t.name}
                         </button>
                       );
@@ -264,7 +267,7 @@ export default function ConsultationPage() {
               {draft.prescription.length > 0 && (
                 <div className="mb-3 space-y-2">
                   {draft.prescription.map((it, i) => (
-                    <div key={i} className="space-y-2 rounded-md border border-rule bg-[#F7FAF9] p-2.5">
+                    <div key={i} className="space-y-2 rounded-md border border-rule bg-band p-2.5">
                       <div className="flex gap-2">
                         <span className="w-6 shrink-0 pt-2 text-right text-sm font-medium text-slate-500">{i + 1}.</span>
                         <input className="input font-medium" value={it.medicineName} aria-label="Medicine"
@@ -302,7 +305,7 @@ export default function ConsultationPage() {
                   <input className="input" placeholder="Add medicine: type at least 2 letters" value={medQuery}
                          onChange={(e) => setMedQuery(e.target.value)} />
                   {(medMatches.length > 0 || medQuery.trim().length >= 2) && (
-                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-[#B9C9CA] bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
+                    <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
                       {medMatches.map((m) => (
                         <li key={m.id}>
                           <button type="button" className="block w-full px-3 py-2 text-left hover:bg-brand-50"

@@ -108,7 +108,7 @@ export default function PatientPage() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
           <aside className="card space-y-5 lg:sticky lg:top-24">
-            <div className="grid grid-cols-3 divide-x divide-rule rounded-md border border-rule bg-[#F7FAF9] text-center">
+            <div className="grid grid-cols-3 divide-x divide-rule rounded-md border border-rule bg-band text-center">
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{timeline?.filter((t) => t.status !== "CANCELLED").length ?? "…"}</p><p className="text-xs text-slate-500">Visits</p></div>
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{lastVisit ? formatShort(lastVisit) : "—"}</p><p className="text-xs text-slate-500">Last visit</p></div>
               <div className="py-3"><p className="font-condensed text-2xl font-semibold">{patient.bloodGroup ?? "—"}</p><p className="text-xs text-slate-500">Blood group</p></div>
@@ -227,7 +227,7 @@ function TimelineItem({ v, canOpenBill }: { v: TimelineEntry; canOpenBill: boole
             </div>
             {vitals.length > 0 && (
               <ul className="flex flex-wrap gap-2">
-                {vitals.map((x) => <li key={x} className="rounded border border-rule bg-[#F7FAF9] px-2 py-0.5 text-xs font-medium text-ink-700">{x}</li>)}
+                {vitals.map((x) => <li key={x} className="rounded border border-rule bg-band px-2 py-0.5 text-xs font-medium text-ink-700">{x}</li>)}
               </ul>
             )}
             {c.prescription.length > 0 && (

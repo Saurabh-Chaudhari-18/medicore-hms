@@ -76,7 +76,7 @@ function Panel({ title, note, children, className = "" }: { title: string; note?
 
 function TipBox({ title, lines }: { title: string; lines: string[] }) {
   return (
-    <div className="rounded-md border border-[#B9C9CA] bg-white px-3 py-2 text-xs shadow-[0_8px_20px_-10px_rgba(11,45,51,0.4)]">
+    <div className="rounded-md border border-line bg-white px-3 py-2 text-xs shadow-[0_8px_20px_-10px_rgba(11,45,51,0.4)]">
       <p className="font-semibold text-ink">{title}</p>
       {lines.map((l) => <p key={l} className="mt-0.5 text-slate-600">{l}</p>)}
     </div>
@@ -246,7 +246,7 @@ export function OwnerDashboard() {
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl font-semibold">How the hospital is doing</h2>
-          <div role="radiogroup" aria-label="Period" className="inline-flex rounded-md border border-[#A9BCBD] bg-white p-0.5 text-sm">
+          <div role="radiogroup" aria-label="Period" className="inline-flex rounded-md border border-line bg-white p-0.5 text-sm">
             {[7, 30, 90].map((d) => (
               <button key={d} role="radio" aria-checked={days === d} onClick={() => setDays(d)}
                       className={`rounded px-3.5 py-1.5 ${days === d ? "bg-brand-600 font-semibold text-white" : "text-slate-700 hover:bg-brand-50 hover:text-ink"}`}>

@@ -12,6 +12,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # The login page lists the demo accounts unless this is "false" (it is fixed when the app is built).
 ARG NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true
 ENV NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=$NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS
+# The default screen design: "register" (Register and seal) or "classic" (the first approved design).
+ARG NEXT_PUBLIC_UI_THEME=register
+ENV NEXT_PUBLIC_UI_THEME=$NEXT_PUBLIC_UI_THEME
 RUN npm run build
 
 FROM node:22-alpine

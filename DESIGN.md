@@ -1,4 +1,57 @@
-# MediCore design direction: "Ward board"
+# MediCore screen designs
+
+MediCore ships two designs that share every screen and every class name. Only the look changes.
+
+| Design | Name in code | Status |
+| --- | --- | --- |
+| **Register and seal** | `register` | The default from 30 December 2026. Described first, below. |
+| **Classic ("Ward board")** | `classic` | The design the client first approved. Kept so the hospital can go back at any time. |
+
+**Switching.** Each browser can pick a design on *My account → Screen design*. The default for everyone is
+set when the web app starts or is built: `NEXT_PUBLIC_UI_THEME=classic` (or `register`) in `frontend/.env.local`
+(`scripts\use-classic-design.cmd` and `scripts\use-new-design.cmd` write it), or `UI_THEME=classic` in the
+`.env` file next to `docker-compose.yml` for Docker. The exact code before the change is also kept in git as
+the tag `design-classic` (`git checkout design-classic`).
+
+**How it is built.** Colours are CSS variables (`src/app/globals.css`, one block per design) behind the same
+Tailwind names (`ink`, `paper`, `brand`, `marigold`, `rule`, plus `line`, `band`, `sheet`, `wall`, `seal`).
+`<html data-theme>` picks the block; `src/lib/theme.ts` reads and changes it. Two pieces differ in layout
+as well as colour and have a component each: the frame around signed-in screens
+(`src/components/RegisterFrame.tsx` against the classic sidebar in `src/app/(app)/layout.tsx`) and the
+sign-in page (`src/app/login/page.tsx`). `Stamp` (`src/components/Stamp.tsx`) shows a seal in Register and
+seal and the old status chip in Classic.
+
+## Register and seal
+
+A hospital already runs on registers: the OPD register, the ward register, the cash book, the day book,
+each ruled, signed and stamped. This design makes every screen a page of one of those books, so staff read
+it the way they read the paper they already trust.
+
+| Name | Hex | Role |
+| --- | --- | --- |
+| Paper | `#F6F7F5` | The page. |
+| Sheet | `#FCFCFB` | A section of the page, with a 2px ink rule across its top instead of a shadow. |
+| Desk | `#DFE5EE` | Behind the index tabs. Tabs `#C9D4E3`; the open screen's tab is paper and joins the page. |
+| Ink | `#1E0E3F` (Sanzo Wada's Dull Violet Black), `#4F4A63` muted | Text, buttons, rules. |
+| Salvia blue | `#97ACC8` rules, `#C3CFDF` row rules, `#E8EDF5` current row | Lines and "happening now"; also the OPD token slip. |
+| Seal red | `#F15A30` (Peach Red) | Only the margin line and seals: never an alert, so a seal always means "signed". |
+| Alerts | `#B42318` danger, `#93370D` on `#FDEAD7` warning, `#067647` paid / done | Unchanged meaning from Classic. |
+
+Type: **Archivo** (variable weight and width) for English and every figure, condensed to 70–85% for titles,
+totals and codes the way register numerals are written; **Mukta** for every Marathi word (`lang="mr"`);
+**Yuji Syuku**, a brush face, only for the initials inside a seal. All three are self-hosted.
+
+Layout: a red margin line down the left of the page; page titles large and condensed; totals in a strip of
+ruled cells; tables ruled like a register; the menu as index tabs down the right edge, sections folding when
+a role has many screens. Seals mark who signed a consultation, saw a patient, received a payment or took a
+handover. Sign-in is the hospital's seal pressed on a ruled page, with the seal's words set per hospital
+(`NEXT_PUBLIC_HOSPITAL_NAME`, `NEXT_PUBLIC_SEAL_INITIALS`, `NEXT_PUBLIC_SEAL_MARATHI`, `NEXT_PUBLIC_SEAL_TOWN`).
+
+Print pages (A4 prescriptions, bills, reports) keep their own print look in both designs.
+
+---
+
+# Classic design direction: "Ward board"
 
 For Patil Hospital, Chopda: a 62-bed hospital whose staff work 8–12 hour shifts, speak Marathi and English,
 and are mostly not computer people. The old look was a stock SaaS kit (navy sidebar, white cards, IBM Plex).

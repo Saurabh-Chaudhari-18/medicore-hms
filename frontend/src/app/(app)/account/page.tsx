@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { ErrorBanner, Field, PageHeader, SuccessBanner } from "@/components/ui";
 import { api, ApiError, roleLabel } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { DesignSwitch } from "@/components/DesignSwitch";
 
 export default function AccountPage() {
   const me = useSession();
@@ -59,6 +60,7 @@ export default function AccountPage() {
         </Field>
         <button className="btn-primary">Change password</button>
       </form>
+      <DesignSwitch />
     </div>
   );
 }

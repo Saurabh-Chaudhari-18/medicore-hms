@@ -67,7 +67,7 @@ export default function IpdPage() {
         </div>
       )}
 
-      <div role="tablist" className="mb-5 flex gap-1 border-b border-[#C9D6D6]">
+      <div role="tablist" className="mb-5 flex gap-1 border-b border-rule">
         {([["board", "Bed board"], ["list", "Inpatient list"], ["discharged", "Discharged, last 30 days"]] as [Tab, string][]).map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
                   className={`-mb-px border-b-[3px] px-4 py-2 text-sm ${tab === key ? "border-brand-600 font-semibold text-ink" : "border-transparent text-slate-600 hover:text-ink"}`}>
@@ -147,7 +147,7 @@ function OccupancyBar({ board }: { board: BedBoard }) {
 function Legend() {
   const items = [
     ["Occupied", "border-l-4 border-l-brand-600 bg-white"],
-    ["Free", "border-dashed border-[#8FA7AA] bg-transparent"],
+    ["Free", "border-dashed border-line-strong bg-transparent"],
     ["Being cleaned", "border-marigold-200 bg-marigold-50"],
     ["Held / blocked", "bg-slate-200"],
   ];
@@ -178,7 +178,7 @@ function Tile({ bed, canAdmit, canClean, onOpen, onAdmit, onReady }: {
   }
   if (bed.status === "FREE") {
     return (
-      <div className="group flex min-h-[116px] flex-col rounded-sheet border border-dashed border-[#8FA7AA] bg-transparent p-3">
+      <div className="group flex min-h-[116px] flex-col rounded-sheet border border-dashed border-line-strong bg-transparent p-3">
         <span className="figure text-[22px] text-slate-500">{bed.code}</span>
         <span className="mt-2 text-sm font-medium text-emerald-800">Free</span>
         {canAdmit && <button onClick={onAdmit} className="link mt-auto self-start text-sm">Admit here</button>}

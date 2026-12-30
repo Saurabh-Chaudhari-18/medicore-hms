@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Mark } from "@/components/ui";
 import { api, ApiError, type Me } from "@/lib/api";
+import { useTheme } from "@/lib/theme";
 
 const demoAccounts = [
   { email: "admin@patilhospital.demo", role: "Owner / admin" },
@@ -27,6 +28,15 @@ const directory: { en: string; mr: string; where: string }[] = [
   { en: "Pharmacy", mr: "औषध विभाग", where: "Dispensing, stock, expiry" },
 ];
 
+// What the sign-in page and its seal say. The page is shown before anyone signs in, so it cannot ask the server
+// which hospital it is: each hospital's copy sets these when the web app is built (defaults: Patil Hospital).
+const sealWords = {
+  name: process.env.NEXT_PUBLIC_HOSPITAL_NAME || "Patil Hospital Multispeciality and Critical Care",
+  initials: process.env.NEXT_PUBLIC_SEAL_INITIALS || "PH",
+  mr: process.env.NEXT_PUBLIC_SEAL_MARATHI || "पाटील हॉस्पिटल",
+  town: process.env.NEXT_PUBLIC_SEAL_TOWN || "Chopda",
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -38,6 +48,8 @@ export default function LoginPage() {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const theme = useTheme();
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,6 +62,96 @@ export default function LoginPage() {
       setError(err instanceof ApiError ? err.message : "Cannot reach the server. Check that the backend is running.");
       setBusy(false);
     }
+  }
+
+  const showDemo = process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS !== "false";
+
+  if (theme === "register") {
+    // "The big seal": the hospital's seal pressed on a ruled register page, the sign-in written beside it.
+    return (
+      <main className="relative min-h-screen overflow-hidden bg-paper">
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0_53px,#E3E9F1_53px_54px)]" />
+        <span aria-hidden className="absolute inset-y-0 left-[28px] w-[2px] bg-seal sm:left-[100px]" />
+        <span aria-hidden className="absolute inset-y-0 left-[34px] w-px bg-seal/45 sm:left-[106px]" />
+
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          <filter id="seal-ink" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="grain" />
+            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.75" result="holes" />
+            <feComposite in="SourceGraphic" in2="holes" operator="in" result="speckled" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="warp" />
+            <feDisplacementMap in="speckled" in2="warp" scale="4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+
+        <div aria-hidden className="pointer-events-none absolute right-[6vw] top-1/2 hidden aspect-square w-[min(40vw,560px)] -translate-y-1/2 -rotate-6 text-seal [filter:url(#seal-ink)] lg:block">
+          <div className="absolute inset-0 rounded-[16px] border-[12px] border-seal" />
+          <div className="absolute inset-[22px] rounded-[6px] border-[3px] border-seal" />
+          <div className="absolute inset-[22px] flex flex-col items-center justify-center">
+            <span lang="mr" className="text-[clamp(24px,2.8vw,40px)] font-medium leading-none">{sealWords.mr}</span>
+            <span className="mb-1 mt-4 block h-[3px] w-[54%] bg-seal" />
+            <span className="text-[clamp(140px,19vw,270px)] leading-none [font-family:var(--font-seal)]">{sealWords.initials}</span>
+            <span className="mb-3.5 block h-[3px] w-[54%] bg-seal" />
+            <span className="text-[clamp(24px,2.7vw,38px)] font-extrabold uppercase leading-none tracking-[0.08em] [font-stretch:75%]">{sealWords.town}</span>
+          </div>
+        </div>
+
+        <div className="relative flex min-h-screen flex-col pl-[52px] pr-6 sm:pl-[160px] sm:pr-10">
+          <form onSubmit={onSubmit} className="my-auto w-full max-w-[500px] py-14">
+            <p className="text-[17px] text-slate-600">{sealWords.name}</p>
+            <h1 className="mt-1 text-[clamp(72px,8vw,108px)] font-extrabold leading-[0.88] tracking-[-0.01em] text-ink [font-stretch:72%]">Sign in</h1>
+            <p lang="mr" className="mt-2.5 text-[22px] text-ink-700">प्रवेश करा</p>
+
+            <label htmlFor="email" className="mt-11 block border-b-[1.5px] border-ink pb-2.5 focus-within:border-seal">
+              <span className="block text-sm text-slate-600">Email <span lang="mr">ईमेल</span></span>
+              <input id="email" type="email" autoComplete="username" required placeholder="name@patilhospital.org"
+                     className="mt-1 w-full bg-transparent text-[23px] text-ink outline-none placeholder:text-ink-400 focus-visible:ring-0 focus-visible:ring-offset-0"
+                     value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <div className="mt-6 border-b-[1.5px] border-ink pb-2.5 focus-within:border-seal">
+              <label htmlFor="password" className="block text-sm text-slate-600">Password <span lang="mr">पासवर्ड</span></label>
+              <div className="mt-1 flex items-center gap-3">
+                <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required
+                       className="min-w-0 flex-1 bg-transparent text-[23px] text-ink outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                       value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword} aria-controls="password"
+                        className="text-sm font-semibold text-ink underline underline-offset-[3px]">{showPassword ? "Hide" : "Show"}</button>
+              </div>
+            </div>
+
+            {error && <p role="alert" className="alert-strip mt-6">{error}</p>}
+            <button type="submit" className="btn-primary mt-9 h-[58px] w-full text-[19px]" disabled={busy}>
+              {busy ? "Signing in…" : <>Sign in <span lang="mr" className="font-medium opacity-80">प्रवेश</span></>}
+            </button>
+            <p className="mt-4 text-[15px] text-slate-600">Forgot your password? Ask the hospital admin to reset it.</p>
+
+            {showDemo && (
+              <details className="mt-8 text-sm">
+                <summary className="cursor-pointer font-semibold text-ink">Demo accounts</summary>
+                <p className="mt-1 text-slate-600">
+                  {onThisComputer ? "Synthetic data. The password is in the project README." : "Synthetic data. Ask the MediCore team for the password."}
+                </p>
+                <ul className="mt-2 border-t-2 border-ink">
+                  {demoAccounts.map((a) => (
+                    <li key={a.email} className="border-b border-rule">
+                      <button type="button" onClick={() => setEmail(a.email)} aria-pressed={email === a.email}
+                              className={`flex w-full items-center justify-between gap-3 px-2 py-1.5 text-left ${email === a.email ? "bg-brand-50 font-semibold" : "hover:bg-brand-50/60"}`}>
+                        <span className="text-ink">{a.role}</span>
+                        <span className="truncate text-xs text-slate-600">{a.email}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </form>
+          <p className="flex flex-wrap justify-between gap-x-6 gap-y-1 pb-7 text-sm text-slate-600">
+            <span>MediCore hospital system. For hospital staff only.</span>
+            <span>After 10 wrong tries the account rests for 15 minutes.</span>
+          </p>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -110,7 +212,7 @@ export default function LoginPage() {
             </form>
           </div>
 
-          {process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS !== "false" && (
+          {showDemo && (
             <div className="mt-8 text-sm">
               <p className="font-semibold">Demo accounts</p>
               <p className="mt-0.5 text-slate-600">

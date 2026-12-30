@@ -6,9 +6,11 @@ cd /d "%~dp0.."
 if not exist logs mkdir logs
 (
   git fetch logs\update.bundle integration:refs/remotes/bundle/integration --force
+  git fetch logs\update.bundle "refs/tags/*:refs/tags/*"
   git merge-base --is-ancestor HEAD bundle/integration && echo The update follows on from this copy.
   git reset --hard bundle/integration
   git push origin HEAD:main
+  git push origin --tags
   git log --oneline -6
   git status --short
 ) > logs\update.log 2>&1

@@ -285,6 +285,20 @@ GitHub Actions runs the same tests, plus a frontend build, on every push (`.gith
 | `COOKIE_SECURE` | `false` | Set `true` when served over HTTPS |
 | `BACKEND_URL` (frontend) | `http://localhost:8080` | Where the web app forwards `/api` calls |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` (frontend) | shown | Set `false` to hide the demo account list on the sign-in page |
+| `NEXT_PUBLIC_UI_THEME` (frontend) | `register` | Default screen design: `register` (Register and seal) or `classic` (the first approved design). Docker: `UI_THEME` in `.env` |
+| `NEXT_PUBLIC_HOSPITAL_NAME`, `NEXT_PUBLIC_SEAL_INITIALS`, `NEXT_PUBLIC_SEAL_MARATHI`, `NEXT_PUBLIC_SEAL_TOWN` (frontend) | Patil Hospital, PH, पाटील हॉस्पिटल, Chopda | What the sign-in page and its seal say |
+
+### Going back to the old design
+
+The new **Register and seal** design is the default. The first approved design is kept in three ways:
+
+1. **One browser:** *My account → Screen design → Classic*. Takes effect at once, only on that computer.
+2. **Everyone:** double-click `scripts\use-classic-design.cmd`, then restart the web app
+   (`scripts\use-new-design.cmd` brings the new one back). With Docker, put `UI_THEME=classic` in `.env` and rebuild.
+3. **The exact old code:** the git tag `design-classic` is the project as it was before the change
+   (`git checkout design-classic`).
+
+See `DESIGN.md` for both designs.
 
 ## Project structure
 

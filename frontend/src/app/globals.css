@@ -2,9 +2,98 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Colour tokens, as RGB channels so Tailwind's opacity modifiers (bg-brand-50/60) keep working.
+   Two designs: see src/lib/theme.ts. */
+:root, [data-theme="register"] {
+  --c-ink-900: 20 8 41;
+  --c-ink-800: 30 14 63;
+  --c-ink-700: 51 41 77;
+  --c-ink-600: 79 74 99;
+  --c-ink-400: 139 135 160;
+  --c-ink-300: 195 192 208;
+  --c-paper: 246 247 245;
+  --c-rule: 195 207 223;
+  --c-line: 151 172 200;
+  --c-line-strong: 125 147 178;
+  --c-band: 238 242 247;
+  --c-sheet: 252 252 251;
+  --c-wall: 223 229 238;
+  --c-seal: 241 90 48;
+  --c-brand-50: 232 237 245;
+  --c-brand-100: 211 220 234;
+  --c-brand-200: 151 172 200;
+  --c-brand-500: 58 48 88;
+  --c-brand-600: 30 14 63;
+  --c-brand-700: 20 8 41;
+  --c-brand-800: 30 14 63;
+  --c-brand-900: 13 5 32;
+  --c-marigold-50: 238 242 248;
+  --c-marigold-100: 214 223 236;
+  --c-marigold-200: 184 199 220;
+  --c-marigold-400: 151 172 200;
+  --c-marigold-500: 111 134 168;
+  --c-marigold-700: 46 61 92;
+  --c-slate-500: 93 88 114;
+  --c-slate-600: 79 74 99;
+  --c-slate-700: 58 52 80;
+}
+[data-theme="classic"] {
+  --c-ink-900: 11 28 32;
+  --c-ink-800: 22 37 42;
+  --c-ink-700: 33 58 64;
+  --c-ink-600: 52 82 90;
+  --c-ink-400: 124 147 153;
+  --c-ink-300: 181 199 202;
+  --c-paper: 238 242 241;
+  --c-rule: 213 223 222;
+  --c-line: 169 188 189;
+  --c-line-strong: 143 167 170;
+  --c-band: 245 248 248;
+  --c-sheet: 255 255 255;
+  --c-wall: 229 236 235;
+  --c-seal: 194 65 12;
+  --c-brand-50: 233 243 243;
+  --c-brand-100: 207 229 230;
+  --c-brand-200: 167 207 210;
+  --c-brand-500: 43 127 138;
+  --c-brand-600: 31 111 122;
+  --c-brand-700: 21 85 96;
+  --c-brand-800: 15 62 70;
+  --c-brand-900: 10 45 51;
+  --c-marigold-50: 255 246 218;
+  --c-marigold-100: 252 230 166;
+  --c-marigold-200: 250 217 120;
+  --c-marigold-400: 246 195 67;
+  --c-marigold-500: 227 168 18;
+  --c-marigold-700: 122 83 0;
+  --c-slate-500: 88 102 120;
+  --c-slate-600: 71 85 105;
+  --c-slate-700: 51 65 85;
+}
+
+/* "Register and seal": Archivo for English and figures (its width axis gives the condensed register
+   numerals), Mukta for Marathi, Yuji Syuku only inside seals. Archivo is optically larger than Mukta,
+   so its scale sits about half a step lower. */
+:root, [data-theme="register"] {
+  --font-text: "Archivo Variable", "Mukta", system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Mukta", system-ui, sans-serif;
+  --font-seal: "Yuji Syuku", "Archivo Variable", serif;
+  --radius-sheet: 3px;
+  --fs-xs: 12.5px;  --lh-xs: 17px;
+  --fs-sm: 14px;    --lh-sm: 20px;
+  --fs-base: 15.5px; --lh-base: 23px;
+  --fs-lg: 17.5px;  --lh-lg: 25px;
+  --fs-xl: 20px;    --lh-xl: 27px;
+  --fs-2xl: 24px;   --lh-2xl: 30px;
+  --fs-3xl: 28px;   --lh-3xl: 34px;
+  --fs-4xl: 36px;   --lh-4xl: 40px;
+  --fs-5xl: 48px;   --lh-5xl: 1;
+}
+
 /* "Ward board": see DESIGN.md. Mukta carries text, tables and forms in Marathi and English;
    Anek is the signboard voice for tokens, bed codes, figures and page titles. */
-:root {
+[data-theme="classic"] {
+  --radius-sheet: 6px;
   --font-text: "Mukta", "Anek Devanagari Variable", system-ui, sans-serif;
   --font-display: "Anek Latin Variable", "Anek Devanagari Variable", "Mukta", system-ui, sans-serif;
   /* Mukta is optically small, so the scale sits about one step above Tailwind's defaults. */
@@ -60,7 +149,7 @@
 
 @layer components {
   .input {
-    @apply w-full rounded-md border border-[#A9BCBD] bg-white px-3 py-2 text-sm text-ink placeholder:text-[#7F8A9B]
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-400
       focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-paper disabled:text-slate-500;
   }
   /* Selects and date/time pickers line up with text inputs (utilities such as h-11 still win). */
@@ -72,16 +161,16 @@
       hover:bg-brand-700 active:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-[#A9BCBD] bg-white px-4 py-2 text-sm font-medium
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-sheet px-4 py-2 text-sm font-medium
       text-ink hover:border-brand-500 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60;
   }
   /* A sheet on the limewash wall: white, one hairline rule, no shadow. */
   .card {
-    @apply rounded-sheet border border-rule bg-white p-5;
+    @apply rounded-sheet border border-rule bg-sheet p-5;
   }
   /* Register-style table header: a faint band, sentence case, never capitals. */
   .register-head {
-    @apply border-b border-rule bg-[#F5F8F8] text-xs font-semibold text-slate-600;
+    @apply border-b border-rule bg-band text-xs font-semibold text-slate-600;
   }
   .register-head th {
     @apply py-2.5;
@@ -138,3 +227,51 @@
 .font-condensed { font-stretch: 80%; }
 .font-display { font-stretch: 92%; }
 .wordmark { font-family: var(--font-display); font-stretch: 118%; font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---- Register and seal ---------------------------------------------------------------------------
+   The same class names as the classic design, restyled: sheets of a register on paper, an ink rule
+   across the top of each sheet, ink buttons, square chips. Red (seal) is kept for seals and the margin. */
+[data-theme="register"] [lang="mr"] { font-family: "Mukta", system-ui, sans-serif; }
+[data-theme="register"] .font-condensed { font-stretch: 78%; }
+[data-theme="register"] .font-display { font-stretch: 82%; }
+[data-theme="register"] .wordmark { font-family: var(--font-text); font-stretch: 100%; font-weight: 800; letter-spacing: 0; }
+[data-theme="register"] .figure { font-stretch: 72%; font-weight: 700; }
+[data-theme="register"] .page-title { font-weight: 800; font-size: 46px; line-height: 0.98; font-stretch: 75%; letter-spacing: -0.01em; }
+[data-theme="register"] .sheet-title { font-weight: 700; font-stretch: 85%; font-size: 17.5px; }
+@layer components {
+:where([data-theme="register"]) .card,
+:where([data-theme="register"]) .sheet {
+  border-radius: 3px;
+  border-top: 2px solid rgb(var(--c-ink-800));
+}
+:where([data-theme="register"]) .register-head {
+  background-color: transparent;
+  border-bottom-color: rgb(var(--c-ink-800));
+  color: rgb(var(--c-ink-600));
+  font-weight: 500;
+}
+:where([data-theme="register"]) .btn-primary { border-radius: 3px; font-weight: 700; }
+:where([data-theme="register"]) .btn-secondary {
+  border-radius: 3px;
+  border-width: 1.5px;
+  border-color: rgb(var(--c-ink-800));
+  font-weight: 600;
+}
+:where([data-theme="register"]) .btn-secondary:hover { background-color: rgb(var(--c-brand-50)); border-color: rgb(var(--c-ink-800)); }
+:where([data-theme="register"]) .input { border-radius: 2px; }
+:where([data-theme="register"]) .badge { border-radius: 3px; }
+:where([data-theme="register"]) .alert-strip,
+:where([data-theme="register"]) .notice-strip { border-radius: 2px; }
+:where([data-theme="register"]) .link { color: rgb(var(--c-ink-800)); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--c-line)); }
+:where([data-theme="register"]) .link:hover { text-decoration-color: rgb(var(--c-seal)); }
+
+/* A seal: initials stamped in red, tilted as if pressed by hand. */
+.seal {
+  display: inline-grid; place-items: center; flex: none;
+  width: 2.25rem; height: 2.25rem; box-sizing: border-box;
+  border: 2.5px solid rgb(var(--c-seal)); border-radius: 4px;
+  color: rgb(var(--c-seal)); font-family: var(--font-seal, serif); font-size: 0.875rem; line-height: 1;
+  transform: rotate(-4deg);
+}
+.seal-empty { border-style: dashed; border-color: rgb(var(--c-line)); border-width: 2px; transform: none; }
+}

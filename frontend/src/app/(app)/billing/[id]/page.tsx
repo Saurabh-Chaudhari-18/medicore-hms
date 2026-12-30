@@ -1,5 +1,6 @@
 "use client";
 
+import { Stamp } from "@/components/Stamp";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -142,7 +143,7 @@ export default function InvoicePage() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t border-rule bg-[#F7FAF9] text-right tabular-nums">
+              <tfoot className="border-t border-rule bg-band text-right tabular-nums">
                 <tr><td colSpan={3} className="px-4 pt-3">Subtotal</td><td className="px-4 pt-3">{formatINR(invoice.subtotal)}</td><td /></tr>
                 {invoice.discountStatus !== "NONE" && (
                   <tr className={invoice.discountStatus === "APPROVED" ? "" : "text-slate-400"}>
@@ -180,10 +181,13 @@ export default function InvoicePage() {
               <ul className="divide-y divide-rule text-sm">
                 {invoice.payments.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="flex items-center gap-3">
+                    <Stamp name={p.receivedByName} title={`Received by ${p.receivedByName}`} />
                     <span>
                       <span className="font-semibold">{formatINR(p.amount)}</span> by {paymentModeLabel[p.mode]}
                       {p.reference && <> (ref. {p.reference})</>}
                       <span className="block text-xs text-slate-600">Receipt {p.receiptNumber}, {formatDateTime(p.receivedAt)}, {p.receivedByName}</span>
+                    </span>
                     </span>
                     <span className="flex items-start gap-2">
                       <WhatsAppButton type="OPD_RECEIPT" refId={p.id} patientId={invoice.patientId} label="Send receipt" />
@@ -220,7 +224,7 @@ export default function InvoicePage() {
                   <div className="grid grid-cols-3 gap-1.5 text-sm">
                     {(["CASH", "UPI", "CARD"] as PaymentMode[]).map((m) => (
                       <label key={m} className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-2 font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
-                        pay.mode === m ? "border-brand-600 bg-brand-600 text-white" : "border-[#A9BCBD] bg-white hover:border-brand-500 hover:bg-brand-50"}`}>
+                        pay.mode === m ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:border-brand-500 hover:bg-brand-50"}`}>
                         <input type="radio" name="mode" className="sr-only" checked={pay.mode === m} onChange={() => setPay({ ...pay, mode: m })} />
                         {paymentModeLabel[m]}
                       </label>

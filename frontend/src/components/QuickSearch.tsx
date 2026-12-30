@@ -69,9 +69,9 @@ export function QuickSearch() {
           if (e.key === "Escape") { setOpen(false); inputRef.current?.blur(); }
         }}
       />
-      <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-[#B9C9CA] bg-paper px-1.5 text-xs text-slate-600" title="Press / to search from anywhere">/</kbd>
+      <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line bg-paper px-1.5 text-xs text-slate-600" title="Press / to search from anywhere">/</kbd>
       {open && q.trim().length >= 2 && (
-        <ul className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-md border border-[#B9C9CA] bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
+        <ul className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-md border border-line bg-white text-sm shadow-[0_12px_28px_-12px_rgba(11,45,51,0.35)]">
           {results.length === 0 && <li className="px-3 py-3 text-slate-500">No patient matches “{q.trim()}”.</li>}
           {results.map((p, i) => (
             <li key={p.id}>
